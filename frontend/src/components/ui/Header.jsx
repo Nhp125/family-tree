@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import Icon from '../AppIcon';
 import Button from './Button';
 
@@ -16,7 +17,7 @@ const Header = () => {
   }, []);
 
   const navigationItems = [
-    { name: 'Trang chủ', href: '/homepage-cosmic-journey-experience', active: true },
+    { name: 'Trang chủ', href: '/', active: true },
     { name: 'Cây gia phả', href: '/explore', active: false },
     { name: 'Thành tích', href: '/stories', active: false },
     { name: 'Tâm sự', href: '/community', active: false },
@@ -37,7 +38,7 @@ const Header = () => {
         <div className="flex items-center justify-between h-16 px-6 lg:px-8">
           {/* Logo */}
           <div className="flex items-center">
-            <a href="/homepage-cosmic-journey-experience" className="flex items-center space-x-3 group">
+            <a href="/" className="flex items-center space-x-3 group">
               <div className="relative">
                 <div className="w-10 h-10 rounded-full bg-gradient-to-br from-secondary to-accent flex items-center justify-center cosmic-glow-hover transition-all duration-300">
                   <svg 
@@ -95,13 +96,15 @@ const Header = () => {
             >
               Sự kiện
             </Button>
-            <Button
-              variant="default"
-              size="sm"
-              className="cosmic-button text-primary-foreground font-medium rounded-full px-4 py-2"
-            >
-              Đăng nhập
-            </Button>
+            <Link to="/login">
+              <Button
+                variant="default"
+                size="sm"
+                className="cosmic-button text-primary-foreground font-medium rounded-full px-4 py-2"
+              >
+                Đăng nhập
+              </Button>
+            </Link>
           </div>
 
           {/* Mobile Menu Button */}
@@ -145,13 +148,15 @@ const Header = () => {
                 >
                   Sự kiện
                 </Button>
-                <Button
-                  variant="default"
-                  fullWidth
-                  className="cosmic-button text-primary-foreground font-medium"
-                >
-                  Đăng nhập
-                </Button>
+                <Link to="/login">
+                  <Button
+                    variant="default"
+                    fullWidth
+                    className="cosmic-button text-primary-foreground font-medium"
+                  >
+                    Đăng nhập
+                  </Button>
+                </Link>
               </div>
             </div>
           </div>
