@@ -1,14 +1,16 @@
 import React from 'react';
+import { BrowserRouter } from 'react-router-dom';
+import AmbientLayer from './components/ui/AmbientLayer';
 import Routes from './Routes';
-import Button from './components/ui/Button';
-import StoryOverview from './pages/story-overview';
 
 function App() {
     return (
-        <>
-            {/* Story Overview with Ambient Background */}
-            <StoryOverview />
-        </>
+        <BrowserRouter>
+            {/* Global Ambient Background - Persistent across all routes */}
+            <AmbientLayer />
+            {/* Main Content Container */}
+            <Routes />
+        </BrowserRouter>
     );
 }
 

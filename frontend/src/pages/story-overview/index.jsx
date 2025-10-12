@@ -5,7 +5,6 @@ import HeroSection from './components/HeroSection';
 import StorySection from './components/StorySection';
 import ExplorationGateway from './components/ExplorationGateway';
 import Creator from './components/Creator';
-import AmbientLayer from './components/AmbientLayer';
 
 const CosmicJourneyExperience = () => {
   useEffect(() => {
@@ -27,9 +26,7 @@ const CosmicJourneyExperience = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-background text-foreground relative overflow-x-hidden">
-      {/* Ambient Experience Layer */}
-      <AmbientLayer />
+    <div className="min-h-screen text-foreground relative overflow-x-hidden">
       {/* Header Navigation */}
       <Header />
       {/* Main Content */}
