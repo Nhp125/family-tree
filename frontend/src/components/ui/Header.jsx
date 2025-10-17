@@ -16,11 +16,22 @@ const Header = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  const [currentPath, setCurrentPath] = useState(window.location.pathname);
+
+  useEffect(() => {
+    const handleLocationChange = () => {
+      setCurrentPath(window.location.pathname);
+    };
+
+    window.addEventListener('popstate', handleLocationChange);
+    return () => window.removeEventListener('popstate', handleLocationChange);
+  }, []);
+
   const navigationItems = [
-    { name: 'Trang chủ', href: '/', active: true },
-    { name: 'Cây gia phả', href: '/explore', active: false },
-    { name: 'Thành tích', href: '/stories', active: false },
-    { name: 'Tâm sự', href: '/community', active: false },
+    { name: 'Trang chủ', href: '/', active: currentPath === '/' },
+    { name: 'Cây gia phả', href: '/explore', active: currentPath === '/explore' },
+    { name: 'Thành tích', href: '/achievements', active: currentPath === '/achievements' },
+    { name: 'Tâm sự', href: '/community', active: currentPath === '/community' },
   ];
 
   const toggleMobileMenu = () => {
