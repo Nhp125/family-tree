@@ -32,7 +32,7 @@ const Header = () => {
     { name: 'Cây gia phả', href: '/explore', active: currentPath === '/explore' },
     { name: 'Thành tích', href: '/achievements', active: currentPath === '/achievements' },
     { name: 'Sự kiện', href: '/events', active: currentPath === '/events' },
-    { name: 'Tâm sự', href: '#', active: false },
+    { name: 'Tâm sự', href: '/confessions', active: currentPath === '/confessions' },
   ];
 
   const toggleMobileMenu = () => {
