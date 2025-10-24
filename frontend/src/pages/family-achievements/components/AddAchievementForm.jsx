@@ -7,28 +7,26 @@ const AddAchievementForm = ({ onSubmit, onCancel }) => {
     category: '',
     description: '',
     date: new Date()?.toISOString()?.split('T')?.[0],
-    generation: ''
+    generation: '',
   });
 
   const categories = [
     'Võ thuật',
-    'Học tập', 
+    'Học tập',
     'Nghệ thuật',
     'Khoa học',
     'Thể thao',
     'Âm nhạc',
     'Công nghệ',
-    'Kinh doanh'
+    'Kinh doanh',
   ];
 
-  const generations = [
-    '1', '2', '3', '4', '5', '6'
-  ];
+  const generations = ['1', '2', '3', '4', '5', '6'];
 
   const handleInputChange = (field, value) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [field]: value
+      [field]: value,
     }));
   };
 
@@ -54,7 +52,7 @@ const AddAchievementForm = ({ onSubmit, onCancel }) => {
         initial={{ opacity: 0, scale: 0.8, y: 50 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.8, y: 50 }}
-        transition={{ duration: 0.4, ease: "easeOut" }}
+        transition={{ duration: 0.4, ease: 'easeOut' }}
         onClick={(e) => e?.stopPropagation()}
       >
         {/* Form Header */}
@@ -69,9 +67,7 @@ const AddAchievementForm = ({ onSubmit, onCancel }) => {
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Name Input */}
           <div className="space-y-2">
-            <label className="text-accent font-medium text-sm">
-              Họ tên *
-            </label>
+            <label className="text-accent font-medium text-sm">Họ tên *</label>
             <input
               type="text"
               required
@@ -84,45 +80,47 @@ const AddAchievementForm = ({ onSubmit, onCancel }) => {
 
           {/* Category Select */}
           <div className="space-y-2">
-            <label className="text-accent font-medium text-sm">
-              Loại thành tích *
-            </label>
+            <label className="text-accent font-medium text-sm">Loại thành tích *</label>
             <select
               required
               value={formData?.category}
               onChange={(e) => handleInputChange('category', e?.target?.value)}
               className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-cosmic-energy focus:border-cosmic-energy focus:bg-white/15 transition-all duration-300"
             >
-              <option value="" className="bg-gray-800 text-white">Chọn loại thành tích</option>
-              {categories?.map(category => (
-                <option key={category} value={category} className="bg-gray-800 text-white">{category}</option>
+              <option value="" className="bg-gray-800 text-white">
+                Chọn loại thành tích
+              </option>
+              {categories?.map((category) => (
+                <option key={category} value={category} className="bg-gray-800 text-white">
+                  {category}
+                </option>
               ))}
             </select>
           </div>
 
           {/* Generation Select */}
           <div className="space-y-2">
-            <label className="text-accent font-medium text-sm">
-              Đời thứ *
-            </label>
+            <label className="text-accent font-medium text-sm">Đời thứ *</label>
             <select
               required
               value={formData?.generation}
               onChange={(e) => handleInputChange('generation', e?.target?.value)}
               className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-cosmic-energy focus:border-cosmic-energy focus:bg-white/15 transition-all duration-300"
             >
-              <option value="" className="bg-gray-800 text-white">Chọn đời thứ</option>
-              {generations?.map(gen => (
-                <option key={gen} value={gen} className="bg-gray-800 text-white">Đời {gen}</option>
+              <option value="" className="bg-gray-800 text-white">
+                Chọn đời thứ
+              </option>
+              {generations?.map((gen) => (
+                <option key={gen} value={gen} className="bg-gray-800 text-white">
+                  Đời {gen}
+                </option>
               ))}
             </select>
           </div>
 
           {/* Description Textarea */}
           <div className="space-y-2">
-            <label className="text-accent font-medium text-sm">
-              Mô tả *
-            </label>
+            <label className="text-accent font-medium text-sm">Mô tả *</label>
             <textarea
               required
               rows={3}
@@ -135,9 +133,7 @@ const AddAchievementForm = ({ onSubmit, onCancel }) => {
 
           {/* Date Input */}
           <div className="space-y-2">
-            <label className="text-accent font-medium text-sm">
-              Ngày phát sinh *
-            </label>
+            <label className="text-accent font-medium text-sm">Ngày phát sinh *</label>
             <input
               type="date"
               required
@@ -158,7 +154,7 @@ const AddAchievementForm = ({ onSubmit, onCancel }) => {
             >
               Hủy
             </motion.button>
-            
+
             <motion.button
               type="submit"
               className="flex-1 px-6 py-3 rounded-xl text-white font-medium bg-gradient-to-r from-accent to-cosmic-energy hover:from-accent/90 hover:to-cosmic-energy/90 transition-all duration-300"
@@ -172,7 +168,10 @@ const AddAchievementForm = ({ onSubmit, onCancel }) => {
 
         {/* Cosmic decoration */}
         <div className="absolute -top-2 -right-2 w-4 h-4 rounded-full bg-accent/50 animate-pulse"></div>
-        <div className="absolute -bottom-2 -left-2 w-3 h-3 rounded-full bg-secondary/50 animate-pulse" style={{ animationDelay: '1s' }}></div>
+        <div
+          className="absolute -bottom-2 -left-2 w-3 h-3 rounded-full bg-secondary/50 animate-pulse"
+          style={{ animationDelay: '1s' }}
+        ></div>
       </motion.div>
     </motion.div>
   );
