@@ -31,7 +31,8 @@ const Header = () => {
     { name: 'Trang chủ', href: '/', active: currentPath === '/' },
     { name: 'Cây gia phả', href: '/explore', active: currentPath === '/explore' },
     { name: 'Thành tích', href: '/achievements', active: currentPath === '/achievements' },
-    { name: 'Tâm sự', href: '/community', active: currentPath === '/community' },
+    { name: 'Sự kiện', href: '/events', active: currentPath === '/events' },
+    { name: 'Tâm sự', href: '#', active: false },
   ];
 
   const toggleMobileMenu = () => {
@@ -39,10 +40,11 @@ const Header = () => {
   };
 
   return (
-    <header 
+    <header
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        isScrolled 
-          ? 'bg-background/80 backdrop-blur-cosmic border-b mystical-border' :'bg-transparent'
+        isScrolled
+          ? 'bg-background/80 backdrop-blur-cosmic border-b mystical-border'
+          : 'bg-transparent'
       }`}
     >
       <div className="w-full">
@@ -52,28 +54,43 @@ const Header = () => {
             <a href="/" className="flex items-center space-x-3 group">
               <div className="relative">
                 <div className="w-10 h-10 rounded-full bg-gradient-to-br from-secondary to-accent flex items-center justify-center cosmic-glow-hover transition-all duration-300">
-                  <svg 
-                    width="24" 
-                    height="24" 
-                    viewBox="0 0 24 24" 
-                    fill="none" 
+                  <svg
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
                     className="text-primary"
                   >
                     <circle cx="12" cy="12" r="3" fill="currentColor" />
-                    <circle cx="12" cy="12" r="8" stroke="currentColor" strokeWidth="1" opacity="0.6" />
-                    <circle cx="12" cy="12" r="12" stroke="currentColor" strokeWidth="0.5" opacity="0.3" />
-                    <path d="M12 2v4M12 18v4M22 12h-4M6 12H2" stroke="currentColor" strokeWidth="1" opacity="0.8" />
+                    <circle
+                      cx="12"
+                      cy="12"
+                      r="8"
+                      stroke="currentColor"
+                      strokeWidth="1"
+                      opacity="0.6"
+                    />
+                    <circle
+                      cx="12"
+                      cy="12"
+                      r="12"
+                      stroke="currentColor"
+                      strokeWidth="0.5"
+                      opacity="0.3"
+                    />
+                    <path
+                      d="M12 2v4M12 18v4M22 12h-4M6 12H2"
+                      stroke="currentColor"
+                      strokeWidth="1"
+                      opacity="0.8"
+                    />
                   </svg>
                 </div>
                 <div className="absolute -top-1 -right-1 w-3 h-3 bg-accent rounded-full animate-cosmic-glow"></div>
               </div>
               <div className="hidden sm:block">
-                <h1 className="text-xl font-bold text-foreground font-playfair">
-                  RiO Universe
-                </h1>
-                <p className="text-xs text-muted-foreground -mt-1">
-                  Cosmic Journey
-                </p>
+                <h1 className="text-xl font-bold text-foreground font-playfair">RiO Universe</h1>
+                <p className="text-xs text-muted-foreground -mt-1">Cosmic Journey</p>
               </div>
             </a>
           </div>
@@ -85,8 +102,7 @@ const Header = () => {
                 key={item?.name}
                 href={item?.href}
                 className={`relative px-3 py-2 text-sm font-medium transition-all duration-300 group ${
-                  item?.active
-                    ? 'text-accent' :'text-muted-foreground hover:text-foreground'
+                  item?.active ? 'text-accent' : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
                 {item?.name}
@@ -99,14 +115,7 @@ const Header = () => {
           </nav>
 
           {/* Desktop CTA */}
-          <div className="hidden lg:flex items-center space-x-4">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-muted-foreground hover:text-foreground"
-            >
-              Sự kiện
-            </Button>
+          <div className="hidden lg:flex items-center">
             <Link to="/login">
               <Button
                 variant="default"
@@ -126,10 +135,7 @@ const Header = () => {
               onClick={toggleMobileMenu}
               className="text-foreground"
             >
-              <Icon 
-                name={isMobileMenuOpen ? "X" : "Menu"} 
-                size={24} 
-              />
+              <Icon name={isMobileMenuOpen ? 'X' : 'Menu'} size={24} />
             </Button>
           </div>
         </div>
@@ -144,21 +150,15 @@ const Header = () => {
                   href={item?.href}
                   className={`block px-3 py-2 text-base font-medium transition-colors duration-300 ${
                     item?.active
-                      ? 'text-accent bg-accent/10 rounded-lg' :'text-muted-foreground hover:text-foreground'
+                      ? 'text-accent bg-accent/10 rounded-lg'
+                      : 'text-muted-foreground hover:text-foreground'
                   }`}
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
                   {item?.name}
                 </a>
               ))}
-              <div className="pt-4 border-t mystical-border space-y-3">
-                <Button
-                  variant="ghost"
-                  fullWidth
-                  className="justify-start text-muted-foreground hover:text-foreground"
-                >
-                  Sự kiện
-                </Button>
+              <div className="pt-4 border-t mystical-border">
                 <Link to="/login">
                   <Button
                     variant="default"
