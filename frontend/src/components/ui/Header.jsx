@@ -30,6 +30,7 @@ const Header = () => {
   const navigationItems = [
     { name: 'Trang chủ', href: '/', active: currentPath === '/' },
     { name: 'Cây gia phả', href: '/explore', active: currentPath === '/explore' },
+    { name: 'Thành viên', href: '/members', active: currentPath === '/members' },
     { name: 'Thành tích', href: '/achievements', active: currentPath === '/achievements' },
     { name: 'Sự kiện', href: '/events', active: currentPath === '/events' },
     { name: 'Tâm sự', href: '/confessions', active: currentPath === '/confessions' },
