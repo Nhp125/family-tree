@@ -8,30 +8,13 @@ const Footer = () => {
       <div className="max-w-6xl mx-auto w-full">
         <div className="text-center space-y-6">
           {/* Footer Logo */}
-          <motion.div
-            className="flex items-center justify-center space-x-3"
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-          >
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-secondary to-accent flex items-center justify-center cosmic-glow">
-              <svg 
-                width="20" 
-                height="20" 
-                viewBox="0 0 24 24" 
-                fill="none" 
-                className="text-primary"
-              >
-                <circle cx="12" cy="12" r="3" fill="currentColor" />
-                <circle cx="12" cy="12" r="8" stroke="currentColor" strokeWidth="1" opacity="0.6" />
-                <path d="M12 2v4M12 18v4M22 12h-4M6 12H2" stroke="currentColor" strokeWidth="1" opacity="0.8" />
-              </svg>
-            </div>
-            <h3 className="text-xl font-bold text-foreground font-accent">
-              RiO Universe
-            </h3>
-          </motion.div>
+          <div className="flex justify-center mb-4 group">
+            <img
+              src="https://ik.imagekit.io/thu2005/logo%201.png"
+              alt="RiO Universe Logo"
+              className="w-[120px] h-[120px] object-contain transition-all duration-300 group-hover:scale-110 -my-8"
+            />
+          </div>
 
           {/* Footer Description */}
           <motion.p
@@ -41,7 +24,7 @@ const Footer = () => {
             viewport={{ once: true }}
             transition={{ duration: 0.8, delay: 0.2 }}
           >
-            Nơi mỗi gia đình trở thành một vũ trụ riêng biệt, với những ngôi sao tỏa sáng 
+            Nơi mỗi gia đình trở thành một vũ trụ riêng biệt, với những ngôi sao tỏa sáng
             và những hành tinh quay quanh nhau trong quỹ đạo của tình yêu thương.
           </motion.p>
 
