@@ -42,57 +42,21 @@ const Header = () => {
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        isScrolled
-          ? 'bg-background/80 backdrop-blur-cosmic border-b mystical-border'
-          : 'bg-transparent'
-      }`}
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${isScrolled
+        ? 'bg-background/80 backdrop-blur-cosmic border-b mystical-border'
+        : 'bg-transparent'
+        }`}
     >
       <div className="w-full">
         <div className="flex items-center justify-between h-16 px-6 lg:px-8">
           {/* Logo */}
           <div className="flex items-center">
             <a href="/" className="flex items-center space-x-3 group">
-              <div className="relative">
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-secondary to-accent flex items-center justify-center cosmic-glow-hover transition-all duration-300">
-                  <svg
-                    width="24"
-                    height="24"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    className="text-primary"
-                  >
-                    <circle cx="12" cy="12" r="3" fill="currentColor" />
-                    <circle
-                      cx="12"
-                      cy="12"
-                      r="8"
-                      stroke="currentColor"
-                      strokeWidth="1"
-                      opacity="0.6"
-                    />
-                    <circle
-                      cx="12"
-                      cy="12"
-                      r="12"
-                      stroke="currentColor"
-                      strokeWidth="0.5"
-                      opacity="0.3"
-                    />
-                    <path
-                      d="M12 2v4M12 18v4M22 12h-4M6 12H2"
-                      stroke="currentColor"
-                      strokeWidth="1"
-                      opacity="0.8"
-                    />
-                  </svg>
-                </div>
-                <div className="absolute -top-1 -right-1 w-3 h-3 bg-accent rounded-full animate-cosmic-glow"></div>
-              </div>
-              <div className="hidden sm:block">
-                <h1 className="text-xl font-bold text-foreground font-playfair">RiO Universe</h1>
-                <p className="text-xs text-muted-foreground -mt-1">Cosmic Journey</p>
-              </div>
+              <img
+                src="https://ik.imagekit.io/thu2005/logo%201.png"
+                alt="RiO Universe Logo"
+                className="w-[100px] h-[100px] ml-2 object-contain transition-all duration-300 group-hover:scale-110"
+              />
             </a>
           </div>
 
@@ -102,9 +66,8 @@ const Header = () => {
               <a
                 key={item?.name}
                 href={item?.href}
-                className={`relative px-3 py-2 text-sm font-medium transition-all duration-300 group ${
-                  item?.active ? 'text-accent' : 'text-muted-foreground hover:text-foreground'
-                }`}
+                className={`relative px-3 py-2 text-sm font-medium transition-all duration-300 group ${item?.active ? 'text-accent' : 'text-muted-foreground hover:text-foreground'
+                  }`}
               >
                 {item?.name}
                 {item?.active && (
@@ -149,11 +112,10 @@ const Header = () => {
                 <a
                   key={item?.name}
                   href={item?.href}
-                  className={`block px-3 py-2 text-base font-medium transition-colors duration-300 ${
-                    item?.active
-                      ? 'text-accent bg-accent/10 rounded-lg'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
+                  className={`block px-3 py-2 text-base font-medium transition-colors duration-300 ${item?.active
+                    ? 'text-accent bg-accent/10 rounded-lg'
+                    : 'text-muted-foreground hover:text-foreground'
+                    }`}
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
                   {item?.name}
