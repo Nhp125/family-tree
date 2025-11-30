@@ -1,0 +1,306 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// User Authentication & Profile
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  firstName String
+  lastName  String
+  avatar    String?
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  adminOfFamilies   Family[]              @relation("FamilyAdmin")
+  memberOfFamilies  Family[]              @relation("FamilyUsers")
+  linkedMember      FamilyMember?         // When user links to existing member
+  joinRequests      FamilyJoinRequest[]
+  memberRequests    MemberRequest[]
+  events            Event[]
+  stories           Story[]
+  confessions       Confession[]
+  achievements      Achievement[]
+  notifications     Notification[]
+  sentNotifications Notification[]        @relation("NotificationSender")
+
+  @@map("users")
+}
+
+// Family Tree Core
+model Family {
+  id          String   @id // 4-digit auto-generated unique code
+  name        String   // Family/surname name
+  description String?
+  adminId     String   // Current admin of the family
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  admin           User                @relation("FamilyAdmin", fields: [adminId], references: [id])
+  members         FamilyMember[]
+  joinRequests    FamilyJoinRequest[]
+  memberRequests  MemberRequest[]     // Pending member additions/edits
+  events          Event[]
+  stories         Story[]
+  achievements    Achievement[]
+  notifications   Notification[]
+  
+  // Users who are part of this family (approved members)
+  users           User[]              @relation("FamilyUsers")
+
+  @@map("families")
+}
+
+// Join requests for families
+model FamilyJoinRequest {
+  id        String            @id @default(cuid())
+  familyId  String
+  userId    String
+  status    JoinRequestStatus @default(PENDING)
+  message   String?           // Optional message from requester
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  // Relations
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([familyId, userId])
+  @@map("family_join_requests")
+}
+
+// Requests for adding/editing family members (needs admin approval)
+model MemberRequest {
+  id        String               @id @default(cuid())
+  familyId  String
+  requesterId String             // Who made the request
+  type      MemberRequestType    
+  status    RequestStatus        @default(PENDING)
+  
+  // Member data (for ADD or EDIT requests)
+  memberData Json                // Flexible JSON for member information
+  targetMemberId String?         // For EDIT/DELETE requests
+  
+  message   String?              // Optional message/reason
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+
+  // Relations
+  family    Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  requester User   @relation(fields: [requesterId], references: [id])
+
+  @@map("member_requests")
+}
+
+model FamilyMember {
+  id          String    @id @default(cuid())
+  familyId    String
+  linkedUserId String?  @unique // Link to User account (when they join app)
+  
+  // Member information
+  name        String
+  email       String    // Required for linking
+  gender      Gender
+  birthDate   DateTime?
+  deathDate   DateTime?
+  birthPlace  String?
+  occupation  String?
+  bio         String?
+  avatar      String?
+  generation  Int
+  
+  // Core family relationships - only spouse and parent-child
+  fatherId    String?   // Father reference
+  motherId    String?   // Mother reference
+  spouseId    String?   // Current spouse (one-to-one for simplicity)
+  
+  // Status
+  isVerified  Boolean   @default(false) // True when linked user confirms
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Relations
+  family     Family        @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  linkedUser User?         @relation(fields: [linkedUserId], references: [id])
+  
+  // Parent relationships
+  father     FamilyMember? @relation("FatherChildren", fields: [fatherId], references: [id])
+  mother     FamilyMember? @relation("MotherChildren", fields: [motherId], references: [id])
+  
+  // Spouse relationship (mutual)
+  spouse     FamilyMember? @relation("SpouseRelation", fields: [spouseId], references: [id])
+  
+  // Inverse relations - children and spouse
+  fatherChildren FamilyMember[] @relation("FatherChildren")
+  motherChildren FamilyMember[] @relation("MotherChildren") 
+  spouseOf       FamilyMember?  @relation("SpouseRelation")
+
+  @@unique([familyId, email])
+  @@map("family_members")
+}
+
+// Events & Milestones
+model Event {
+  id          String    @id @default(cuid())
+  familyId    String
+  createdBy   String
+  title       String
+  description String?
+  eventDate   DateTime
+  location    String?
+  images      String[]
+  isPublic    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Relations
+  family  Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  creator User   @relation(fields: [createdBy], references: [id])
+
+  @@map("events")
+}
+
+// Stories & Confessions
+model Story {
+  id          String     @id @default(cuid())
+  familyId    String
+  authorId    String
+  title       String
+  content     String
+  images      String[]
+  category    StoryCategory
+  isPublic    Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  // Relations
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  author User   @relation(fields: [authorId], references: [id])
+
+  @@map("stories")
+}
+
+model Confession {
+  id          String   @id @default(cuid())
+  authorId    String
+  title       String
+  content     String
+  isAnonymous Boolean  @default(false)
+  isApproved  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  author User @relation(fields: [authorId], references: [id])
+
+  @@map("confessions")
+}
+
+// Achievements & Recognition
+model Achievement {
+  id          String   @id @default(cuid())
+  familyId    String
+  createdBy   String
+  title       String
+  description String
+  content     String?  // Rich text content like a post
+  category    String
+  achievedBy  String   // Family member name or description
+  achievedAt  DateTime
+  images      String[] // Multiple images for post-like feature
+  tags        String[] // Tags for categorization
+  isPublic    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  family  Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  creator User   @relation(fields: [createdBy], references: [id])
+
+  @@map("achievements")
+}
+
+// Notification System
+model Notification {
+  id          String           @id @default(cuid())
+  familyId    String?          // Family-related notifications
+  userId      String           // Recipient
+  senderId    String?          // Who triggered the notification
+  type        NotificationType
+  title       String
+  message     String
+  data        Json?            // Additional data (IDs, links, etc.)
+  isRead      Boolean          @default(false)
+  scheduledFor DateTime?       // For event reminders
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  // Relations
+  family Family? @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sender User?   @relation("NotificationSender", fields: [senderId], references: [id])
+
+  @@map("notifications")
+}
+
+// Enums
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum StoryCategory {
+  HISTORY
+  TRADITION
+  MEMORY
+  LEGEND
+  EDUCATION
+  OTHER
+}
+
+enum JoinRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum MemberRequestType {
+  ADD_MEMBER
+  EDIT_MEMBER
+  DELETE_MEMBER
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum NotificationType {
+  JOIN_REQUEST       // Someone wants to join family
+  JOIN_APPROVED      // Join request approved
+  JOIN_REJECTED      // Join request rejected
+  MEMBER_REQUEST     // Add/edit member request
+  MEMBER_APPROVED    // Member request approved
+  MEMBER_REJECTED    // Member request rejected
+  EVENT_REMINDER     // Upcoming event reminder
+  NEW_ACHIEVEMENT    // New achievement posted
+  NEW_STORY          // New story shared
+  ADMIN_TRANSFER     // Admin role transferred
+  BIRTHDAY_REMINDER  // Family member birthday
+  ANNIVERSARY_REMINDER // Family anniversary
+}
