@@ -164,6 +164,12 @@
     stroke-width: 3 !important;
   }
   
+  /* Parent-child edge should be white */
+  .cosmic-flow .react-flow__edge-parent-child path {
+    stroke: #ffffff !important;
+    stroke-width: 2 !important;
+  }
+  
   .cosmic-controls button {
     background: rgba(37, 36, 76, 0.8) !important;
     border: 1px solid rgba(187, 152, 255, 0.3) !important;
