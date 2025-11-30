@@ -7,6 +7,7 @@ import FamilyAchievements from './pages/family-achievements';
 import CalendarEvents from './pages/events';
 import Confession from './pages/confession';
 import FamilyMembers from './pages/members';
+import FamilyTree from './pages/tree';
 
 const Routes = () => {
   return (
@@ -19,6 +20,7 @@ const Routes = () => {
       <Route path="/events" element={<CalendarEvents />} />
       <Route path="/confessions" element={<Confession />} />
       <Route path="/members" element={<FamilyMembers />} />
+      <Route path="/explore" element={<FamilyTree />} />
     </RouterRoutes>
   );
 };
