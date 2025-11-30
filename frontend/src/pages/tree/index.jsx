@@ -13,38 +13,99 @@ const FamilyTreePage = () => {
   }, []);
 
   // Mock family data
+  // Tổ tiên
   const familyData = [
+    {
+      id: 'ancestor1',
+      data: {
+        name: 'Trần Văn Minh',
+        birthday: '1920',
+        deathYear: 2010,
+        gender: 'M',
+        avatar:
+          'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=face',
+        generation: 0,
+      },
+      rels: { spouses: ['ancestor2'], children: ['1', 'uncle1'] },
+    },
+    {
+      id: 'ancestor2',
+      data: {
+        name: 'Lê Thị Hoa',
+        birthday: '1925',
+        deathYear: 2015,
+        gender: 'F',
+        avatar:
+          'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=100&h=100&fit=crop&crop=face',
+        generation: 0,
+      },
+      rels: { spouses: ['ancestor1'], children: ['1', 'uncle1'] },
+    },
+
+    // Thế hệ cha mẹ - Đời 1
     {
       id: '1',
       data: {
-        'first name': 'Trần Hoài',
-        'last name': 'Đức',
+        name: 'Trần Hoài Đức',
         birthday: '1985',
         gender: 'M',
         avatar:
           'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=face',
         generation: 1,
       },
-      rels: { spouses: ['2'], children: ['3'] },
+      rels: {
+        parents: ['ancestor1', 'ancestor2'],
+        spouses: ['2'],
+        children: ['3', '4'],
+      },
     },
     {
       id: '2',
       data: {
-        'first name': 'Nguyễn Thu',
-        'last name': 'Hà',
+        name: 'Nguyễn Thu Hà',
         birthday: '1988',
         gender: 'F',
         avatar:
-          'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=face',
+          'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop&crop=face',
         generation: 1,
       },
-      rels: { spouses: ['1'], children: ['3'] },
+      rels: { spouses: ['1'], children: ['3', '4'] },
     },
+    // Chú/Bác
+    {
+      id: 'uncle1',
+      data: {
+        name: 'Trần Văn Nam',
+        birthday: '1982',
+        gender: 'M',
+        avatar:
+          'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=face',
+        generation: 1,
+      },
+      rels: {
+        parents: ['ancestor1', 'ancestor2'],
+        spouses: ['aunt1'],
+        children: ['cousin1', 'cousin2'],
+      },
+    },
+    {
+      id: 'aunt1',
+      data: {
+        name: 'Phạm Thị Lan',
+        birthday: '1984',
+        gender: 'F',
+        avatar:
+          'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=face',
+        generation: 1,
+      },
+      rels: { spouses: ['uncle1'], children: ['cousin1', 'cousin2'] },
+    },
+
+    // Thế hệ con cái - Đời 2
     {
       id: '3',
       data: {
-        'first name': 'Trần Minh',
-        'last name': 'An',
+        name: 'Trần Minh An',
         birthday: '2015',
         gender: 'F',
         avatar:
@@ -52,6 +113,43 @@ const FamilyTreePage = () => {
         generation: 2,
       },
       rels: { parents: ['1', '2'] },
+    },
+    {
+      id: '4',
+      data: {
+        name: 'Trần Gia Bảo',
+        birthday: '2018',
+        gender: 'M',
+        avatar:
+          'https://images.unsplash.com/photo-1503023345310-bd7c1de61c7d?w=100&h=100&fit=crop&crop=face',
+        generation: 2,
+      },
+      rels: { parents: ['1', '2'] },
+    },
+    // Anh chị em họ
+    {
+      id: 'cousin1',
+      data: {
+        name: 'Trần Ngọc Mai',
+        birthday: '2012',
+        gender: 'F',
+        avatar:
+          'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=face',
+        generation: 2,
+      },
+      rels: { parents: ['uncle1', 'aunt1'] },
+    },
+    {
+      id: 'cousin2',
+      data: {
+        name: 'Trần Đức Anh',
+        birthday: '2014',
+        gender: 'M',
+        avatar:
+          'https://images.unsplash.com/photo-1552058544-f2b08422138a?w=100&h=100&fit=crop&crop=face',
+        generation: 2,
+      },
+      rels: { parents: ['uncle1', 'aunt1'] },
     },
   ];
 

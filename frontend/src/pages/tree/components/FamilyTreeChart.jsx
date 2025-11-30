@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
 import * as f3 from 'family-chart';
 
 const FamilyTreeChart = ({ data, onLoaded }) => {
@@ -15,108 +14,94 @@ const FamilyTreeChart = ({ data, onLoaded }) => {
     // Configure card HTML with custom styling
     chart
       .setCardHtml()
-      .setCardDisplay([['first name', 'last name'], ['birthday']])
+      .setCardDisplay([['name'], ['birthday']])
       .setCardDim({ w: 160, h: 200 })
       .setCardInnerHtmlCreator((d) => {
         const getGenderColor = (gender) => {
           const colors = {
-            F: 'from-pink-400/25 via-rose-400/20 to-pink-500/30', // female
-            M: 'from-blue-400/25 via-cyan-500/20 to-blue-500/30', // male
-            other: 'from-purple-400/20 via-indigo-500/15 to-purple-600/25',
+            F: 'rgba(244, 114, 182, 0.25)', // pink solid background
+            M: 'rgba(114, 233, 251, 0.2)', // blue solid background
+            other: 'rgba(168, 85, 247, 0.2)', // purple solid background
           };
           return colors?.[gender] || colors.other;
         };
 
         const getGenderAccent = (gender) => {
           const accents = {
-            F: 'text-pink-300',
-            M: 'text-blue-400',
-            other: 'text-purple-400',
+            F: '#f9a8d4', // pink-300
+            M: '#60a5fa', // blue-400
+            other: '#a78bfa', // purple-400
           };
           return accents?.[gender] || accents.other;
         };
 
         const currentYear = new Date().getFullYear();
         const age = d.data.data.birthday ? currentYear - parseInt(d.data.data.birthday) : null;
-
-        // Convert to inline CSS instead of Tailwind classes
-        const getBorderColor = (gender) => {
-          const colors = {
-            F: '#f9a8d4', // pink-300
-            M: '#60a5fa', // blue-400
-            other: '#a78bfa', // purple-400
-          };
-          return colors?.[gender] || colors.other;
-        };
-
-        const getTextColor = (gender) => {
-          const colors = {
-            F: '#f9a8d4', // pink-300
-            M: '#60a5fa', // blue-400
-            other: '#a78bfa', // purple-400
-          };
-          return colors?.[gender] || colors.other;
-        };
-
-        const getBackgroundGradient = (gender) => {
-          const gradients = {
-            F: 'linear-gradient(to bottom right, rgba(244, 114, 182, 0.25), rgba(251, 113, 133, 0.2), rgba(236, 72, 153, 0.3))', // pink
-            M: 'linear-gradient(to bottom right, rgba(96, 165, 250, 0.25), rgba(34, 211, 238, 0.2), rgba(59, 130, 246, 0.3))', // blue
-            other:
-              'linear-gradient(to bottom right, rgba(168, 85, 247, 0.2), rgba(99, 102, 241, 0.15), rgba(147, 51, 234, 0.25))', // purple
-          };
-          return gradients?.[gender] || gradients.other;
-        };
+        const isDeceased = d.data.data.deathYear;
 
         return `
           <div class="cosmic-family-card" style="
-            background: ${getBackgroundGradient(d.data.data.gender)};
             border-radius: 16px;
             padding: 16px;
-            border: 1px solid rgba(114, 233, 251, 0.2);
+            border: 1px solid rgba(114, 233, 251, 0.7);
             backdrop-filter: blur(12px);
             position: relative;
             color: white;
             min-height: 200px;
             width: 160px;
+            ${isDeceased ? 'opacity: 0.7; filter: grayscale(70%);' : ''}
           ">
-            <div style="position: absolute; top: 12px; right: 12px;">
-              <span style="
-                padding: 4px 8px;
-                background: rgba(114, 233, 251, 0.2);
-                backdrop-filter: blur(4px);
-                border-radius: 9999px;
-                font-size: 12px;
-                font-weight: 500;
-                border: 1px solid rgba(114, 233, 251, 0.3);
-                color: ${getTextColor(d.data.data.gender)};
-              ">
-                Đời ${d.data.data.generation}
-              </span>
-            </div>
-
             <div style="display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 8px;">
               <div style="
-                width: 64px;
-                height: 64px;
+                width: 75px;
+                height: 75px;
                 border-radius: 50%;
+                padding: 4px;
+                background: ${getGenderAccent(d.data.data.gender)};
                 margin-bottom: 12px;
-                border: 2px solid ${getBorderColor(d.data.data.gender)};
-                overflow: hidden;
               ">
-                <img
-                  src="${d.data.data.avatar || '/api/placeholder/64/64'}"
-                  alt="${d.data.data['first name']} ${d.data.data['last name']}"
-                  style="width: 100%; height: 100%; object-fit: cover;"
-                />
+                <div style="
+                  width: 100%;
+                  height: 100%;
+                  border-radius: 50%;
+                  overflow: hidden;
+                  background: #000;
+                ">
+                  <img
+                    src="${d.data.data.avatar || '/api/placeholder/64/64'}"
+                    alt="${d.data.data.name}"
+                    style="width: 100%; height: 100%; object-fit: cover; object-position: center; border-radius: 50%; ${isDeceased ? 'filter: grayscale(50%);' : ''}"
+                  />
+                </div>
               </div>
 
-              <h3 style="font-size: 14px; font-weight: 600; color: #72e9fb; margin-bottom: 4px;">
-                ${d.data.data['first name']} ${d.data.data['last name']}
+              <div style="margin-bottom: 15px;">
+                <span style="
+                  padding: 4px 8px;
+                  background: ${getGenderColor(d.data.data.gender)};
+                  backdrop-filter: blur(4px);
+                  border-radius: 9999px;
+                  font-size: 12px;
+                  font-weight: 500;
+                  border: 1px solid ${getGenderAccent(d.data.data.gender)};
+                  color: ${getGenderAccent(d.data.data.gender)};
+                ">
+                  Đời ${d.data.data.generation}
+                </span>
+              </div>
+
+              <h3 style="font-size: 14px; font-weight: 600; color: cosmic-glow; margin-bottom: 8px;">
+                ${d.data.data.name}
               </h3>
 
-              <div style="font-size: 12px; color: ${getTextColor(d.data.data.gender)}; font-weight: 500; margin-bottom: 8px;">
-                ${age ? `${age} tuổi` : d.data.data.birthday}
+              <div style="font-size: 12px; color: muted-foreground; opacity: 0.7; font-weight: 500; margin-bottom: 8px;">
+                ${
+                  isDeceased
+                    ? `${d.data.data.deathYear - parseInt(d.data.data.birthday)} tuổi - Đã mất`
+                    : age
+                      ? `${age} tuổi`
+                      : d.data.data.birthday
+                }
               </div>
             </div>
           </div>
@@ -132,7 +117,7 @@ const FamilyTreeChart = ({ data, onLoaded }) => {
       .setAncestryDepth(10)
       .setTransitionTime(300);
 
-    chart.updateTree({ tree_position: 'fit', transition_time: 300 });
+    chart.updateTree({ tree_position: 'main_to_middle', transition_time: 300 });
 
     // Restrict interactions to container bounds
     setTimeout(() => {
