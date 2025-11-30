@@ -142,6 +142,51 @@
       transform: translateY(0);
     }
   }
+
+  /* React Flow Cosmic Styling */
+  .cosmic-flow .react-flow__background {
+    background: transparent;
+  }
+  
+  .cosmic-flow .react-flow__edge path {
+    stroke: #BB98FF;
+    stroke-width: 2;
+  }
+  
+  .cosmic-flow .react-flow__edge.react-flow__edge-straight path {
+    stroke: #72E9FB;
+    stroke-width: 3;
+  }
+  
+  /* Marriage edge should be white - more specific selector */
+  .cosmic-flow .react-flow__edge-marriage path {
+    stroke: #ffffff !important;
+    stroke-width: 3 !important;
+  }
+  
+  /* Parent-child edge should be white */
+  .cosmic-flow .react-flow__edge-parent-child path {
+    stroke: #ffffff !important;
+    stroke-width: 2 !important;
+  }
+  
+  .cosmic-controls button {
+    background: rgba(37, 36, 76, 0.8) !important;
+    border: 1px solid rgba(187, 152, 255, 0.3) !important;
+    color: #f8f9fa !important;
+    backdrop-filter: blur(10px);
+  }
+  
+  .cosmic-controls button:hover {
+    background: rgba(37, 36, 76, 0.9) !important;
+    border-color: rgba(187, 152, 255, 0.5) !important;
+  }
+  
+  .cosmic-minimap {
+    background: rgba(37, 36, 76, 0.8) !important;
+    border: 1px solid rgba(187, 152, 255, 0.3) !important;
+    backdrop-filter: blur(10px);
+  }
 }
 
 @layer utilities {

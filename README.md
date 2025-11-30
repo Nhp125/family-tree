@@ -63,6 +63,14 @@ const ProjectRoutes = () => {
 ```
 
 
+## 📦 Key Dependencies
+
+### Family Tree Visualization
+- **family-chart** (v0.9.0) - D3.js-based family tree library
+  - GitHub: https://github.com/SanichKotikov/react-family-tree
+  - Documentation: https://sanichkotikov.github.io/react-family-tree/
+  - Features: Interactive family trees with custom HTML cards, SVG connections, pan/zoom functionality
+
 ## 📦 Deployment
 
 Build the application for production:
