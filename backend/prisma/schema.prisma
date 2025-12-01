@@ -15,8 +15,7 @@ model User {
   id        String   @id @default(cuid())
   email     String   @unique
   password  String
-  firstName String
-  lastName  String
+  name      String  
   avatar    String?
   phone     String?
   createdAt DateTime @default(now())
@@ -27,9 +26,9 @@ model User {
   memberOfFamilies  Family[]              @relation("FamilyUsers")
   linkedMember      FamilyMember?         // When user links to existing member
   joinRequests      FamilyJoinRequest[]
+  approvedRequests  FamilyJoinRequest[]   @relation("ApprovedJoinRequests")
   memberRequests    MemberRequest[]
   events            Event[]
-  stories           Story[]
   confessions       Confession[]
   achievements      Achievement[]
   notifications     Notification[]
@@ -51,9 +50,9 @@ model Family {
   admin           User                @relation("FamilyAdmin", fields: [adminId], references: [id])
   members         FamilyMember[]
   joinRequests    FamilyJoinRequest[]
-  memberRequests  MemberRequest[]     // Pending member additions/edits
+  memberRequests  MemberRequest[]     // Pending member additions/edits/removes
   events          Event[]
-  stories         Story[]
+  confessions     Confession[]      
   achievements    Achievement[]
   notifications   Notification[]
   
@@ -70,12 +69,19 @@ model FamilyJoinRequest {
   userId    String
   status    JoinRequestStatus @default(PENDING)
   message   String?           // Optional message from requester
+  
+  // Admin approval data
+  approvalData Json?           // Store admin linking choices and metadata
+  approvedBy   String?         // Admin who approved
+  approvedAt   DateTime?
+  
   createdAt DateTime          @default(now())
   updatedAt DateTime          @updatedAt
 
   // Relations
   family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  approver User? @relation("ApprovedJoinRequests", fields: [approvedBy], references: [id])
 
   @@unique([familyId, userId])
   @@map("family_join_requests")
@@ -109,46 +115,71 @@ model FamilyMember {
   familyId    String
   linkedUserId String?  @unique // Link to User account (when they join app)
   
-  // Member information
+  // Basic member information
   name        String
-  email       String    // Required for linking
+  email       String?   // Nullable - can update after user linked 
   gender      Gender
   birthDate   DateTime?
-  deathDate   DateTime?
-  birthPlace  String?
-  occupation  String?
-  bio         String?
+  occupation  String?   // Hardcoded in frontend (15 options + "Khác")
+  customOccupation String? // When occupation = "Khác"
+  hometown    String?  
+  currentAddress String? 
+  maritalStatus MaritalStatus @default(SINGLE) 
+  generation  Int      
+  
+  // Relationship context with "thành viên gốc"
+  baseMemberId    String?        // "Thành viên gốc" reference
+  relationshipType RelationshipType? // SPOUSE, CHILD
+  childOrder      Int?           // Con thứ mấy (nullable, chỉ khi type=CHILD)
+  
+  // Death information
+  deathDate       DateTime?
+  burialLocation  String?       // Hardcoded (3 options + "Khác")
+  customBurialLocation String?   // When burialLocation = "Khác"
+  deathCause      String?       // Hardcoded (12 options + "Khác")
+  customDeathCause String?      // When deathCause = "Khác"
+  
+  // Current family relationships (auto-derived từ workflow)
+  fatherId    String?
+  motherId    String?
+  spouseId    String?   @unique // Current spouse (one-to-one)
+  
+  // Metadata
   avatar      String?
-  generation  Int
-  
-  // Core family relationships - only spouse and parent-child
-  fatherId    String?   // Father reference
-  motherId    String?   // Mother reference
-  spouseId    String?   // Current spouse (one-to-one for simplicity)
-  
-  // Status
+  bio         String?
   isVerified  Boolean   @default(false) // True when linked user confirms
+  isDeleted   Boolean   @default(false) // Soft delete - hide from frontend
+  deletedAt   DateTime? // When member was soft deleted
+  deletedBy   String?   // Who deleted this member
   
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
   // Relations
-  family     Family        @relation(fields: [familyId], references: [id], onDelete: Cascade)
-  linkedUser User?         @relation(fields: [linkedUserId], references: [id])
+  family       Family        @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  linkedUser   User?         @relation(fields: [linkedUserId], references: [id])
+  
+  // Relationship with "thành viên gốc"
+  baseMember   FamilyMember? @relation("BaseMemberRelation", fields: [baseMemberId], references: [id])
+  relatedMembers FamilyMember[] @relation("BaseMemberRelation")
   
   // Parent relationships
-  father     FamilyMember? @relation("FatherChildren", fields: [fatherId], references: [id])
-  mother     FamilyMember? @relation("MotherChildren", fields: [motherId], references: [id])
+  father       FamilyMember? @relation("FatherChildren", fields: [fatherId], references: [id])
+  mother       FamilyMember? @relation("MotherChildren", fields: [motherId], references: [id])
   
   // Spouse relationship (mutual)
-  spouse     FamilyMember? @relation("SpouseRelation", fields: [spouseId], references: [id])
+  spouse       FamilyMember? @relation("SpouseRelation", fields: [spouseId], references: [id])
   
   // Inverse relations - children and spouse
   fatherChildren FamilyMember[] @relation("FatherChildren")
   motherChildren FamilyMember[] @relation("MotherChildren") 
   spouseOf       FamilyMember?  @relation("SpouseRelation")
 
-  @@unique([familyId, email])
+  // Address history
+  addresses    Address[]
+
+  @@unique([familyId, email], map: "family_email_unique")
+  @@index([email], map: "member_email_index")
   @@map("family_members")
 }
 
@@ -157,12 +188,12 @@ model Event {
   id          String    @id @default(cuid())
   familyId    String
   createdBy   String
-  title       String
-  description String?
-  eventDate   DateTime
-  location    String?
-  images      String[]
-  isPublic    Boolean   @default(true)
+  title       String   
+  eventType   String   
+  eventDate   DateTime  
+  reminder    String?  
+  description String?   
+  // Removed isPublic - all events are visible to all family members
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
@@ -173,56 +204,37 @@ model Event {
   @@map("events")
 }
 
-// Stories & Confessions
-model Story {
-  id          String     @id @default(cuid())
-  familyId    String
+// Confessions (Family-scoped)
+model Confession {
+  id          String   @id @default(cuid())
+  familyId    String   // Confession belongs to specific family
   authorId    String
-  title       String
   content     String
-  images      String[]
-  category    StoryCategory
-  isPublic    Boolean    @default(true)
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  isAnonymous Boolean  @default(false) // Anonymous within family
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   // Relations
   family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
   author User   @relation(fields: [authorId], references: [id])
 
-  @@map("stories")
-}
-
-model Confession {
-  id          String   @id @default(cuid())
-  authorId    String
-  title       String
-  content     String
-  isAnonymous Boolean  @default(false)
-  isApproved  Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  // Relations
-  author User @relation(fields: [authorId], references: [id])
-
   @@map("confessions")
 }
 
-// Achievements & Recognition
+// Achievements & Recognition (Family-specific)
 model Achievement {
   id          String   @id @default(cuid())
-  familyId    String
+  familyId    String   // Achievement belongs to specific family
   createdBy   String
   title       String
-  description String
-  content     String?  // Rich text content like a post
-  category    String
-  achievedBy  String   // Family member name or description
+  description String?  // Simple description
+  category    String   // Hardcoded (10 options + "Khác")
+  customCategory String? // When category = "Khác"
+  achievedBy  String   // Family member name or organization
   achievedAt  DateTime
-  images      String[] // Multiple images for post-like feature
-  tags        String[] // Tags for categorization
-  isPublic    Boolean  @default(true)
+  images      String[] // Multiple images
+  likes       String[] // Array of user IDs who liked (simple reaction)
+  // Removed isPublic - all achievements visible to family members
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -256,6 +268,23 @@ model Notification {
   @@map("notifications")
 }
 
+// Address History
+model Address {
+  id        String    @id @default(cuid())
+  memberId  String
+  address   String
+  type      AddressType @default(CURRENT)
+  fromDate  DateTime?
+  toDate    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  // Relations
+  member FamilyMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@map("addresses")
+}
+
 // Enums
 enum Gender {
   MALE
@@ -263,13 +292,20 @@ enum Gender {
   OTHER
 }
 
-enum StoryCategory {
-  HISTORY
-  TRADITION
-  MEMORY
-  LEGEND
-  EDUCATION
-  OTHER
+enum MaritalStatus {
+  SINGLE      
+  MARRIED    
+  DIVORCED   
+}
+
+enum RelationshipType {
+  SPOUSE     
+  CHILD      
+}
+
+enum AddressType {
+  CURRENT   
+  PREVIOUS    
 }
 
 enum JoinRequestStatus {
@@ -299,7 +335,6 @@ enum NotificationType {
   MEMBER_REJECTED    // Member request rejected
   EVENT_REMINDER     // Upcoming event reminder
   NEW_ACHIEVEMENT    // New achievement posted
-  NEW_STORY          // New story shared
   ADMIN_TRANSFER     // Admin role transferred
   BIRTHDAY_REMINDER  // Family member birthday
   ANNIVERSARY_REMINDER // Family anniversary
