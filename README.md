@@ -1,9 +1,87 @@
 ## 📋 Prerequisites
 
-- Node.js (v14.x or higher)
-- npm or yarn 
+- Docker and Docker Compose
+- Node.js (v14.x or higher) - if running without Docker
+- npm or yarn - if running without Docker
 
-## 🛠️ Installation
+## 🚀 Quick Start with Docker (Recommended)
+
+1. Clone the repository:
+   ```bash
+   git clone <repository-url>
+   cd family-tree
+   ```
+
+2. **Development mode** (with hot reload):
+   ```bash
+   sudo docker compose -f docker-compose.dev.yml up -d
+   ```
+
+3. **Production mode** (no hot reload):
+   ```bash
+   sudo docker compose up -d
+   ```
+
+4. Access the application:
+   - Backend API: http://localhost:5000
+   - API Documentation: http://localhost:5000/api-docs
+   - Health Check: http://localhost:5000/health
+
+5. Stop services:
+   ```bash
+   sudo docker compose down
+   # or for dev mode
+   sudo docker compose -f docker-compose.dev.yml down
+   ```
+
+## 🐳 Docker Commands
+
+### Development workflow (with hot reload):
+```bash
+# Start development mode with auto-reload
+sudo docker compose -f docker-compose.dev.yml up -d
+
+# View logs (will show nodemon restarts)
+sudo docker compose -f docker-compose.dev.yml logs backend -f
+
+# Stop development mode
+sudo docker compose -f docker-compose.dev.yml down
+```
+
+### Production workflow:
+```bash
+# Start production mode
+sudo docker compose up -d
+
+# View logs
+sudo docker compose logs backend        # Backend logs only
+sudo docker compose logs -f             # All logs with follow
+
+# Restart services
+sudo docker compose restart backend     # Restart backend only
+sudo docker compose restart             # Restart all services
+
+# Rebuild and restart (after dependency changes)
+sudo docker compose up -d --build
+
+# Stop services
+sudo docker compose down
+
+# Check status
+sudo docker compose ps
+```
+
+## 🛠️ Local Development (Without Docker)
+## 🛠️ Local Development (Without Docker)
+
+### Backend Setup:
+```bash
+cd backend
+npm install
+npm run dev
+```
+
+### Frontend Setup:
 ```bash
 git clone <repository-url>
 cd frontend
@@ -26,20 +104,26 @@ cd frontend
 ## 📁 Project Structure
 
 ```
-react_app/
-├── public/             # Static assets
-├── src/
-│   ├── components/     # Reusable UI components
-│   ├── pages/          # Page components
-│   ├── styles/         # Global styles and Tailwind configuration
-│   ├── App.jsx         # Main application component
-│   ├── Routes.jsx      # Application routes
-│   └── index.jsx       # Application entry point
-├── .env                # Environment variables
-├── index.html          # HTML template
-├── package.json        # Project dependencies and scripts
-├── tailwind.config.js  # Tailwind CSS configuration
-└── vite.config.js      # Vite configuration
+family-tree/
+├── backend/            # Node.js + TypeScript + Prisma API
+│   ├── src/           # Source code
+│   ├── prisma/        # Database schema
+│   ├── Dockerfile     # Docker configuration
+│   └── package.json   # Dependencies
+├── frontend/          # React + Vite application
+│   ├── public/        # Static assets
+│   ├── src/          
+│   │   ├── components/    # Reusable UI components
+│   │   ├── pages/         # Page components
+│   │   ├── styles/        # Global styles and Tailwind configuration
+│   │   ├── App.jsx        # Main application component
+│   │   ├── Routes.jsx     # Application routes
+│   │   └── index.jsx      # Application entry point
+│   ├── index.html         # HTML template
+│   ├── package.json       # Project dependencies and scripts
+│   ├── tailwind.config.js # Tailwind CSS configuration
+│   └── vite.config.js     # Vite configuration
+└── docker-compose.yml     # Multi-service Docker setup
 ```
 
 ## 🧩 Adding Routes
@@ -65,10 +149,63 @@ const ProjectRoutes = () => {
 
 ## 📦 Deployment
 
-Build the application for production:
-
+### Docker Production Build:
 ```bash
+# Build and start production containers
+sudo docker compose -f docker-compose.yml up -d --build
+
+# Or build specific service
+sudo docker compose build backend
+```
+
+### Manual Build:
+```bash
+# Backend
+cd backend
 npm run build
+
+# Frontend  
+cd frontend
+npm run build
+```
+
+## 🔧 Environment Configuration
+
+### Backend Environment Variables:
+Create `/backend/.env.docker` for Docker or `/backend/.env` for local development:
+```env
+PORT=5000
+NODE_ENV=production
+DATABASE_URL=your_supabase_connection_string
+SUPABASE_URL=your_supabase_url
+SUPABASE_ANON_KEY=your_supabase_anon_key
+JWT_SECRET=your_jwt_secret
+FRONTEND_URL=http://localhost:3000
+```
+
+## 🚨 Troubleshooting
+
+### Docker Issues:
+```bash
+# Check container status
+sudo docker compose ps
+
+# View container logs
+sudo docker compose logs backend
+
+# Restart services
+sudo docker compose restart
+
+# Clean rebuild
+sudo docker compose down
+sudo docker compose up -d --build
+```
+
+### Permission Issues:
+If you get permission denied errors, add your user to docker group:
+```bash
+sudo usermod -aG docker $USER
+# Then logout and login again
 ```
 
 
