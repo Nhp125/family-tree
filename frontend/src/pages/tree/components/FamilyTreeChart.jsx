@@ -1,13 +1,35 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useLayoutEffect } from 'react';
 import * as f3 from 'family-chart';
 
-const FamilyTreeChart = ({ data, onLoaded }) => {
+const FamilyTreeChart = ({ data, onLoaded, onNodeAction }) => {
   const treeRef = useRef(null);
+  // Refs for overlay synchronization
+  const containerRef = useRef(null);
+  const overlayRef = useRef(null);
+  const animationFrameId = useRef(null);
+
+  // State to track the currently selected node for the overlay
+  const [activeNode, setActiveNode] = useState(null);
 
   useEffect(() => {
     if (!treeRef.current || !data) {
       return;
     }
+
+    // Bridge for HTML interactions: handles toggle and navigation
+    window.treeActionHandler = (nodeId, action, gender) => {
+      // Feature: Navigate on avatar click
+      if (action === 'navigate') {
+        console.log(`[Feature] Navigate to member profile: ${nodeId}`);
+        return;
+      }
+
+      // Toggle overlay state
+      setActiveNode((prev) => {
+        if (prev && prev.id === nodeId) return null;
+        return { id: nodeId, gender };
+      });
+    };
 
     const chart = f3.createChart(treeRef.current, data);
 
@@ -38,9 +60,14 @@ const FamilyTreeChart = ({ data, onLoaded }) => {
         const currentYear = new Date().getFullYear();
         const age = d.data.data.birthday ? currentYear - parseInt(d.data.data.birthday) : null;
         const isDeceased = d.data.data.deathYear;
+        // Extract ID and gender for handler
+        const uId = d.data.id || d.id;
+        const gender = d.data.data.gender;
 
         return `
-          <div class="cosmic-family-card" style="
+          <div id="card-${uId}"
+            onclick="event.stopPropagation(); window.treeActionHandler('${uId}', 'toggle', '${gender}')"
+            class="cosmic-family-card" style="
             border-radius: 16px;
             padding: 16px;
             border: 1px solid rgba(114, 233, 251, 0.7);
@@ -49,16 +76,26 @@ const FamilyTreeChart = ({ data, onLoaded }) => {
             color: white;
             min-height: 200px;
             width: 160px;
+            cursor: pointer;
+            box-sizing: border-box;
+            transition: border-color 0.2s;
             ${isDeceased ? 'opacity: 0.7; filter: grayscale(70%);' : ''}
           ">
+            <style>
+                #card-${uId}:hover { border-color: rgba(255,255,255,0.8); background: rgba(255,255,255,0.05); }
+            </style>
             <div style="display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 8px;">
-              <div style="
+              <div 
+                onclick="event.stopPropagation(); window.treeActionHandler('${uId}', 'navigate')"
+                style="
                 width: 75px;
                 height: 75px;
                 border-radius: 50%;
                 padding: 4px;
                 background: ${getGenderAccent(d.data.data.gender)};
                 margin-bottom: 12px;
+                cursor: pointer;
+                position: relative; z-index: 10;
               ">
                 <div style="
                   width: 100%;
@@ -198,6 +235,9 @@ const FamilyTreeChart = ({ data, onLoaded }) => {
     }, 100);
 
     return () => {
+      // Clean up global handler
+      delete window.treeActionHandler;
+
       if (treeRef.current) {
         // Clean up interaction listeners
         if (treeRef.current._interactionListeners) {
@@ -215,16 +255,111 @@ const FamilyTreeChart = ({ data, onLoaded }) => {
     };
   }, [data, onLoaded]);
 
+  // Sync overlay position/scale with SVG element
+  useLayoutEffect(() => {
+    if (!activeNode) {
+        if (animationFrameId.current) cancelAnimationFrame(animationFrameId.current);
+        return;
+    }
+
+    const syncPosition = () => {
+        const targetCard = document.getElementById(`card-${activeNode.id}`);
+        const overlay = overlayRef.current;
+        const container = containerRef.current;
+
+        if (targetCard && overlay && container) {
+            const cardRect = targetCard.getBoundingClientRect();
+            const containerRect = container.getBoundingClientRect();
+
+            const relativeX = cardRect.left - containerRect.left;
+            const relativeY = cardRect.top - containerRect.top;
+
+            // Calculate scale based on base width (160px)
+            const currentScale = cardRect.width / 160;
+            overlay.style.setProperty('--scale-factor', currentScale);
+
+            overlay.style.transform = `translate(${relativeX}px, ${relativeY}px)`;
+            overlay.style.width = `${cardRect.width}px`;
+            overlay.style.height = `${cardRect.height}px`;
+            overlay.style.display = 'block';
+        }
+        animationFrameId.current = requestAnimationFrame(syncPosition);
+    };
+    syncPosition();
+
+    return () => {
+        if (animationFrameId.current) cancelAnimationFrame(animationFrameId.current);
+    };
+  }, [activeNode]);
+
+  // Overlay component for add actions
+  const renderOverlay = () => {
+    if (!activeNode) return null;
+    const { id, gender } = activeNode;
+
+    const btnCommon = {
+        position: 'absolute',
+        width: 'calc(40px * var(--scale-factor))',
+        height: 'calc(40px * var(--scale-factor))',
+        borderRadius: '50%',
+        backgroundColor: 'rgba(0, 0, 0, 0.6)',
+        color: '#9ca3af',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        fontSize: 'calc(28px * var(--scale-factor))', 
+        fontWeight: '300',
+        cursor: 'pointer', pointerEvents: 'auto',
+        border: 'calc(1px * var(--scale-factor)) solid rgba(255,255,255,0.2)',
+        boxShadow: '0 calc(4px * var(--scale-factor)) calc(10px * var(--scale-factor)) rgba(0,0,0,0.3)',
+        zIndex: 100
+    };
+
+    // Dynamic positioning based on gender
+    const sideStyle = gender === 'F' 
+        ? { left: 'calc(-60px * var(--scale-factor))', top: '50%', transform: 'translateY(-50%)' } 
+        : { right: 'calc(-60px * var(--scale-factor))', top: '50%', transform: 'translateY(-50%)' };
+    
+    const bottomStyle = { bottom: 'calc(-60px * var(--scale-factor))', left: '50%', transform: 'translateX(-50%)' };
+
+    return (
+        <div 
+            ref={overlayRef}
+            style={{
+                position: 'absolute', top: 0, left: 0, pointerEvents: 'none',
+                border: 'calc(2px * var(--scale-factor)) solid rgba(255, 255, 255, 0.9)', 
+                borderRadius: 'calc(16px * var(--scale-factor))',
+                zIndex: 50, display: 'none', '--scale-factor': '1'
+            }}
+        >
+            <div style={{ ...btnCommon, ...sideStyle }}
+                onClick={(e) => { e.stopPropagation(); if (onNodeAction) onNodeAction('add_spouse', id); }}
+                title="Thêm Vợ/Chồng"
+            >+</div>
+            <div style={{ ...btnCommon, ...bottomStyle }}
+                onClick={(e) => { e.stopPropagation(); if (onNodeAction) onNodeAction('add_child', id); }}
+                title="Thêm Con"
+            >+</div>
+        </div>
+    );
+  };
+
   return (
     <div
-      ref={treeRef}
+      ref={containerRef} // Attach container ref
       className="relative w-full h-full"
+      // Click background to dismiss overlay
+      onClick={(e) => {
+         if(e.target === containerRef.current || e.target.tagName === 'svg') setActiveNode(null);
+      }}
       style={{
         overflow: 'hidden', // Changed from 'visible' to contain interactions
         isolation: 'isolate',
         touchAction: 'pan-x pan-y',
+        cursor: 'grab'
       }}
-    />
+    >
+        <div ref={treeRef} style={{ width: '100%', height: '100%' }} />
+        {renderOverlay()} 
+    </div>
   );
 };
 
