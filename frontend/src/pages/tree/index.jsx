@@ -12,6 +12,21 @@ const FamilyTreePage = () => {
     document.title = 'Cây Gia Phả';
   }, []);
 
+  // --- CHANGE START: Handler for chart interactions (Add Spouse/Child) ---
+  const handleNodeAction = (action, nodeId) => {
+    console.log(`[Page Event] Action: ${action}, Target ID: ${nodeId}`);
+
+    if (action === 'add_spouse') {
+      // TODO: Open modal/form to add spouse
+      alert(`Open form: Add Spouse for member ID: ${nodeId}`);
+    } 
+    else if (action === 'add_child') {
+      // TODO: Open modal/form to add child
+      alert(`Open form: Add Child for member ID: ${nodeId}`);
+    }
+  };
+  // --- CHANGE END ---
+
   // Mock family data
   // Tổ tiên
   const familyData = [
@@ -199,7 +214,12 @@ const FamilyTreePage = () => {
                 </div>
               )}
 
-              <FamilyTreeChart data={familyData} onLoaded={() => setIsTreeLoaded(true)} />
+              {/* --- CHANGE: Added onNodeAction prop to receive events from chart --- */}
+              <FamilyTreeChart 
+                data={familyData} 
+                onLoaded={() => setIsTreeLoaded(true)} 
+                onNodeAction={handleNodeAction} 
+              />
             </div>
           </motion.section>
         </div>
