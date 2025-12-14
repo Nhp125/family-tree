@@ -3,6 +3,7 @@ import { Routes as RouterRoutes, Route } from 'react-router-dom';
 import Story from './pages/story-overview';
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
+import VerifyEmailPage from './pages/auth/VerifyEmailPage';
 import FamilyAchievements from './pages/family-achievements';
 import CalendarEvents from './pages/events';
 import Confession from './pages/confession';
@@ -14,6 +15,7 @@ const Routes = () => {
     <RouterRoutes>
       <Route path="/" element={<Story />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/verify-email" element={<VerifyEmailPage />} />
       <Route path="/overview" element={<Story />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/achievements" element={<FamilyAchievements />} />
