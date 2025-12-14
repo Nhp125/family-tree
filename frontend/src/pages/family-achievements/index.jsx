@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import FilterToolbar from './components/FilterToolbar';
 import StatisticsTable from './components/StatisticsTable';
 import AchievementCard from './components/AchievementCard';
+import AchievementDetailModal from './components/AchievementDetailModal';
 import AddAchievementForm from './components/AddAchievementForm';
 import Footer from 'components/ui/Footer';
 import Header from 'components/ui/Header';
@@ -11,6 +12,7 @@ const FamilyAchievementsDashboard = () => {
     const [achievements, setAchievements] = useState([]);
     const [filteredAchievements, setFilteredAchievements] = useState([]);
     const [showForm, setShowForm] = useState(false);
+    const [selectedAchievement, setSelectedAchievement] = useState(null);
     const [filters, setFilters] = useState({
         name: '',
         category: '',
@@ -190,7 +192,10 @@ const FamilyAchievementsDashboard = () => {
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ duration: 0.6, delay: index * 0.1 }}
                             >
-                                <AchievementCard achievement={achievement} />
+                                <AchievementCard 
+                                    achievement={achievement} 
+                                    onClick={() => setSelectedAchievement(achievement)}
+                                />
                             </motion.div>
                         ))}
                     </motion.div>
@@ -230,6 +235,12 @@ const FamilyAchievementsDashboard = () => {
                     <AddAchievementForm
                         onSubmit={handleAddAchievement}
                         onCancel={() => setShowForm(false)}
+                    />
+                )}
+                {selectedAchievement && (
+                    <AchievementDetailModal 
+                        achievement={selectedAchievement} 
+                        onClose={() => setSelectedAchievement(null)} 
                     />
                 )}
             </AnimatePresence>

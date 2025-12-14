@@ -13,7 +13,7 @@ import {
   Sword,
 } from 'lucide-react';
 
-const AchievementCard = ({ achievement }) => {
+const AchievementCard = ({ achievement, onClick })=> {
   const getCategoryIcon = (category) => {
     const icons = {
       'Võ thuật': <Sword size={20} />,
@@ -60,6 +60,7 @@ const AchievementCard = ({ achievement }) => {
       }}
       whileTap={{ scale: 0.98 }}
       transition={{ duration: 0.3 }}
+      onClick={onClick}
     >
       {/* Category Badge */}
       <div className="flex items-center justify-between mb-4">
