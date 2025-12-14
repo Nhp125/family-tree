@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import * as f3 from 'family-chart';
 
 const FamilyTreeChart = ({ data, onLoaded }) => {
   const treeRef = useRef(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (!treeRef.current || !data) {
@@ -40,7 +42,7 @@ const FamilyTreeChart = ({ data, onLoaded }) => {
         const isDeceased = d.data.data.deathYear;
 
         return `
-          <div class="cosmic-family-card" style="
+          <div class="cosmic-family-card" data-member-id="${d.data.data.id || ''}" style="
             border-radius: 16px;
             padding: 16px;
             border: 1px solid rgba(114, 233, 251, 0.7);
@@ -169,6 +171,24 @@ const FamilyTreeChart = ({ data, onLoaded }) => {
             'touchmove',
             'touchend',
           ];
+
+          // Click handler to navigate to member profile when a card is clicked
+          const onCardClick = (e) => {
+            try {
+              const target = e.target;
+              const card = target.closest && target.closest('.cosmic-family-card');
+              if (!card) return;
+              const memberId = card.getAttribute('data-member-id');
+              if (memberId) {
+                navigate(`/members/${memberId}`);
+              }
+            } catch (err) {
+              // ignore
+            }
+          };
+
+          container.addEventListener('click', onCardClick);
+          container._memberClickHandler = onCardClick;
         }
 
         const fixClipping = () => {
@@ -205,6 +225,15 @@ const FamilyTreeChart = ({ data, onLoaded }) => {
           treeRef.current._interactionListeners.forEach((eventType) => {
             container.removeEventListener(eventType, () => {}, { capture: true });
           });
+        }
+
+        // Clean up member card click handler
+        try {
+          if (treeRef.current._memberClickHandler) {
+            treeRef.current.removeEventListener('click', treeRef.current._memberClickHandler);
+          }
+        } catch (err) {
+          // ignore
         }
 
         if (treeRef.current._clippingObserver) {

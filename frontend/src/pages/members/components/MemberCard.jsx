@@ -1,8 +1,10 @@
 import React from 'react';
 import { motion } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
 import { User, MapPin, Calendar, Heart } from 'lucide-react';
 
 const MemberCard = ({ member }) => {
+  const navigate = useNavigate();
   const getGenderColor = (gender) => {
     const colors = {
       female: 'from-pink-400/25 via-rose-400/20 to-pink-500/30', // bright pink/rose inspired
@@ -50,6 +52,7 @@ const MemberCard = ({ member }) => {
       className={`floating-content rounded-2xl p-6 group cursor-pointer bg-gradient-to-br ${getGenderColor(member?.gender)} relative overflow-hidden ${
         member?.deathYear ? 'opacity-40 grayscale-[0.3]' : ''
       }`}
+      onClick={() => navigate(`/members/${member?.id}`)}
       whileHover={{
         scale: 1.02,
         boxShadow: '0 0 30px rgba(114, 233, 251, 0.3)',
