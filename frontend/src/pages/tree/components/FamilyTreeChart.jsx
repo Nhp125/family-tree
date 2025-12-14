@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState, useLayoutEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import * as f3 from 'family-chart';
 
 const FamilyTreeChart = ({ data, onLoaded, onNodeAction }) => {
   const treeRef = useRef(null);
-  // Refs for overlay synchronization
+  const navigate = useNavigate();
+   // Refs for overlay synchronization
   const containerRef = useRef(null);
   const overlayRef = useRef(null);
   const animationFrameId = useRef(null);
@@ -206,6 +208,24 @@ const FamilyTreeChart = ({ data, onLoaded, onNodeAction }) => {
             'touchmove',
             'touchend',
           ];
+
+          // Click handler to navigate to member profile when a card is clicked
+          const onCardClick = (e) => {
+            try {
+              const target = e.target;
+              const card = target.closest && target.closest('.cosmic-family-card');
+              if (!card) return;
+              const memberId = card.getAttribute('data-member-id');
+              if (memberId) {
+                navigate(`/members/${memberId}`);
+              }
+            } catch (err) {
+              // ignore
+            }
+          };
+
+          container.addEventListener('click', onCardClick);
+          container._memberClickHandler = onCardClick;
         }
 
         const fixClipping = () => {
@@ -245,6 +265,15 @@ const FamilyTreeChart = ({ data, onLoaded, onNodeAction }) => {
           treeRef.current._interactionListeners.forEach((eventType) => {
             container.removeEventListener(eventType, () => {}, { capture: true });
           });
+        }
+
+        // Clean up member card click handler
+        try {
+          if (treeRef.current._memberClickHandler) {
+            treeRef.current.removeEventListener('click', treeRef.current._memberClickHandler);
+          }
+        } catch (err) {
+          // ignore
         }
 
         if (treeRef.current._clippingObserver) {
