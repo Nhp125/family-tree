@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import Icon from '../AppIcon';
+import NotificationBell from './NotificationBell';
 import Button from './Button';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -16,8 +17,11 @@ const Header = () => {
   const dropdownRef = useRef(null);
 
   // Avatar and display name logic
-  const userAvatar = currentUser?.photoURL || currentUser?.avatar || "https://cdn-icons-png.flaticon.com/512/3237/3237472.png";
-  const displayName = currentUser?.displayName || currentUser?.email?.split('@')[0] || "Người dùng";
+  const userAvatar =
+    currentUser?.photoURL ||
+    currentUser?.avatar ||
+    'https://cdn-icons-png.flaticon.com/512/3237/3237472.png';
+  const displayName = currentUser?.displayName || currentUser?.email?.split('@')[0] || 'Người dùng';
 
   useEffect(() => {
     const handleScroll = () => {
@@ -27,7 +31,6 @@ const Header = () => {
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
-
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -47,7 +50,7 @@ const Header = () => {
       setIsUserDropdownOpen(false);
       setIsMobileMenuOpen(false);
     } catch (error) {
-      console.error("Logout error:", error);
+      console.error('Logout error:', error);
     }
   };
 
@@ -69,10 +72,11 @@ const Header = () => {
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${isScrolled
-        ? 'bg-background/80 backdrop-blur-cosmic border-b mystical-border'
-        : 'bg-transparent'
-        }`}
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        isScrolled
+          ? 'bg-background/80 backdrop-blur-cosmic border-b mystical-border'
+          : 'bg-transparent'
+      }`}
     >
       <div className="w-full">
         <div className="flex items-center justify-between h-16 px-6 lg:px-8">
@@ -93,8 +97,11 @@ const Header = () => {
               <Link
                 key={item?.name}
                 to={item?.href}
-                className={`relative px-3 py-2 text-sm font-medium transition-all duration-300 group ${currentPath === item.href ? 'text-accent' : 'text-muted-foreground hover:text-foreground'
-                  }`}
+                className={`relative px-3 py-2 text-sm font-medium transition-all duration-300 group ${
+                  currentPath === item.href
+                    ? 'text-accent'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
               >
                 {item?.name}
                 {currentPath === item.href && (
@@ -108,50 +115,57 @@ const Header = () => {
           {/* Desktop CTA / User Profile */}
           <div className="hidden lg:flex items-center">
             {currentUser ? (
-              <div className="relative" ref={dropdownRef}>
-                <button
-                  onClick={() => setIsUserDropdownOpen(!isUserDropdownOpen)}
-                  className="flex items-center space-x-3 focus:outline-none group"
-                >
-                  <span className="text-sm font-medium text-foreground group-hover:text-accent transition-colors">
-                    {displayName}
-                  </span>
-                  <div className="relative">
-                    <img
-                      src={userAvatar}
-                      alt="Avatar"
-                      referrerPolicy="no-referrer"
-                      className="w-10 h-10 rounded-full border-2 border-accent/50 group-hover:border-accent transition-all object-cover bg-background"
-                    />
-                    <span className="absolute bottom-0 right-0 block w-2.5 h-2.5 rounded-full ring-2 ring-background bg-green-400" />
-                  </div>
-                </button>
+              <>
+                <NotificationBell />
+                <div className="relative" ref={dropdownRef}>
+                  <button
+                    onClick={() => setIsUserDropdownOpen(!isUserDropdownOpen)}
+                    className="flex items-center space-x-3 focus:outline-none group"
+                  >
+                    <span className="text-sm font-medium text-foreground group-hover:text-accent transition-colors">
+                      {displayName}
+                    </span>
+                    <div className="relative">
+                      <img
+                        src={userAvatar}
+                        alt="Avatar"
+                        referrerPolicy="no-referrer"
+                        className="w-10 h-10 rounded-full border-2 border-accent/50 group-hover:border-accent transition-all object-cover bg-background"
+                      />
+                      <span className="absolute bottom-0 right-0 block w-2.5 h-2.5 rounded-full ring-2 ring-background bg-green-400" />
+                    </div>
+                  </button>
 
-                {/* Dropdown Menu */}
-                {isUserDropdownOpen && (
-                  <div className="absolute right-0 mt-3 w-56 rounded-xl bg-background/95 backdrop-blur-cosmic border mystical-border shadow-lg overflow-hidden animate-in fade-in slide-in-from-top-5">
-                    <div className="px-4 py-3 border-b mystical-border">
-                      <p className="text-sm text-foreground font-medium truncate">{displayName}</p>
-                      <p className="text-xs text-muted-foreground truncate">{currentUser.email}</p>
+                  {/* Dropdown Menu */}
+                  {isUserDropdownOpen && (
+                    <div className="absolute right-0 mt-3 w-56 rounded-xl bg-background/95 backdrop-blur-cosmic border mystical-border shadow-lg overflow-hidden animate-in fade-in slide-in-from-top-5">
+                      <div className="px-4 py-3 border-b mystical-border">
+                        <p className="text-sm text-foreground font-medium truncate">
+                          {displayName}
+                        </p>
+                        <p className="text-xs text-muted-foreground truncate">
+                          {currentUser.email}
+                        </p>
+                      </div>
+                      <div className="py-1">
+                        <Link
+                          to="/profile"
+                          className="block px-4 py-2 text-sm text-muted-foreground hover:bg-accent/10 hover:text-accent transition-colors"
+                          onClick={() => setIsUserDropdownOpen(false)}
+                        >
+                          Hồ sơ cá nhân
+                        </Link>
+                        <button
+                          onClick={handleLogout}
+                          className="block w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-red-500/10 transition-colors"
+                        >
+                          Đăng xuất
+                        </button>
+                      </div>
                     </div>
-                    <div className="py-1">
-                      <Link 
-                        to="/profile" 
-                        className="block px-4 py-2 text-sm text-muted-foreground hover:bg-accent/10 hover:text-accent transition-colors"
-                        onClick={() => setIsUserDropdownOpen(false)}
-                      >
-                        Hồ sơ cá nhân
-                      </Link>
-                      <button
-                        onClick={handleLogout}
-                        className="block w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-red-500/10 transition-colors"
-                      >
-                        Đăng xuất
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
+                  )}
+                </div>
+              </>
             ) : (
               <Link to="/login">
                 <Button
@@ -183,11 +197,19 @@ const Header = () => {
           <div className="lg:hidden bg-background/95 backdrop-blur-cosmic border-t mystical-border">
             <div className="px-6 py-4 space-y-4">
               {currentUser && (
-                <div className="flex items-center space-x-3 pb-4 border-b mystical-border">
-                  <img src={userAvatar} alt="Avatar" className="w-10 h-10 rounded-full border border-accent bg-background" referrerPolicy="no-referrer"/>
+                <div className="flex items-center space-x-3 pb-4 border-b mystical-border w-full">
+                  <img
+                    src={userAvatar}
+                    alt="Avatar"
+                    className="w-10 h-10 rounded-full border border-accent bg-background"
+                    referrerPolicy="no-referrer"
+                  />
                   <div>
                     <p className="text-sm font-medium text-foreground">{displayName}</p>
                     <p className="text-xs text-muted-foreground">{currentUser.email}</p>
+                  </div>
+                  <div className="ml-auto">
+                    <NotificationBell />
                   </div>
                 </div>
               )}
@@ -196,10 +218,11 @@ const Header = () => {
                 <Link
                   key={item?.name}
                   to={item?.href}
-                  className={`block px-3 py-2 text-base font-medium transition-colors duration-300 ${currentPath === item.href
-                    ? 'text-accent bg-accent/10 rounded-lg'
-                    : 'text-muted-foreground hover:text-foreground'
-                    }`}
+                  className={`block px-3 py-2 text-base font-medium transition-colors duration-300 ${
+                    currentPath === item.href
+                      ? 'text-accent bg-accent/10 rounded-lg'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
                   {item?.name}
@@ -209,9 +232,9 @@ const Header = () => {
                 {/* Conditional mobile CTA */}
                 {currentUser ? (
                   <>
-                    <Link 
-                      to="/profile" 
-                      className="block w-full text-left px-3 py-2 text-muted-foreground hover:text-foreground mb-2" 
+                    <Link
+                      to="/profile"
+                      className="block w-full text-left px-3 py-2 text-muted-foreground hover:text-foreground mb-2"
                       onClick={() => setIsMobileMenuOpen(false)}
                     >
                       Hồ sơ cá nhân
