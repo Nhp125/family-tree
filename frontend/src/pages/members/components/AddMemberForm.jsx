@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 
-const AddMemberForm = ({ onSubmit, onCancel }) => {
+const AddMemberForm = ({ onSubmit, onCancel, initialData }) => {
   const [formData, setFormData] = useState({
     fullName: '',
     birthDate: '',
@@ -18,6 +18,17 @@ const AddMemberForm = ({ onSubmit, onCancel }) => {
     deathReason: '',
     burialPlace: '',
   });
+
+useEffect(() => {
+    if (initialData) {
+      setFormData((prev) => ({
+        ...prev,
+        ...initialData,
+        //oldMemberName: initialData.oldMemberName || prev.oldMemberName,
+        //relation: initialData.relation || prev.relation,
+      }));
+    }
+  }, [initialData]);
 
   const genders = ['Nam', 'Nữ', 'Khác'];
   const statuses = ['Độc thân', 'Đã kết hôn'];
@@ -70,6 +81,7 @@ const AddMemberForm = ({ onSubmit, onCancel }) => {
     e.preventDefault();
     if (!formData.fullName || !formData.birthDate || !formData.gender) return;
     onSubmit(formData);
+    onCancel();
   };
 
   return (

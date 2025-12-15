@@ -3,29 +3,57 @@ import { motion } from 'framer-motion';
 import './styles/cosmic-family-tree.css';
 import Header from '../../components/ui/Header';
 import Footer from '../../components/ui/Footer';
+import AddMemberForm from '../members/components/AddMemberForm';
 import FamilyTreeChart from './components/FamilyTreeChart';
 
 const FamilyTreePage = () => {
   const [isTreeLoaded, setIsTreeLoaded] = useState(false);
 
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [formInitialData, setFormInitialData] = useState(null);
+
   useEffect(() => {
     document.title = 'Cây Gia Phả';
   }, []);
 
-  // --- CHANGE START: Handler for chart interactions (Add Spouse/Child) ---
-  const handleNodeAction = (action, nodeId) => {
-    console.log(`[Page Event] Action: ${action}, Target ID: ${nodeId}`);
 
-    if (action === 'add_spouse') {
-      // TODO: Open modal/form to add spouse
-      alert(`Open form: Add Spouse for member ID: ${nodeId}`);
-    } 
-    else if (action === 'add_child') {
-      // TODO: Open modal/form to add child
-      alert(`Open form: Add Child for member ID: ${nodeId}`);
+  const handleNodeAction = (action, nodeId) => {
+    console.log(`Action: ${action}, ID: ${nodeId}`);
+
+    
+    const targetMember = familyData.find(m => m.id === nodeId);
+    if (!targetMember) return;
+
+    const currentName = targetMember.data.name;
+    const currentGender = targetMember.data.gender; // 'M' or 'F'
+
+    let relationType = '';
+    
+    if (action === 'add_child') {
+      
+      relationType = 'Con';
+    } else if (action === 'add_spouse') {
+      
+      if (currentGender === 'M') relationType = 'Vợ';       
+      else if (currentGender === 'F') relationType = 'Chồng'; 
+      else relationType = 'Vợ/Chồng';
     }
+
+    
+    setFormInitialData({
+      oldMemberName: currentName, 
+      relation: relationType      
+    });
+
+    
+    setShowAddForm(true);
   };
-  // --- CHANGE END ---
+  
+
+const handleSaveMember = (data) => {
+      console.log("Đã bấm lưu! Dữ liệu form:", data);
+  };
+
 
   // Mock family data
   // Tổ tiên
@@ -224,7 +252,13 @@ const FamilyTreePage = () => {
           </motion.section>
         </div>
       </main>
-
+      {showAddForm && (
+        <AddMemberForm 
+            initialData={formInitialData}      
+            onSubmit={handleSaveMember}        
+            onCancel={() => setShowAddForm(false)}
+        />
+      )}
       <Footer />
     </div>
   );

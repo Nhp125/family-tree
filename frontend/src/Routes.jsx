@@ -10,6 +10,7 @@ import Confession from './pages/confession';
 import FamilyMembers from './pages/members';
 import FamilyTree from './pages/tree';
 import MemberProfile from 'components/MemberProfile';
+import UserProfile from './pages/user/UserProfile';
 
 const Routes = () => {
   return (
@@ -25,6 +26,7 @@ const Routes = () => {
       <Route path="/members" element={<FamilyMembers />} />
       <Route path="/members/:id" element={<MemberProfile />} />
       <Route path="/explore" element={<FamilyTree />} />
+      <Route path="/profile" element={<UserProfile />} />
     </RouterRoutes>
   );
 };
