@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import swaggerJsdoc from 'swagger-jsdoc';
 import swaggerUi from 'swagger-ui-express';
+import authRoutes from './routes/auth.routes';
 
 const app = express();
 
@@ -76,13 +77,13 @@ app.get('/health', (_req, res) => {
     });
 });
 
-// API Routes will be added here
-// TODO: Import and use route modules
-// app.use('/api/auth', authRoutes);
+// API Routes
+app.use('/api/auth', authRoutes);
+
+// TODO: Add more routes as features are implemented
 // app.use('/api/families', familyRoutes);
 // app.use('/api/members', memberRoutes);
 // app.use('/api/events', eventRoutes);
-// app.use('/api/stories', storyRoutes);
 // app.use('/api/achievements', achievementRoutes);
 // app.use('/api/confessions', confessionRoutes);
 
