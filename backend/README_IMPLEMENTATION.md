@@ -289,7 +289,7 @@ npm run dev
 
 ### 2. Test with Swagger UI
 
-1. Open your browser and navigate to: **http://localhost:5000/api-docs**
+1. Open your browser and navigate to: **http://localhost:3001/api-docs**
 2. You'll see all your API endpoints with interactive documentation
 3. Click on your endpoint (e.g., `POST /api/features`)
 4. Click **"Try it out"**
@@ -437,7 +437,7 @@ Check terminal for detailed logs (queries, errors, etc.)
 
 ### Swagger UI
 Interactive API documentation and testing:
-http://localhost:5000/api-docs
+http://localhost:3001/api-docs
 
 ---
 
