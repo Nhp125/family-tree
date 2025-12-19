@@ -167,14 +167,41 @@ export class MemberService {
         [...member.fatherChildren, ...member.motherChildren].forEach(child => {
             childrenMap.set(child.id, child);
         });
-        const children = Array.from(childrenMap.values());
+        const allChildren = Array.from(childrenMap.values());
 
-        // Remove duplicate fields and add children
+        // Determine myOrder: Use childOrder if set, otherwise calculate from birthDate
+        let myOrder = member.childOrder;  // Priority 1: User-provided childOrder
+
+        if (!myOrder) {
+            // Priority 2: Calculate from birthDate
+            const sortedChildren = allChildren.sort((a, b) => {
+                if (!a.birthDate && !b.birthDate) return 0;
+                if (!a.birthDate) return 1;
+                if (!b.birthDate) return -1;
+                return a.birthDate.getTime() - b.birthDate.getTime();
+            });
+
+            const myIndex = sortedChildren.findIndex(c => c.id === member.id);
+            myOrder = myIndex >= 0 ? myIndex + 1 : null;
+        }
+
+        // Get siblings (exclude self) - sorted by birthDate for display
+        const sortedChildren = allChildren.sort((a, b) => {
+            if (!a.birthDate && !b.birthDate) return 0;
+            if (!a.birthDate) return 1;
+            if (!b.birthDate) return -1;
+            return a.birthDate.getTime() - b.birthDate.getTime();
+        });
+        const siblings = sortedChildren.filter(child => child.id !== member.id);
+
+        // Remove duplicate fields and add siblings info
         const { fatherChildren, motherChildren, ...memberData } = member;
 
         return {
             ...memberData,
-            children
+            siblings,  // Anh chị em (không bao gồm mình)
+            myOrder,   // Con thứ mấy (childOrder hoặc tính từ birthDate)
+            totalSiblings: allChildren.length  // Tổng số anh chị em (bao gồm mình)
         };
     }
 
@@ -188,6 +215,7 @@ export class MemberService {
             name: string;
             gender: Gender;
             generation: number;
+            childOrder?: number; // Con thứ mấy (user-provided)
             email?: string;
             birthDate?: Date;
             occupation?: string;
@@ -301,6 +329,7 @@ export class MemberService {
                 name: data.name,
                 gender: data.gender,
                 generation: data.generation,
+                childOrder: data.childOrder || null,
                 email: data.email || null,
                 birthDate: data.birthDate || null,
                 occupation: data.occupation || null,

@@ -54,6 +54,10 @@ const memberRequestController = new MemberRequestController();
  *                   generation:
  *                     type: integer
  *                     example: 1
+ *                   childOrder:
+ *                     type: integer
+ *                     description: Birth order among siblings (con thứ mấy)
+ *                     example: 2
  *                   email:
  *                     type: string
  *                     example: "a@example.com"
