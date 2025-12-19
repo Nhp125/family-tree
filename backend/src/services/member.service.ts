@@ -195,6 +195,7 @@ export class MemberService {
             hometown?: string;
             currentAddress?: string;
             maritalStatus?: MaritalStatus;
+            marriageDate?: Date;
             avatar?: string;
             bio?: string;
             fatherId?: string;
@@ -258,6 +259,7 @@ export class MemberService {
                 hometown: data.hometown || null,
                 currentAddress: data.currentAddress || null,
                 maritalStatus: data.maritalStatus || 'SINGLE',
+                marriageDate: data.marriageDate || null,
                 avatar: data.avatar || null,
                 bio: data.bio || null,
                 fatherId: data.fatherId || null,
@@ -286,6 +288,7 @@ export class MemberService {
             hometown: string;
             currentAddress: string;
             maritalStatus: MaritalStatus;
+            marriageDate: Date;
             avatar: string;
             bio: string;
             fatherId: string;

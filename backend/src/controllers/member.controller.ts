@@ -105,6 +105,11 @@ export class MemberController {
                 data.birthDate = new Date(data.birthDate);
             }
 
+            // Convert marriageDate string to Date if provided
+            if (data.marriageDate) {
+                data.marriageDate = new Date(data.marriageDate);
+            }
+
             const member = await memberService.createMember(id, req.user.id, data);
 
             return res.status(201).json({
@@ -152,6 +157,11 @@ export class MemberController {
             // Convert birthDate string to Date if provided
             if (data.birthDate) {
                 data.birthDate = new Date(data.birthDate);
+            }
+
+            // Convert marriageDate string to Date if provided
+            if (data.marriageDate) {
+                data.marriageDate = new Date(data.marriageDate);
             }
 
             const member = await memberService.updateMember(id, memberId, req.user.id, data);
