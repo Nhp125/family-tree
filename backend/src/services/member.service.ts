@@ -224,6 +224,7 @@ export class MemberService {
             currentAddress?: string;
             maritalStatus?: MaritalStatus;
             marriageDate?: Date;
+            deathDate?: Date;
             avatar?: string;
             bio?: string;
             fatherId?: string;
@@ -338,6 +339,7 @@ export class MemberService {
                 currentAddress: data.currentAddress || null,
                 maritalStatus: data.maritalStatus || 'SINGLE',
                 marriageDate: data.marriageDate || null,
+                deathDate: data.deathDate || null,
                 avatar: data.avatar || null,
                 bio: data.bio || null,
                 fatherId: data.fatherId || null,

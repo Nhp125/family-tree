@@ -110,6 +110,11 @@ export class MemberController {
                 data.marriageDate = new Date(data.marriageDate);
             }
 
+            // Convert deathDate string to Date if provided
+            if (data.deathDate) {
+                data.deathDate = new Date(data.deathDate);
+            }
+
             const member = await memberService.createMember(id, req.user.id, data);
 
             return res.status(201).json({
