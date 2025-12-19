@@ -1,5 +1,19 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import {
+  Mail,
+  CheckCircle,
+  XCircle,
+  UserCog,
+  UserCheck,
+  UserX,
+  Calendar,
+  Award,
+  Shield,
+  Cake,
+  Heart,
+  Bell,
+} from 'lucide-react';
 // NotificationDetailModal is rendered at a higher level (NotificationBell)
 
 const typeToText = (n) => {
@@ -43,28 +57,30 @@ const timeAgo = (ts) => {
 };
 
 const iconMap = {
-  JOIN_REQUEST: { emoji: '✉️', bg: 'bg-yellow-100', fg: 'text-yellow-600' },
-  JOIN_APPROVED: { emoji: '✅', bg: 'bg-green-100', fg: 'text-green-600' },
-  JOIN_REJECTED: { emoji: '❌', bg: 'bg-red-100', fg: 'text-red-600' },
-  MEMBER_REQUEST: { emoji: '👤', bg: 'bg-indigo-100', fg: 'text-indigo-600' },
-  MEMBER_APPROVED: { emoji: '👍', bg: 'bg-green-100', fg: 'text-green-600' },
-  MEMBER_REJECTED: { emoji: '👎', bg: 'bg-red-100', fg: 'text-red-600' },
-  EVENT_REMINDER: { emoji: '📅', bg: 'bg-blue-100', fg: 'text-blue-600' },
-  NEW_ACHIEVEMENT: { emoji: '🏆', bg: 'bg-amber-100', fg: 'text-amber-600' },
-  ADMIN_TRANSFER: { emoji: '🔁', bg: 'bg-teal-100', fg: 'text-teal-600' },
-  BIRTHDAY_REMINDER: { emoji: '🎂', bg: 'bg-pink-100', fg: 'text-pink-600' },
-  ANNIVERSARY_REMINDER: { emoji: '🎉', bg: 'bg-rose-100', fg: 'text-rose-600' },
-  DEFAULT: { emoji: '🔔', bg: 'bg-accent/10', fg: 'text-accent' },
+  JOIN_REQUEST: { bg: 'bg-accent/10', fg: 'text-accent', Icon: Mail },
+  JOIN_APPROVED: { bg: 'bg-accent/10', fg: 'text-accent', Icon: CheckCircle },
+  JOIN_REJECTED: { bg: 'bg-accent/10', fg: 'text-accent', Icon: XCircle },
+  MEMBER_REQUEST: { bg: 'bg-accent/10', fg: 'text-accent', Icon: UserCog },
+  MEMBER_APPROVED: { bg: 'bg-accent/10', fg: 'text-accent', Icon: UserCheck },
+  MEMBER_REJECTED: { bg: 'bg-accent/10', fg: 'text-accent', Icon: UserX },
+  EVENT_REMINDER: { bg: 'bg-accent/10', fg: 'text-accent', Icon: Calendar },
+  NEW_ACHIEVEMENT: { bg: 'bg-accent/10', fg: 'text-accent', Icon: Award },
+  ADMIN_TRANSFER: { bg: 'bg-accent/10', fg: 'text-accent', Icon: Shield },
+  BIRTHDAY_REMINDER: { bg: 'bg-accent/10', fg: 'text-accent', Icon: Cake },
+  ANNIVERSARY_REMINDER: { bg: 'bg-accent/10', fg: 'text-accent', Icon: Heart },
+  DEFAULT: { bg: 'bg-accent/10', fg: 'text-accent', Icon: Bell },
 };
 
 const getIconForType = (type) => {
   const info = iconMap[type] || iconMap.DEFAULT;
+  const IconComponent = info.Icon;
+
   return (
     <div
-      className={`w-9 h-9 rounded-full flex items-center justify-center ${info.bg} ${info.fg} text-sm`}
+      className={`w-10 h-10 rounded-full flex items-center justify-center ${info.bg} ${info.fg}`}
       aria-hidden
     >
-      <span className="select-none">{info.emoji}</span>
+      <IconComponent size={20} strokeWidth={2} />
     </div>
   );
 };
@@ -115,13 +131,12 @@ const NotificationDropdown = ({
         {notifications.map((n) => (
           <div
             key={n.id}
-            className="relative px-4 py-3 hover:bg-accent/5 transition-colors flex items-center space-x-3"
+            className={`relative px-4 py-3 hover:bg-accent/5 transition-colors flex items-center gap-3 ${
+              !n.read ? 'bg-white/20' : ''
+            }`}
           >
-            {!n.read && (
-              <div className="absolute inset-0 bg-white/70 pointer-events-none rounded-md z-0" />
-            )}
-            <div className="flex-shrink-0 mt-0.5 z-10">{getIconForType(n.type)}</div>
-            <div className="flex-1 z-10">
+            <div className="flex-shrink-0 relative">{getIconForType(n.type)}</div>
+            <div className="flex-1 relative">
               <div className="flex items-center justify-between">
                 <button
                   type="button"
