@@ -324,4 +324,117 @@ router.get('/:id/join-requests', authenticateToken, (req, res) => familyControll
  */
 router.put('/:id/join-requests/:requestId', authenticateToken, (req, res) => familyController.handleJoinRequest(req, res));
 
+/**
+ * @swagger
+ * /api/families/{id}/join-requests/{requestId}/suggestions:
+ *   get:
+ *     summary: Get link suggestions for join request (Phase 2 - Smart Linking)
+ *     tags: [Families]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Family ID
+ *       - in: path
+ *         name: requestId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Join request ID
+ *     responses:
+ *       200:
+ *         description: Link suggestions with auto-match and possible matches
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     user:
+ *                       type: object
+ *                     autoMatch:
+ *                       type: object
+ *                       properties:
+ *                         found:
+ *                           type: boolean
+ *                         member:
+ *                           type: object
+ *                     possibleMatches:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Only admin can view suggestions
+ *       404:
+ *         description: Family or request not found
+ */
+router.get('/:id/join-requests/:requestId/suggestions', authenticateToken, (req, res) => familyController.getJoinRequestSuggestions(req, res));
+
+/**
+ * @swagger
+ * /api/families/{id}/join-requests/{requestId}/approve:
+ *   put:
+ *     summary: Approve join request with linking option (Phase 2 - Smart Linking)
+ *     tags: [Families]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Family ID
+ *       - in: path
+ *         name: requestId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Join request ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - action
+ *             properties:
+ *               action:
+ *                 type: string
+ *                 enum: [APPROVE, REJECT]
+ *                 example: "APPROVE"
+ *               linkOption:
+ *                 type: string
+ *                 enum: [AUTO, MANUAL, NEW]
+ *                 description: AUTO = auto-match by email, MANUAL = admin selects member, NEW = join without linking
+ *                 example: "AUTO"
+ *               memberId:
+ *                 type: string
+ *                 description: Required if linkOption is MANUAL
+ *                 example: "member_id_123"
+ *     responses:
+ *       200:
+ *         description: Request processed successfully with linking info
+ *       400:
+ *         description: Invalid input or validation error
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Only admin can approve/reject
+ *       404:
+ *         description: Family or request not found
+ *       409:
+ *         description: Request already processed
+ */
+router.put('/:id/join-requests/:requestId/approve', authenticateToken, (req, res) => familyController.approveJoinRequestWithLink(req, res));
+
 export default router;

@@ -449,4 +449,282 @@ export class FamilyService {
             };
         }
     }
+
+    /**
+     * Get link suggestions for join request (Phase 2)
+     */
+    async getJoinRequestSuggestions(familyId: string, requestId: string, adminId: string) {
+        // Check if user is admin
+        const family = await prisma.family.findUnique({
+            where: { id: familyId },
+            select: { adminId: true }
+        });
+
+        if (!family) {
+            throw new Error('Family not found');
+        }
+
+        if (family.adminId !== adminId) {
+            throw new Error('Only admin can view suggestions');
+        }
+
+        // Get request
+        const request = await prisma.familyJoinRequest.findUnique({
+            where: { id: requestId },
+            include: {
+                user: {
+                    select: {
+                        id: true,
+                        name: true,
+                        email: true
+                    }
+                }
+            }
+        });
+
+        if (!request) {
+            throw new Error('Join request not found');
+        }
+
+        if (request.familyId !== familyId) {
+            throw new Error('Request does not belong to this family');
+        }
+
+        // Get all members in family
+        const members = await prisma.familyMember.findMany({
+            where: {
+                familyId,
+                isDeleted: false,
+                linkedUserId: null // Only unlinked members
+            },
+            select: {
+                id: true,
+                name: true,
+                email: true,
+                generation: true,
+                birthDate: true
+            }
+        });
+
+        // Check auto-match: email AND name must match
+        const autoMatch = members.find(m =>
+            m.email?.toLowerCase() === request.user.email.toLowerCase() &&
+            this.namesMatch(m.name, request.user.name)
+        );
+
+        // Find possible matches by name similarity
+        const possibleMatches = members
+            .map(m => ({
+                ...m,
+                similarity: this.calculateNameSimilarity(m.name, request.user.name)
+            }))
+            .filter(m => m.similarity > 0.5) // Only show if >50% similar
+            .sort((a, b) => b.similarity - a.similarity)
+            .slice(0, 10); // Top 10 matches
+
+        return {
+            user: request.user,
+            autoMatch: autoMatch ? {
+                found: true,
+                member: autoMatch
+            } : {
+                found: false,
+                member: null
+            },
+            possibleMatches
+        };
+    }
+
+    /**
+     * Handle join request with linking option (Phase 2)
+     */
+    async handleJoinRequestWithLink(
+        familyId: string,
+        requestId: string,
+        adminId: string,
+        action: 'APPROVE' | 'REJECT',
+        linkOption?: 'AUTO' | 'MANUAL' | 'NEW',
+        memberId?: string
+    ) {
+        // Check if user is admin
+        const family = await prisma.family.findUnique({
+            where: { id: familyId },
+            select: { adminId: true }
+        });
+
+        if (!family) {
+            throw new Error('Family not found');
+        }
+
+        if (family.adminId !== adminId) {
+            throw new Error('Only admin can approve/reject join requests');
+        }
+
+        // Get request
+        const request = await prisma.familyJoinRequest.findUnique({
+            where: { id: requestId },
+            include: {
+                user: {
+                    select: {
+                        id: true,
+                        name: true,
+                        email: true
+                    }
+                }
+            }
+        });
+
+        if (!request) {
+            throw new Error('Join request not found');
+        }
+
+        if (request.familyId !== familyId) {
+            throw new Error('Request does not belong to this family');
+        }
+
+        if (request.status !== 'PENDING') {
+            throw new Error('Request has already been processed');
+        }
+
+        if (action === 'REJECT') {
+            // Simple reject
+            await prisma.familyJoinRequest.update({
+                where: { id: requestId },
+                data: {
+                    status: 'REJECTED',
+                    approvedBy: adminId,
+                    approvedAt: new Date()
+                }
+            });
+
+            return {
+                message: 'Join request rejected',
+                user: request.user
+            };
+        }
+
+        // APPROVE with linking
+        let linkedMemberId: string | null = null;
+
+        if (linkOption === 'AUTO') {
+            // Find auto-match member
+            const autoMatch = await prisma.familyMember.findFirst({
+                where: {
+                    familyId,
+                    isDeleted: false,
+                    linkedUserId: null,
+                    email: request.user.email
+                }
+            });
+
+            if (!autoMatch) {
+                throw new Error('No auto-match member found. Please use MANUAL or NEW option.');
+            }
+
+            linkedMemberId = autoMatch.id;
+
+        } else if (linkOption === 'MANUAL') {
+            if (!memberId) {
+                throw new Error('Member ID is required for MANUAL link option');
+            }
+
+            // Validate member exists and is unlinked
+            const member = await prisma.familyMember.findFirst({
+                where: {
+                    id: memberId,
+                    familyId,
+                    isDeleted: false,
+                    linkedUserId: null
+                }
+            });
+
+            if (!member) {
+                throw new Error('Member not found or already linked');
+            }
+
+            // Validate name similarity
+            if (!this.namesMatch(member.name, request.user.name)) {
+                throw new Error('Member name does not match user name closely enough');
+            }
+
+            linkedMemberId = memberId;
+        }
+        // If linkOption === 'NEW' or undefined, linkedMemberId stays null
+
+        // Execute approval with transaction
+        await prisma.$transaction(async (tx) => {
+            // Add user to family
+            await tx.family.update({
+                where: { id: familyId },
+                data: {
+                    users: {
+                        connect: { id: request.userId }
+                    }
+                }
+            });
+
+            // Link member if applicable
+            if (linkedMemberId) {
+                await tx.familyMember.update({
+                    where: { id: linkedMemberId },
+                    data: {
+                        linkedUserId: request.userId,
+                        email: request.user.email, // Update email
+                        isVerified: true
+                    }
+                });
+            }
+
+            // Update request status
+            await tx.familyJoinRequest.update({
+                where: { id: requestId },
+                data: {
+                    status: 'APPROVED',
+                    approvedBy: adminId,
+                    approvedAt: new Date(),
+                    approvalData: {
+                        linkOption: linkOption || 'NEW',
+                        linkedMemberId: linkedMemberId || null
+                    }
+                }
+            });
+        });
+
+        return {
+            message: 'Join request approved successfully',
+            user: request.user,
+            linkedMember: linkedMemberId ? { id: linkedMemberId } : null
+        };
+    }
+
+    /**
+     * Helper: Check if two names match closely
+     */
+    private namesMatch(name1: string, name2: string): boolean {
+        const similarity = this.calculateNameSimilarity(name1, name2);
+        return similarity >= 0.7; // 70% similarity threshold
+    }
+
+    /**
+     * Helper: Calculate name similarity (simple Levenshtein-based)
+     */
+    private calculateNameSimilarity(name1: string, name2: string): number {
+        const n1 = name1.toLowerCase().trim();
+        const n2 = name2.toLowerCase().trim();
+
+        if (n1 === n2) return 1.0;
+
+        // Simple word-based comparison
+        const words1 = n1.split(/\s+/);
+        const words2 = n2.split(/\s+/);
+
+        let matchCount = 0;
+        for (const w1 of words1) {
+            if (words2.some(w2 => w2.includes(w1) || w1.includes(w2))) {
+                matchCount++;
+            }
+        }
+
+        return matchCount / Math.max(words1.length, words2.length);
+    }
 }
