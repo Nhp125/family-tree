@@ -124,7 +124,8 @@ model FamilyMember {
   customOccupation String? // When occupation = "Khác"
   hometown    String?  
   currentAddress String? 
-  maritalStatus MaritalStatus @default(SINGLE) 
+  maritalStatus MaritalStatus @default(SINGLE)
+  marriageDate  DateTime?     // Date when member got married
   generation  Int      
   
   // Relationship context with "thành viên gốc"
