@@ -204,4 +204,124 @@ router.put('/:id', authenticateToken, (req, res) => familyController.updateFamil
  */
 router.delete('/:id', authenticateToken, (req, res) => familyController.deleteFamily(req, res));
 
+/**
+ * @swagger
+ * /api/families/{id}/join:
+ *   post:
+ *     summary: Request to join a family
+ *     tags: [Families]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Family ID
+ *         example: "1234"
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               message:
+ *                 type: string
+ *                 example: "Tôi là con trai của Nguyễn Văn A"
+ *     responses:
+ *       201:
+ *         description: Join request created successfully
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Family not found
+ *       409:
+ *         description: Already member or pending request exists
+ */
+router.post('/:id/join', authenticateToken, (req, res) => familyController.createJoinRequest(req, res));
+
+/**
+ * @swagger
+ * /api/families/{id}/join-requests:
+ *   get:
+ *     summary: Get all join requests for a family (admin only)
+ *     tags: [Families]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Family ID
+ *         example: "1234"
+ *       - in: query
+ *         name: status
+ *         schema:
+ *           type: string
+ *           enum: [PENDING, APPROVED, REJECTED]
+ *         description: Filter by status
+ *     responses:
+ *       200:
+ *         description: List of join requests
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Only admin can view
+ *       404:
+ *         description: Family not found
+ */
+router.get('/:id/join-requests', authenticateToken, (req, res) => familyController.getJoinRequests(req, res));
+
+/**
+ * @swagger
+ * /api/families/{id}/join-requests/{requestId}:
+ *   put:
+ *     summary: Approve or reject join request (admin only)
+ *     tags: [Families]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Family ID
+ *         example: "1234"
+ *       - in: path
+ *         name: requestId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Join request ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - action
+ *             properties:
+ *               action:
+ *                 type: string
+ *                 enum: [APPROVE, REJECT]
+ *                 example: "APPROVE"
+ *     responses:
+ *       200:
+ *         description: Request processed successfully
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Only admin can approve/reject
+ *       404:
+ *         description: Family or request not found
+ *       409:
+ *         description: Request already processed
+ */
+router.put('/:id/join-requests/:requestId', authenticateToken, (req, res) => familyController.handleJoinRequest(req, res));
+
 export default router;

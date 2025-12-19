@@ -227,4 +227,226 @@ export class FamilyService {
 
         return { message: 'Family deleted successfully' };
     }
+
+    /**
+     * Request to join a family
+     */
+    async createJoinRequest(familyId: string, userId: string, message?: string) {
+        // Check if family exists
+        const family = await prisma.family.findUnique({
+            where: { id: familyId }
+        });
+
+        if (!family) {
+            throw new Error('Family not found');
+        }
+
+        // Check if user is already a member
+        const isMember = await prisma.family.findFirst({
+            where: {
+                id: familyId,
+                OR: [
+                    { adminId: userId },
+                    { users: { some: { id: userId } } }
+                ]
+            }
+        });
+
+        if (isMember) {
+            throw new Error('You are already a member of this family');
+        }
+
+        // Check if request already exists
+        const existingRequest = await prisma.familyJoinRequest.findUnique({
+            where: {
+                familyId_userId: {
+                    familyId,
+                    userId
+                }
+            }
+        });
+
+        if (existingRequest) {
+            if (existingRequest.status === 'PENDING') {
+                throw new Error('You already have a pending request for this family');
+            }
+            if (existingRequest.status === 'APPROVED') {
+                throw new Error('Your request has already been approved');
+            }
+            // If REJECTED, allow creating new request
+            await prisma.familyJoinRequest.delete({
+                where: { id: existingRequest.id }
+            });
+        }
+
+        // Create join request
+        const request = await prisma.familyJoinRequest.create({
+            data: {
+                familyId,
+                userId,
+                message: message || null,
+                status: 'PENDING'
+            },
+            include: {
+                user: {
+                    select: {
+                        id: true,
+                        name: true,
+                        email: true,
+                        avatar: true
+                    }
+                },
+                family: {
+                    select: {
+                        id: true,
+                        name: true
+                    }
+                }
+            }
+        });
+
+        return request;
+    }
+
+    /**
+     * Get all join requests for a family (admin only)
+     */
+    async getFamilyJoinRequests(familyId: string, userId: string, status?: 'PENDING' | 'APPROVED' | 'REJECTED') {
+        // Check if user is admin
+        const family = await prisma.family.findUnique({
+            where: { id: familyId },
+            select: { adminId: true }
+        });
+
+        if (!family) {
+            throw new Error('Family not found');
+        }
+
+        if (family.adminId !== userId) {
+            throw new Error('Only admin can view join requests');
+        }
+
+        // Get requests
+        const requests = await prisma.familyJoinRequest.findMany({
+            where: {
+                familyId,
+                ...(status && { status })
+            },
+            include: {
+                user: {
+                    select: {
+                        id: true,
+                        name: true,
+                        email: true,
+                        avatar: true
+                    }
+                },
+                approver: {
+                    select: {
+                        id: true,
+                        name: true
+                    }
+                }
+            },
+            orderBy: {
+                createdAt: 'desc'
+            }
+        });
+
+        return requests;
+    }
+
+    /**
+     * Approve or reject join request (admin only)
+     */
+    async handleJoinRequest(
+        familyId: string,
+        requestId: string,
+        adminId: string,
+        action: 'APPROVE' | 'REJECT'
+    ) {
+        // Check if user is admin
+        const family = await prisma.family.findUnique({
+            where: { id: familyId },
+            select: { adminId: true }
+        });
+
+        if (!family) {
+            throw new Error('Family not found');
+        }
+
+        if (family.adminId !== adminId) {
+            throw new Error('Only admin can approve/reject join requests');
+        }
+
+        // Get request
+        const request = await prisma.familyJoinRequest.findUnique({
+            where: { id: requestId },
+            include: {
+                user: {
+                    select: {
+                        id: true,
+                        name: true,
+                        email: true
+                    }
+                }
+            }
+        });
+
+        if (!request) {
+            throw new Error('Join request not found');
+        }
+
+        if (request.familyId !== familyId) {
+            throw new Error('Request does not belong to this family');
+        }
+
+        if (request.status !== 'PENDING') {
+            throw new Error('Request has already been processed');
+        }
+
+        if (action === 'APPROVE') {
+            // Approve: Add user to family and update request
+            await prisma.$transaction([
+                // Add user to family
+                prisma.family.update({
+                    where: { id: familyId },
+                    data: {
+                        users: {
+                            connect: { id: request.userId }
+                        }
+                    }
+                }),
+                // Update request status
+                prisma.familyJoinRequest.update({
+                    where: { id: requestId },
+                    data: {
+                        status: 'APPROVED',
+                        approvedBy: adminId,
+                        approvedAt: new Date()
+                    }
+                })
+            ]);
+
+            return {
+                message: 'Join request approved successfully',
+                user: request.user
+            };
+        } else {
+            // Reject: Just update request status
+            await prisma.familyJoinRequest.update({
+                where: { id: requestId },
+                data: {
+                    status: 'REJECTED',
+                    approvedBy: adminId,
+                    approvedAt: new Date()
+                }
+            });
+
+            return {
+                message: 'Join request rejected',
+                user: request.user
+            };
+        }
+    }
 }

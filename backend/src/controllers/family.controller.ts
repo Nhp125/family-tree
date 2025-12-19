@@ -178,4 +178,137 @@ export class FamilyController {
             });
         }
     }
+
+    /**
+     * POST /api/families/:id/join
+     * Request to join a family
+     */
+    async createJoinRequest(req: Request, res: Response) {
+        try {
+            if (!req.user) {
+                return res.status(401).json({ error: 'Unauthorized' });
+            }
+
+            const { id } = req.params;
+            const { message } = req.body;
+
+            if (!id) {
+                return res.status(400).json({ error: 'Family ID is required' });
+            }
+
+            const request = await familyService.createJoinRequest(id, req.user.id, message);
+
+            return res.status(201).json({
+                message: 'Join request sent successfully',
+                data: request
+            });
+        } catch (error: any) {
+            console.error('Create join request error:', error);
+
+            if (error.message === 'Family not found') {
+                return res.status(404).json({ error: error.message });
+            }
+
+            if (error.message.includes('already')) {
+                return res.status(409).json({ error: error.message });
+            }
+
+            return res.status(400).json({
+                error: error.message || 'Failed to create join request'
+            });
+        }
+    }
+
+    /**
+     * GET /api/families/:id/join-requests
+     * Get all join requests for a family (admin only)
+     */
+    async getJoinRequests(req: Request, res: Response) {
+        try {
+            if (!req.user) {
+                return res.status(401).json({ error: 'Unauthorized' });
+            }
+
+            const { id } = req.params;
+            const { status } = req.query;
+
+            if (!id) {
+                return res.status(400).json({ error: 'Family ID is required' });
+            }
+
+            const requests = await familyService.getFamilyJoinRequests(
+                id,
+                req.user.id,
+                status as 'PENDING' | 'APPROVED' | 'REJECTED' | undefined
+            );
+
+            return res.status(200).json({
+                data: requests
+            });
+        } catch (error: any) {
+            console.error('Get join requests error:', error);
+
+            if (error.message === 'Family not found') {
+                return res.status(404).json({ error: error.message });
+            }
+
+            if (error.message === 'Only admin can view join requests') {
+                return res.status(403).json({ error: error.message });
+            }
+
+            return res.status(400).json({
+                error: error.message || 'Failed to get join requests'
+            });
+        }
+    }
+
+    /**
+     * PUT /api/families/:id/join-requests/:requestId
+     * Approve or reject join request (admin only)
+     */
+    async handleJoinRequest(req: Request, res: Response) {
+        try {
+            if (!req.user) {
+                return res.status(401).json({ error: 'Unauthorized' });
+            }
+
+            const { id, requestId } = req.params;
+            const { action } = req.body;
+
+            if (!id || !requestId) {
+                return res.status(400).json({ error: 'Family ID and Request ID are required' });
+            }
+
+            if (!action || !['APPROVE', 'REJECT'].includes(action)) {
+                return res.status(400).json({ error: 'Action must be APPROVE or REJECT' });
+            }
+
+            const result = await familyService.handleJoinRequest(
+                id,
+                requestId,
+                req.user.id,
+                action
+            );
+
+            return res.status(200).json(result);
+        } catch (error: any) {
+            console.error('Handle join request error:', error);
+
+            if (error.message === 'Family not found' || error.message === 'Join request not found') {
+                return res.status(404).json({ error: error.message });
+            }
+
+            if (error.message.includes('Only admin') || error.message.includes('does not belong')) {
+                return res.status(403).json({ error: error.message });
+            }
+
+            if (error.message.includes('already been processed')) {
+                return res.status(409).json({ error: error.message });
+            }
+
+            return res.status(400).json({
+                error: error.message || 'Failed to handle join request'
+            });
+        }
+    }
 }
