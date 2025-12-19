@@ -844,4 +844,105 @@ export class FamilyService {
             newAdminId
         };
     }
+
+    /**
+     * Get family statistics (births, marriages, deaths by year)
+     */
+    async getFamilyStatistics(
+        familyId: string,
+        userId: string,
+        fromYear?: number,
+        toYear?: number
+    ) {
+        // Check if user has access to family
+        const family = await prisma.family.findFirst({
+            where: {
+                id: familyId,
+                OR: [
+                    { adminId: userId },
+                    { users: { some: { id: userId } } }
+                ]
+            }
+        });
+
+        if (!family) {
+            throw new Error('Family not found or access denied');
+        }
+
+        // Get all non-deleted members
+        const members = await prisma.familyMember.findMany({
+            where: {
+                familyId,
+                isDeleted: false
+            },
+            select: {
+                birthDate: true,
+                marriageDate: true,
+                deathDate: true
+            }
+        });
+
+        // Build statistics map: year -> { births, marriages, deaths }
+        const statsMap = new Map<number, { births: number; marriages: number; deaths: number }>();
+
+        const getOrCreateStats = (year: number) => {
+            if (!statsMap.has(year)) {
+                statsMap.set(year, { births: 0, marriages: 0, deaths: 0 });
+            }
+            return statsMap.get(year)!;
+        };
+
+        // Count events by year
+        members.forEach(member => {
+            // Births
+            if (member.birthDate) {
+                const year = member.birthDate.getFullYear();
+                if ((!fromYear || year >= fromYear) && (!toYear || year <= toYear)) {
+                    getOrCreateStats(year).births++;
+                }
+            }
+
+            // Marriages
+            if (member.marriageDate) {
+                const year = member.marriageDate.getFullYear();
+                if ((!fromYear || year >= fromYear) && (!toYear || year <= toYear)) {
+                    getOrCreateStats(year).marriages++;
+                }
+            }
+
+            // Deaths
+            if (member.deathDate) {
+                const year = member.deathDate.getFullYear();
+                if ((!fromYear || year >= fromYear) && (!toYear || year <= toYear)) {
+                    getOrCreateStats(year).deaths++;
+                }
+            }
+        });
+
+        // Convert map to sorted array (only years with events)
+        const yearlyStats = Array.from(statsMap.entries())
+            .map(([year, stats]) => ({
+                year,
+                births: stats.births,
+                marriages: stats.marriages,
+                deaths: stats.deaths
+            }))
+            .sort((a, b) => a.year - b.year);
+
+        // Calculate summary
+        const summary = yearlyStats.reduce(
+            (acc, stat) => ({
+                totalBirths: acc.totalBirths + stat.births,
+                totalMarriages: acc.totalMarriages + stat.marriages,
+                totalDeaths: acc.totalDeaths + stat.deaths
+            }),
+            { totalBirths: 0, totalMarriages: 0, totalDeaths: 0 }
+        );
+
+        return {
+            yearlyStats,
+            totalYearsWithEvents: yearlyStats.length,
+            summary
+        };
+    }
 }

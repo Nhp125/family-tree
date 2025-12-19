@@ -516,4 +516,82 @@ router.post('/:id/leave', authenticateToken, (req, res) => familyController.leav
  */
 router.post('/:id/transfer-admin', authenticateToken, (req, res) => familyController.transferAdmin(req, res));
 
+/**
+ * @swagger
+ * /api/families/{id}/statistics:
+ *   get:
+ *     summary: Get family statistics (births, marriages, deaths by year)
+ *     tags: [Families]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Family ID
+ *         example: "1234"
+ *       - in: query
+ *         name: fromYear
+ *         schema:
+ *           type: integer
+ *         description: Start year (inclusive)
+ *         example: 1950
+ *       - in: query
+ *         name: toYear
+ *         schema:
+ *           type: integer
+ *         description: End year (inclusive)
+ *         example: 2024
+ *     responses:
+ *       200:
+ *         description: Family statistics
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     yearlyStats:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           year:
+ *                             type: integer
+ *                             example: 1950
+ *                           births:
+ *                             type: integer
+ *                             example: 2
+ *                           marriages:
+ *                             type: integer
+ *                             example: 1
+ *                           deaths:
+ *                             type: integer
+ *                             example: 0
+ *                     totalYearsWithEvents:
+ *                       type: integer
+ *                       example: 15
+ *                     summary:
+ *                       type: object
+ *                       properties:
+ *                         totalBirths:
+ *                           type: integer
+ *                           example: 25
+ *                         totalMarriages:
+ *                           type: integer
+ *                           example: 18
+ *                         totalDeaths:
+ *                           type: integer
+ *                           example: 5
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Family not found or access denied
+ */
+router.get('/:id/statistics', authenticateToken, (req, res) => familyController.getStatistics(req, res));
+
 export default router;

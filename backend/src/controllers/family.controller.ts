@@ -490,4 +490,44 @@ export class FamilyController {
             });
         }
     }
+
+    /**
+     * GET /api/families/:id/statistics
+     * Get family statistics (births, marriages, deaths by year)
+     */
+    async getStatistics(req: Request, res: Response) {
+        try {
+            if (!req.user) {
+                return res.status(401).json({ error: 'Unauthorized' });
+            }
+
+            const { id } = req.params;
+            const { fromYear, toYear } = req.query;
+
+            if (!id) {
+                return res.status(400).json({ error: 'Family ID is required' });
+            }
+
+            const stats = await familyService.getFamilyStatistics(
+                id,
+                req.user.id,
+                fromYear ? parseInt(fromYear as string) : undefined,
+                toYear ? parseInt(toYear as string) : undefined
+            );
+
+            return res.status(200).json({
+                data: stats
+            });
+        } catch (error: any) {
+            console.error('Get statistics error:', error);
+
+            if (error.message.includes('not found') || error.message.includes('access denied')) {
+                return res.status(404).json({ error: error.message });
+            }
+
+            return res.status(400).json({
+                error: error.message || 'Failed to get statistics'
+            });
+        }
+    }
 }

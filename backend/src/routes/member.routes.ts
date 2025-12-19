@@ -115,6 +115,10 @@ router.get('/:id/members/:memberId', authenticateToken, (req, res) => memberCont
  *               generation:
  *                 type: integer
  *                 example: 1
+ *               childOrder:
+ *                 type: integer
+ *                 description: Birth order among siblings (con thứ mấy). If not provided, calculated from birthDate
+ *                 example: 2
  *               email:
  *                 type: string
  *                 example: "a@example.com"
