@@ -16,7 +16,7 @@ export const validate = (schema: any) => {
             });
         }
 
-        next();
+        return next();
     };
 };
 
@@ -163,7 +163,7 @@ export const validateId = (req: Request, res: Response, next: NextFunction) => {
         });
     }
 
-    next();
+    return next();
 };
 
 // Query parameter validation
@@ -184,5 +184,5 @@ export const validatePagination = (req: Request, res: Response, next: NextFuncti
         });
     }
 
-    next();
+    return next();
 };
