@@ -201,6 +201,7 @@ export class MemberService {
             fatherId?: string;
             motherId?: string;
             spouseId?: string;
+            isMe?: boolean; // NEW: Auto-link this member to current user
         }
     ) {
         // Check if user is admin
@@ -278,6 +279,21 @@ export class MemberService {
             }
         }
 
+        // Validate isMe: Check if user already linked to another member
+        if (data.isMe) {
+            const existingLink = await prisma.familyMember.findFirst({
+                where: {
+                    familyId,
+                    linkedUserId: userId,
+                    isDeleted: false
+                }
+            });
+
+            if (existingLink) {
+                throw new Error('You are already linked to another member in this family');
+            }
+        }
+
         // Create member
         const member = await prisma.familyMember.create({
             data: {
@@ -297,7 +313,10 @@ export class MemberService {
                 bio: data.bio || null,
                 fatherId: data.fatherId || null,
                 motherId: data.motherId || null,
-                spouseId: data.spouseId || null
+                spouseId: data.spouseId || null,
+                // Auto-link if isMe is true
+                linkedUserId: data.isMe ? userId : null,
+                isVerified: data.isMe ? true : false
             }
         });
 

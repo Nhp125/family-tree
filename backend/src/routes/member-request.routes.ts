@@ -99,6 +99,10 @@ const memberRequestController = new MemberRequestController();
  *                     type: string
  *                     description: ID of spouse member
  *                     example: "spouse_member_id"
+ *                   isMe:
+ *                     type: boolean
+ *                     description: Set to true to auto-link this member to requester's account (only for ADD_MEMBER)
+ *                     example: false
  *               targetMemberId:
  *                 type: string
  *                 description: Required for EDIT/DELETE
