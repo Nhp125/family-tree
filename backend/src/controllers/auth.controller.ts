@@ -131,4 +131,32 @@ export class AuthController {
             });
         }
     }
+
+    /**
+     * POST /api/auth/google
+     * Login with Google OAuth
+     */
+    async googleLogin(req: Request, res: Response) {
+        try {
+            const { token } = req.body;
+
+            if (!token) {
+                return res.status(400).json({
+                    error: 'Google token is required'
+                });
+            }
+
+            const result = await authService.googleLogin(token);
+
+            return res.status(200).json({
+                message: 'Google login successful',
+                data: result
+            });
+        } catch (error: any) {
+            console.error('Google login error:', error);
+            return res.status(401).json({
+                error: error.message || 'Google authentication failed'
+            });
+        }
+    }
 }

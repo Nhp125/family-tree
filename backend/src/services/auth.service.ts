@@ -1,6 +1,9 @@
 import bcrypt from 'bcryptjs';
 import prisma from '../utils/prisma';
 import { generateToken } from '../middleware/auth';
+import { OAuth2Client } from 'google-auth-library';
+
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 export class AuthService {
     /**
@@ -159,5 +162,69 @@ export class AuthService {
         });
 
         return user;
+    }
+
+    /**
+     * Google OAuth login
+     */
+    async googleLogin(googleToken: string) {
+        try {
+            const clientId = process.env.GOOGLE_CLIENT_ID;
+            if (!clientId) {
+                throw new Error('Google Client ID not configured');
+            }
+
+            // Verify Google token
+            const ticket = await googleClient.verifyIdToken({
+                idToken: googleToken,
+                audience: clientId,
+            });
+
+            const payload = ticket.getPayload();
+            if (!payload || !payload.email) {
+                throw new Error('Invalid Google token');
+            }
+
+            const { email, name, picture } = payload;
+
+            // Find or create user
+            let user = await prisma.user.findUnique({
+                where: { email }
+            });
+
+            if (!user) {
+                // Create new user from Google account
+                const emailParts = email.split('@');
+                const userName = name || emailParts[0] || 'User';
+                user = await prisma.user.create({
+                    data: {
+                        email,
+                        name: userName,
+                        avatar: picture ?? null,
+                        password: '', // Google users don't have password
+                    }
+                });
+            }
+
+            // Generate JWT token
+            const nameParts = user.name.split(' ');
+            const firstName = nameParts[0] || '';
+            const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : '';
+
+            const token = generateToken({
+                id: user.id,
+                email: user.email,
+                firstName,
+                lastName,
+            });
+
+            // Return user without password
+            const { password: _, ...userWithoutPassword } = user;
+
+            return { user: userWithoutPassword, token };
+        } catch (error: any) {
+            console.error('Google login error:', error);
+            throw new Error('Google authentication failed');
+        }
     }
 }
