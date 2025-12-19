@@ -154,6 +154,10 @@ router.get('/:id/members/:memberId', authenticateToken, (req, res) => memberCont
  *               spouseId:
  *                 type: string
  *                 example: "member_id_789"
+ *               isMe:
+ *                 type: boolean
+ *                 description: Set to true to auto-link this member to your account
+ *                 example: false
  *     responses:
  *       201:
  *         description: Member created successfully

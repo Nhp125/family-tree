@@ -195,6 +195,28 @@ export class MemberRequestService {
             // Create new member
             const memberData = request.memberData as any;
 
+            // Check if requester wants to link (isMe)
+            let linkedUserId = null;
+            let isVerified = false;
+
+            if (memberData.isMe) {
+                // Validate requester not already linked
+                const existingLink = await prisma.familyMember.findFirst({
+                    where: {
+                        familyId,
+                        linkedUserId: request.requesterId,
+                        isDeleted: false
+                    }
+                });
+
+                if (existingLink) {
+                    throw new Error('Requester is already linked to another member in this family');
+                }
+
+                linkedUserId = request.requesterId;
+                isVerified = true;
+            }
+
             await prisma.$transaction([
                 prisma.familyMember.create({
                     data: {
@@ -214,7 +236,10 @@ export class MemberRequestService {
                         bio: memberData.bio || null,
                         fatherId: memberData.fatherId || null,
                         motherId: memberData.motherId || null,
-                        spouseId: memberData.spouseId || null
+                        spouseId: memberData.spouseId || null,
+                        // Link to requester if isMe is true
+                        linkedUserId: linkedUserId,
+                        isVerified: isVerified
                     }
                 }),
                 prisma.memberRequest.update({
