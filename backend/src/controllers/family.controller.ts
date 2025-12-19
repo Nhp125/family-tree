@@ -413,4 +413,81 @@ export class FamilyController {
             });
         }
     }
+
+    /**
+     * POST /api/families/:id/leave
+     * Leave family (unlink member, remove from users)
+     */
+    async leaveFamily(req: Request, res: Response) {
+        try {
+            if (!req.user) {
+                return res.status(401).json({ error: 'Unauthorized' });
+            }
+
+            const { id } = req.params;
+
+            if (!id) {
+                return res.status(400).json({ error: 'Family ID is required' });
+            }
+
+            const result = await familyService.leaveFamily(id, req.user.id);
+
+            return res.status(200).json(result);
+        } catch (error: any) {
+            console.error('Leave family error:', error);
+
+            if (error.message.includes('not a member')) {
+                return res.status(404).json({ error: error.message });
+            }
+
+            if (error.message.includes('must transfer admin')) {
+                return res.status(403).json({ error: error.message });
+            }
+
+            return res.status(400).json({
+                error: error.message || 'Failed to leave family'
+            });
+        }
+    }
+
+    /**
+     * POST /api/families/:id/transfer-admin
+     * Transfer admin role to another user
+     */
+    async transferAdmin(req: Request, res: Response) {
+        try {
+            if (!req.user) {
+                return res.status(401).json({ error: 'Unauthorized' });
+            }
+
+            const { id } = req.params;
+            const { newAdminId } = req.body;
+
+            if (!id) {
+                return res.status(400).json({ error: 'Family ID is required' });
+            }
+
+            if (!newAdminId) {
+                return res.status(400).json({ error: 'New admin ID is required' });
+            }
+
+            const result = await familyService.transferAdmin(id, req.user.id, newAdminId);
+
+            return res.status(200).json(result);
+        } catch (error: any) {
+            console.error('Transfer admin error:', error);
+
+            if (error.message === 'Family not found') {
+                return res.status(404).json({ error: error.message });
+            }
+
+            if (error.message.includes('Only admin') || error.message.includes('must be a member')) {
+                return res.status(403).json({ error: error.message });
+            }
+
+            return res.status(400).json({
+                error: error.message || 'Failed to transfer admin'
+            });
+        }
+    }
 }

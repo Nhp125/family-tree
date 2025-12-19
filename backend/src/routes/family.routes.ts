@@ -437,4 +437,83 @@ router.get('/:id/join-requests/:requestId/suggestions', authenticateToken, (req,
  */
 router.put('/:id/join-requests/:requestId/approve', authenticateToken, (req, res) => familyController.approveJoinRequestWithLink(req, res));
 
+/**
+ * @swagger
+ * /api/families/{id}/leave:
+ *   post:
+ *     summary: Leave family (unlink member node, remove from users)
+ *     tags: [Families]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Family ID
+ *     responses:
+ *       200:
+ *         description: Left family successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                 unlinkedMember:
+ *                   type: object
+ *                   nullable: true
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Admin must transfer admin role before leaving
+ *       404:
+ *         description: Not a member of this family
+ */
+router.post('/:id/leave', authenticateToken, (req, res) => familyController.leaveFamily(req, res));
+
+/**
+ * @swagger
+ * /api/families/{id}/transfer-admin:
+ *   post:
+ *     summary: Transfer admin role to another user (admin only)
+ *     tags: [Families]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Family ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - newAdminId
+ *             properties:
+ *               newAdminId:
+ *                 type: string
+ *                 description: User ID of the new admin
+ *                 example: "user_id_123"
+ *     responses:
+ *       200:
+ *         description: Admin role transferred successfully
+ *       400:
+ *         description: Invalid input
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Only admin can transfer or new admin must be a member
+ *       404:
+ *         description: Family not found
+ */
+router.post('/:id/transfer-admin', authenticateToken, (req, res) => familyController.transferAdmin(req, res));
+
 export default router;

@@ -727,4 +727,121 @@ export class FamilyService {
 
         return matchCount / Math.max(words1.length, words2.length);
     }
+
+    /**
+     * Leave family (unlink member node, remove from users)
+     */
+    async leaveFamily(familyId: string, userId: string) {
+        // Check if user is member
+        const family = await prisma.family.findFirst({
+            where: {
+                id: familyId,
+                users: { some: { id: userId } }
+            },
+            select: {
+                adminId: true,
+                _count: {
+                    select: { users: true }
+                }
+            }
+        });
+
+        if (!family) {
+            throw new Error('You are not a member of this family');
+        }
+
+        // Check if user is admin
+        if (family.adminId === userId) {
+            // Admin cannot leave without transferring admin role
+            if (family._count.users > 1) {
+                throw new Error('Admin must transfer admin role before leaving');
+            }
+            // If admin is the only member, can leave (family will be empty)
+        }
+
+        // Find linked member (if any)
+        const linkedMember = await prisma.familyMember.findFirst({
+            where: {
+                familyId,
+                linkedUserId: userId,
+                isDeleted: false
+            }
+        });
+
+        // Execute leave with transaction
+        await prisma.$transaction(async (tx) => {
+            // Unlink member if exists
+            if (linkedMember) {
+                await tx.familyMember.update({
+                    where: { id: linkedMember.id },
+                    data: {
+                        linkedUserId: null,
+                        isVerified: false
+                    }
+                });
+            }
+
+            // Remove user from family
+            await tx.family.update({
+                where: { id: familyId },
+                data: {
+                    users: {
+                        disconnect: { id: userId }
+                    }
+                }
+            });
+        });
+
+        return {
+            message: 'Left family successfully',
+            unlinkedMember: linkedMember ? { id: linkedMember.id, name: linkedMember.name } : null
+        };
+    }
+
+    /**
+     * Transfer admin role to another user
+     */
+    async transferAdmin(familyId: string, currentAdminId: string, newAdminId: string) {
+        // Check if current user is admin
+        const family = await prisma.family.findUnique({
+            where: { id: familyId },
+            select: {
+                adminId: true,
+                users: {
+                    select: { id: true }
+                }
+            }
+        });
+
+        if (!family) {
+            throw new Error('Family not found');
+        }
+
+        if (family.adminId !== currentAdminId) {
+            throw new Error('Only admin can transfer admin role');
+        }
+
+        if (currentAdminId === newAdminId) {
+            throw new Error('Cannot transfer admin to yourself');
+        }
+
+        // Check if new admin is a member
+        const isNewAdminMember = family.users.some(u => u.id === newAdminId);
+        if (!isNewAdminMember) {
+            throw new Error('New admin must be a member of the family');
+        }
+
+        // Transfer admin
+        await prisma.family.update({
+            where: { id: familyId },
+            data: {
+                adminId: newAdminId
+            }
+        });
+
+        return {
+            message: 'Admin role transferred successfully',
+            newAdminId
+        };
+    }
 }
