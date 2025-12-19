@@ -46,23 +46,59 @@ const memberRequestController = new MemberRequestController();
  *                 properties:
  *                   name:
  *                     type: string
+ *                     example: "Nguyễn Văn A"
  *                   gender:
  *                     type: string
  *                     enum: [MALE, FEMALE, OTHER]
+ *                     example: "MALE"
  *                   generation:
  *                     type: integer
+ *                     example: 1
  *                   email:
  *                     type: string
+ *                     example: "a@example.com"
  *                   birthDate:
  *                     type: string
  *                     format: date
+ *                     example: "1950-01-01"
  *                   occupation:
  *                     type: string
+ *                     example: "Giáo viên"
+ *                   customOccupation:
+ *                     type: string
+ *                     example: "Custom occupation"
  *                   hometown:
  *                     type: string
+ *                     example: "Hà Nội"
+ *                   currentAddress:
+ *                     type: string
+ *                     example: "123 ABC Street"
  *                   maritalStatus:
  *                     type: string
  *                     enum: [SINGLE, MARRIED, DIVORCED]
+ *                     example: "MARRIED"
+ *                   marriageDate:
+ *                     type: string
+ *                     format: date
+ *                     example: "2020-05-15"
+ *                   avatar:
+ *                     type: string
+ *                     example: "https://example.com/avatar.jpg"
+ *                   bio:
+ *                     type: string
+ *                     example: "Member biography"
+ *                   fatherId:
+ *                     type: string
+ *                     description: ID of father member
+ *                     example: "father_member_id"
+ *                   motherId:
+ *                     type: string
+ *                     description: ID of mother member
+ *                     example: "mother_member_id"
+ *                   spouseId:
+ *                     type: string
+ *                     description: ID of spouse member
+ *                     example: "spouse_member_id"
  *               targetMemberId:
  *                 type: string
  *                 description: Required for EDIT/DELETE

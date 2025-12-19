@@ -135,6 +135,10 @@ router.get('/:id/members/:memberId', authenticateToken, (req, res) => memberCont
  *                 type: string
  *                 enum: [SINGLE, MARRIED, DIVORCED]
  *                 example: "MARRIED"
+ *               marriageDate:
+ *                 type: string
+ *                 format: date
+ *                 example: "2020-05-15"
  *               avatar:
  *                 type: string
  *                 example: "https://example.com/avatar.jpg"
@@ -208,6 +212,9 @@ router.post('/:id/members', authenticateToken, (req, res) => memberController.cr
  *               maritalStatus:
  *                 type: string
  *                 enum: [SINGLE, MARRIED, DIVORCED]
+ *               marriageDate:
+ *                 type: string
+ *                 format: date
  *               avatar:
  *                 type: string
  *               bio:
