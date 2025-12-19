@@ -4,6 +4,10 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import swaggerJsdoc from 'swagger-jsdoc';
 import swaggerUi from 'swagger-ui-express';
+import authRoutes from './routes/auth.routes';
+import familyRoutes from './routes/family.routes';
+import memberRoutes from './routes/member.routes';
+import memberRequestRoutes from './routes/member-request.routes';
 
 const app = express();
 
@@ -25,6 +29,16 @@ app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
+// Health check endpoint
+app.get('/health', (_req, res) => {
+    res.status(200).json({
+        status: 'OK',
+        message: 'Family Tree API is running with HOT RELOAD! 🔥',
+        timestamp: new Date().toISOString(),
+        uptime: process.uptime()
+    });
+});
+
 // Swagger configuration
 const swaggerOptions = {
     definition: {
@@ -36,7 +50,7 @@ const swaggerOptions = {
         },
         servers: [
             {
-                url: `http://localhost:${process.env.PORT || 5000}`,
+                url: `http://localhost:${process.env.PORT || 3001}`,
                 description: 'Development server',
             },
         ],
@@ -66,13 +80,14 @@ app.get('/health', (_req, res) => {
     });
 });
 
-// API Routes will be added here
-// TODO: Import and use route modules
-// app.use('/api/auth', authRoutes);
-// app.use('/api/families', familyRoutes);
-// app.use('/api/members', memberRoutes);
+// API Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/families', familyRoutes);
+app.use('/api/families', memberRoutes); // Member routes nested under families
+app.use('/api/families', memberRequestRoutes); // Member request routes nested under families
+
+// TODO: Add more routes as features are implemented
 // app.use('/api/events', eventRoutes);
-// app.use('/api/stories', storyRoutes);
 // app.use('/api/achievements', achievementRoutes);
 // app.use('/api/confessions', confessionRoutes);
 

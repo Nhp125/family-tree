@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Button from '../../components/ui/Button';
+import { useAuth } from '../../contexts/AuthContext';
 
 const RegisterPage = () => {
   const [formData, setFormData] = useState({
@@ -11,6 +12,10 @@ const RegisterPage = () => {
     confirmPassword: ''
   });
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const { register } = useAuth(); // Register function from AuthContext
+  const navigate = useNavigate();
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -24,11 +29,29 @@ const RegisterPage = () => {
     e.preventDefault();
     setIsLoading(true);
     
-    // Simulate registration process
-    setTimeout(() => {
+    if (formData.password !== formData.confirmPassword) {
+      setError('Mật khẩu xác nhận không khớp.');
+      return;
+    }
+
+    setIsLoading(true);
+    setError('');
+
+    try {
+      // Register from AuthContext
+      await register(formData.email, formData.password);
+      
+      navigate('/verify-email'); // Navigate to email verification page
+    } catch (err) {
+      console.error(err);
+      if (err.code === 'auth/email-already-in-use') {
+        setError('Email này đã được sử dụng.');
+      } else {
+        setError('Đăng ký thất bại. Vui lòng thử lại.');
+      }
+    } finally {
       setIsLoading(false);
-      console.log('Registration attempted with:', formData);
-    }, 2000);
+    }
   };
 
   return (
@@ -82,7 +105,11 @@ const RegisterPage = () => {
               Bắt đầu hành trình khám phá vũ trụ gia đình của bạn
             </p>
           </motion.div>
-
+          {error && (
+            <div className="mb-4 p-3 rounded bg-red-500/10 border border-red-500/50 text-red-200 text-sm text-center">
+              {error}
+            </div>
+          )}
           {/* Register Form */}
           <motion.form
             onSubmit={handleSubmit}

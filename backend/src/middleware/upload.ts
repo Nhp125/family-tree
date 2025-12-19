@@ -18,7 +18,7 @@ const upload = multer({
     limits: {
         fileSize: parseInt(process.env.MAX_FILE_SIZE || '5242880'), // 5MB default
     },
-    fileFilter: (req, file, cb) => {
+    fileFilter: (_req, file, cb) => {
         const allowedTypes = process.env.ALLOWED_FILE_TYPES?.split(',') || [
             'image/jpeg',
             'image/jpg',
@@ -62,7 +62,7 @@ export const uploadToSupabase = async (
     const filePath = folder ? `${folder}/${fileName}` : fileName;
 
     // Upload to Supabase Storage
-    const { data, error } = await supabase.storage
+    const { error } = await supabase.storage
         .from(bucket)
         .upload(filePath, file.buffer, {
             contentType: file.mimetype,
@@ -162,7 +162,7 @@ export const deleteFromSupabase = async (bucket: string, filePath: string) => {
 // Error handling middleware for upload errors
 export const handleUploadError = (
     error: any,
-    req: Request,
+    _req: Request,
     res: Response,
     next: NextFunction
 ) => {
@@ -192,5 +192,5 @@ export const handleUploadError = (
     }
 
     // Pass other errors to global error handler
-    next(error);
+    return next(error);
 };

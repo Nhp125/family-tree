@@ -44,7 +44,7 @@ export const authenticateToken = (req: Request, res: Response, next: NextFunctio
             firstName: decoded.firstName,
             lastName: decoded.lastName
         };
-        next();
+        return next();
     } catch (error) {
         if (error instanceof jwt.TokenExpiredError) {
             return res.status(401).json({
@@ -66,7 +66,7 @@ export const authenticateToken = (req: Request, res: Response, next: NextFunctio
 };
 
 // Optional authentication (for public routes that can benefit from user context)
-export const optionalAuth = (req: Request, res: Response, next: NextFunction) => {
+export const optionalAuth = (req: Request, _res: Response, next: NextFunction) => {
     const authHeader = req.headers['authorization'];
     const token = authHeader && authHeader.split(' ')[1];
 

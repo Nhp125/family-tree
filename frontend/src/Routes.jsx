@@ -3,24 +3,30 @@ import { Routes as RouterRoutes, Route } from 'react-router-dom';
 import Story from './pages/story-overview';
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
+import VerifyEmailPage from './pages/auth/VerifyEmailPage';
 import FamilyAchievements from './pages/family-achievements';
 import CalendarEvents from './pages/events';
 import Confession from './pages/confession';
 import FamilyMembers from './pages/members';
 import FamilyTree from './pages/tree';
+import MemberProfile from 'components/MemberProfile';
+import UserProfile from './pages/user/UserProfile';
 
 const Routes = () => {
   return (
     <RouterRoutes>
       <Route path="/" element={<Story />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/verify-email" element={<VerifyEmailPage />} />
       <Route path="/overview" element={<Story />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/achievements" element={<FamilyAchievements />} />
       <Route path="/events" element={<CalendarEvents />} />
       <Route path="/confessions" element={<Confession />} />
       <Route path="/members" element={<FamilyMembers />} />
+      <Route path="/members/:id" element={<MemberProfile />} />
       <Route path="/explore" element={<FamilyTree />} />
+      <Route path="/profile" element={<UserProfile />} />
     </RouterRoutes>
   );
 };
