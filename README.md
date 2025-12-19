@@ -23,9 +23,9 @@
    ```
 
 4. Access the application:
-   - Backend API: http://localhost:5000
-   - API Documentation: http://localhost:5000/api-docs
-   - Health Check: http://localhost:5000/health
+   - Backend API: http://localhost:3001
+   - API Documentation (Swagger): http://localhost:3001/api-docs
+   - Health Check: http://localhost:3001/health
 
 5. Stop services:
    ```bash
@@ -100,6 +100,19 @@ cd frontend
    # or
    yarn start
    ```
+
+## 📚 Backend Development Workflow
+
+For detailed instructions on implementing new backend features, see:
+**[Backend Implementation Guide](./backend/README_IMPLEMENTATION.md)**
+
+This guide covers:
+- Step-by-step workflow for new features
+- Service → Controller → Route pattern
+- Testing with Swagger UI
+- Database operations with Prisma
+- Best practices and examples
+
 
 ## 📁 Project Structure
 
@@ -182,13 +195,14 @@ npm run build
 ### Backend Environment Variables:
 Create `/backend/.env.docker` for Docker or `/backend/.env` for local development:
 ```env
-PORT=5000
+PORT=3001
 NODE_ENV=production
 DATABASE_URL=your_supabase_connection_string
 SUPABASE_URL=your_supabase_url
 SUPABASE_ANON_KEY=your_supabase_anon_key
 JWT_SECRET=your_jwt_secret
-FRONTEND_URL=http://localhost:3000
+GOOGLE_CLIENT_ID=your_google_client_id
+FRONTEND_URL=http://localhost:4028
 ```
 
 ## 🚨 Troubleshooting
