@@ -38,6 +38,17 @@ const memberController = new MemberController();
  *         schema:
  *           type: integer
  *         description: Filter by generation number
+ *       - in: query
+ *         name: gender
+ *         schema:
+ *           type: string
+ *           enum: [MALE, FEMALE, OTHER]
+ *         description: Filter by gender
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *         description: Search by name (case-insensitive)
  *     responses:
  *       200:
  *         description: List of members with basic info

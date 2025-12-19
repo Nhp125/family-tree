@@ -11,6 +11,8 @@ export class MemberService {
         filters?: {
             status?: 'alive' | 'deceased';
             generation?: number;
+            gender?: Gender;
+            search?: string;
         }
     ) {
         // Check if user has access to family
@@ -42,6 +44,17 @@ export class MemberService {
 
         if (filters?.generation !== undefined) {
             where.generation = filters.generation;
+        }
+
+        if (filters?.gender) {
+            where.gender = filters.gender;
+        }
+
+        if (filters?.search) {
+            where.name = {
+                contains: filters.search,
+                mode: 'insensitive' // Case-insensitive search
+            };
         }
 
         // Get members with basic info

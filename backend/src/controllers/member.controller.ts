@@ -15,7 +15,7 @@ export class MemberController {
             }
 
             const { id } = req.params;
-            const { status, generation } = req.query;
+            const { status, generation, gender, search } = req.query;
 
             if (!id) {
                 return res.status(400).json({ error: 'Family ID is required' });
@@ -24,6 +24,8 @@ export class MemberController {
             const filters: any = {};
             if (status) filters.status = status as 'alive' | 'deceased';
             if (generation) filters.generation = parseInt(generation as string);
+            if (gender) filters.gender = gender;
+            if (search) filters.search = search as string;
 
             const members = await memberService.getFamilyMembers(id, req.user.id, filters);
 
