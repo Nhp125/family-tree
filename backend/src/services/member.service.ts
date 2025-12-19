@@ -217,13 +217,21 @@ export class MemberService {
             throw new Error('Only admin can create members');
         }
 
-        // Validate relationships exist
+        // Validate relationships exist and business rules
         if (data.fatherId) {
             const father = await prisma.familyMember.findFirst({
                 where: { id: data.fatherId, familyId, isDeleted: false }
             });
             if (!father) {
                 throw new Error('Father not found');
+            }
+            // Validate father is male
+            if (father.gender !== 'MALE') {
+                throw new Error('Father must be male');
+            }
+            // Validate father generation
+            if (father.generation >= data.generation) {
+                throw new Error('Father generation must be less than member generation');
             }
         }
 
@@ -234,6 +242,27 @@ export class MemberService {
             if (!mother) {
                 throw new Error('Mother not found');
             }
+            // Validate mother is female
+            if (mother.gender !== 'FEMALE') {
+                throw new Error('Mother must be female');
+            }
+            // Validate mother generation
+            if (mother.generation >= data.generation) {
+                throw new Error('Mother generation must be less than member generation');
+            }
+        }
+
+        // Validate parents consistency
+        if (data.fatherId && data.motherId) {
+            const father = await prisma.familyMember.findFirst({
+                where: { id: data.fatherId, familyId, isDeleted: false }
+            });
+            const mother = await prisma.familyMember.findFirst({
+                where: { id: data.motherId, familyId, isDeleted: false }
+            });
+            if (father && mother && father.generation !== mother.generation) {
+                throw new Error('Father and mother must be in the same generation');
+            }
         }
 
         if (data.spouseId) {
@@ -242,6 +271,10 @@ export class MemberService {
             });
             if (!spouse) {
                 throw new Error('Spouse not found');
+            }
+            // Validate spouse is different gender (allow OTHER)
+            if (data.gender !== 'OTHER' && spouse.gender !== 'OTHER' && spouse.gender === data.gender) {
+                throw new Error('Spouse must be different gender');
             }
         }
 
@@ -317,6 +350,74 @@ export class MemberService {
 
         if (!member) {
             throw new Error('Member not found');
+        }
+
+        // Merge current data with updates for validation
+        const mergedData = {
+            ...member,
+            ...data
+        };
+
+        // Validate relationships if being updated
+        if (data.fatherId !== undefined && data.fatherId) {
+            const father = await prisma.familyMember.findFirst({
+                where: { id: data.fatherId, familyId, isDeleted: false }
+            });
+            if (!father) {
+                throw new Error('Father not found');
+            }
+            if (father.gender !== 'MALE') {
+                throw new Error('Father must be male');
+            }
+            if (father.generation >= mergedData.generation) {
+                throw new Error('Father generation must be less than member generation');
+            }
+        }
+
+        if (data.motherId !== undefined && data.motherId) {
+            const mother = await prisma.familyMember.findFirst({
+                where: { id: data.motherId, familyId, isDeleted: false }
+            });
+            if (!mother) {
+                throw new Error('Mother not found');
+            }
+            if (mother.gender !== 'FEMALE') {
+                throw new Error('Mother must be female');
+            }
+            if (mother.generation >= mergedData.generation) {
+                throw new Error('Mother generation must be less than member generation');
+            }
+        }
+
+        // Validate parents consistency
+        const finalFatherId = data.fatherId !== undefined ? data.fatherId : member.fatherId;
+        const finalMotherId = data.motherId !== undefined ? data.motherId : member.motherId;
+        if (finalFatherId && finalMotherId) {
+            const father = await prisma.familyMember.findFirst({
+                where: { id: finalFatherId, familyId, isDeleted: false }
+            });
+            const mother = await prisma.familyMember.findFirst({
+                where: { id: finalMotherId, familyId, isDeleted: false }
+            });
+            if (father && mother && father.generation !== mother.generation) {
+                throw new Error('Father and mother must be in the same generation');
+            }
+        }
+
+        if (data.spouseId !== undefined && data.spouseId) {
+            const spouse = await prisma.familyMember.findFirst({
+                where: { id: data.spouseId, familyId, isDeleted: false }
+            });
+            if (!spouse) {
+                throw new Error('Spouse not found');
+            }
+            if (spouse.id === memberId) {
+                throw new Error('Cannot set spouse to yourself');
+            }
+            const finalGender = data.gender !== undefined ? data.gender : member.gender;
+            if (finalGender !== 'OTHER' && spouse.gender !== 'OTHER' && spouse.gender === finalGender) {
+                throw new Error('Spouse must be different gender');
+            }
         }
 
         // Build update data
