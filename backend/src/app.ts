@@ -6,6 +6,7 @@ import swaggerJsdoc from 'swagger-jsdoc';
 import swaggerUi from 'swagger-ui-express';
 import authRoutes from './routes/auth.routes';
 import familyRoutes from './routes/family.routes';
+import memberRoutes from './routes/member.routes';
 
 const app = express();
 
@@ -81,9 +82,9 @@ app.get('/health', (_req, res) => {
 // API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/families', familyRoutes);
+app.use('/api/families', memberRoutes); // Member routes nested under families
 
 // TODO: Add more routes as features are implemented
-// app.use('/api/members', memberRoutes);
 // app.use('/api/events', eventRoutes);
 // app.use('/api/achievements', achievementRoutes);
 // app.use('/api/confessions', confessionRoutes);
