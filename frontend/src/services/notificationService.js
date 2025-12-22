@@ -1,57 +1,105 @@
-// Mock notification service. Replace with real backend / firebase hooks as needed.
+import { auth } from './firebaseConfig';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+
+// Helper to get auth token
+const getAuthToken = async () => {
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('User not authenticated');
+  }
+  return await user.getIdToken();
+};
+
+// Fetch all notifications for the authenticated user
 export const fetchNotifications = async () => {
-  // Simple mock data demonstrating all listed types
-  return [
-    {
-      id: '1',
-      type: 'JOIN_REQUEST',
-      actorName: 'An',
-      message: '',
-      createdAt: Date.now() - 1000 * 60 * 5,
-      read: false,
-    },
-    { id: '2', type: 'JOIN_APPROVED', createdAt: Date.now() - 1000 * 60 * 60 * 2, read: false },
-    {
-      id: '3',
-      type: 'MEMBER_REQUEST',
-      actorName: 'Binh',
-      createdAt: Date.now() - 1000 * 60 * 60 * 24,
-      read: true,
-    },
-    {
-      id: '4',
-      type: 'EVENT_REMINDER',
-      title: 'Họp gia đình',
-      createdAt: Date.now() - 1000 * 60 * 40,
-      read: false,
-    },
-    {
-      id: '5',
-      type: 'NEW_ACHIEVEMENT',
-      title: 'Cúp Vàng',
-      createdAt: Date.now() - 1000 * 60 * 60 * 24 * 3,
-      read: true,
-    },
-    {
-      id: '6',
-      type: 'ADMIN_TRANSFER',
-      actorName: 'Lan',
-      createdAt: Date.now() - 1000 * 60 * 10,
-      read: false,
-    },
-    {
-      id: '7',
-      type: 'BIRTHDAY_REMINDER',
-      personName: 'Ông An',
-      createdAt: Date.now() - 1000 * 60 * 60 * 6,
-      read: false,
-    },
-    {
-      id: '8',
-      type: 'ANNIVERSARY_REMINDER',
-      personName: 'Bố mẹ',
-      createdAt: Date.now() - 1000 * 60 * 60 * 48,
-      read: true,
-    },
-  ];
+  try {
+    const token = await getAuthToken();
+    const response = await fetch(`${API_URL}/api/notifications`, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to fetch notifications');
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Error fetching notifications:', error);
+    return []; // Return empty array on error
+  }
+};
+
+// Mark a specific notification as read
+export const markNotificationAsRead = async (notificationId) => {
+  try {
+    const token = await getAuthToken();
+    const response = await fetch(`${API_URL}/api/notifications/${notificationId}/mark-read`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to mark notification as read');
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Error marking notification as read:', error);
+    throw error;
+  }
+};
+
+// Mark all notifications as read
+export const markAllNotificationsAsRead = async () => {
+  try {
+    const token = await getAuthToken();
+    const response = await fetch(`${API_URL}/api/notifications/mark-all-read`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to mark all notifications as read');
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Error marking all notifications as read:', error);
+    throw error;
+  }
+};
+
+// Get unread notification count
+export const getUnreadCount = async () => {
+  try {
+    const token = await getAuthToken();
+    const response = await fetch(`${API_URL}/api/notifications/unread-count`, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to get unread count');
+    }
+
+    const data = await response.json();
+    return data.count;
+  } catch (error) {
+    console.error('Error getting unread count:', error);
+    return 0;
+  }
 };

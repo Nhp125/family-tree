@@ -34,11 +34,11 @@ const NotificationBell = () => {
       <button
         aria-label="Thông báo"
         onClick={() => setIsOpen((v) => !v)}
-        className="relative p-2 rounded-full hover:bg-accent/10 transition-colors focus:outline-none"
+        className="relative p-2 rounded-full hover:bg-gradient-to-br hover:from-accent/10 hover:to-secondary/10 transition-all duration-300 focus:outline-none group"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
-          className="h-6 w-6 text-foreground"
+          className="h-6 w-6 text-foreground transition-all duration-300 group-hover:text-accent group-hover:scale-110"
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -51,8 +51,11 @@ const NotificationBell = () => {
           />
         </svg>
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-semibold leading-none text-white bg-red-500 rounded-full">
-            {unreadCount}
+          <span
+            className="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-[10px] font-bold leading-none text-white bg-gradient-to-br from-error to-warning rounded-full shadow-lg"
+            style={{ boxShadow: '0 0 12px rgba(255, 107, 157, 0.6)' }}
+          >
+            {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
       </button>
