@@ -1,6 +1,6 @@
 import api from './api';
-import { signInWithPopup } from "firebase/auth";
-import { auth, googleProvider } from "./firebaseConfig";
+import { signInWithPopup } from 'firebase/auth';
+import { auth, googleProvider } from './firebaseConfig';
 
 // 1. Register
 export const registerAPI = (email, password, name) => {

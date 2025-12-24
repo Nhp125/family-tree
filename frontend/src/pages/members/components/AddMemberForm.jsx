@@ -1,17 +1,28 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
+import SelectWithOther from './SelectWithOther';
+import DateInput from './DateInput';
+import {
+  ADDRESS_OPTIONS,
+  OCCUPATION_OPTIONS,
+  CAUSE_OF_DEATH_OPTIONS,
+  BURIAL_LOCATION_OPTIONS,
+  PROVINCE_OPTIONS,
+} from './fieldOptions';
 
-const AddMemberForm = ({ onSubmit, onCancel, initialData }) => {
+const AddMemberForm = ({ onSubmit, onCancel, initialData, existingMembers = [] }) => {
   const [formData, setFormData] = useState({
     fullName: '',
     birthDate: '',
     gender: '',
+    generation: '',
     career: '',
     hometown: '',
     address: '',
     email: '',
     status: '',
-    oldMemberName: '',
+    marriageDate: '',
+    oldMemberId: '', // Changed from oldMemberName to oldMemberId
     relation: '',
     childOrder: '',
     deathDate: '',
@@ -19,69 +30,151 @@ const AddMemberForm = ({ onSubmit, onCancel, initialData }) => {
     burialPlace: '',
   });
 
-useEffect(() => {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
     if (initialData) {
       setFormData((prev) => ({
         ...prev,
         ...initialData,
-        //oldMemberName: initialData.oldMemberName || prev.oldMemberName,
-        //relation: initialData.relation || prev.relation,
       }));
     }
   }, [initialData]);
 
   const genders = ['Nam', 'Nữ', 'Khác'];
   const statuses = ['Độc thân', 'Đã kết hôn'];
-  const relations = ['Chồng', 'Vợ', 'Con'];
-  const mergedProvinces = [
-    'Tuyên Quang',
-    'Cao Bằng',
-    'Lai Châu',
-    'Lào Cai',
-    'Thái Nguyên',
-    'Điện Biên',
-    'Lạng Sơn',
-    'Sơn La',
-    'Phú Thọ',
-    'Bắc Ninh',
-    'Quảng Ninh',
-    'TP. Hà Nội',
-    'TP. Hải Phòng',
-    'Hưng Yên',
-    'Ninh Bình',
-    'Thanh Hóa',
-    'Nghệ An',
-    'Hà Tĩnh',
-    'Quảng Trị',
-    'TP. Huế',
-    'TP. Đà Nẵng',
-    'Quảng Ngãi',
-    'Gia Lai',
-    'Đắk Lắk',
-    'Khánh Hòa',
-    'Lâm Đồng',
-    'Đồng Nai',
-    'Tây Ninh',
-    'TP. Hồ Chí Minh',
-    'Đồng Tháp',
-    'An Giang',
-    'Vĩnh Long',
-    'TP. Cần Thơ',
-    'Cà Mau',
-  ];
+
+  // Get selected member to determine available relations
+  const selectedMember = existingMembers.find((m) => m.id === formData.oldMemberId);
+
+  // Dynamic relations based on selected member
+  const getAvailableRelations = () => {
+    if (!selectedMember) return ['Vợ', 'Chồng', 'Con'];
+
+    const relations = ['Con']; // Always can be child
+
+    // If selected member doesn't have spouse, can be spouse
+    if (!selectedMember.spouseId) {
+      if (selectedMember.gender === 'male') {
+        relations.unshift('Vợ'); // New member will be wife of male member
+      } else if (selectedMember.gender === 'female') {
+        relations.unshift('Chồng'); // New member will be husband of female member
+      } else {
+        relations.unshift('Vợ', 'Chồng');
+      }
+    }
+
+    return relations;
+  };
+
+  const relations = getAvailableRelations();
 
   const handleInputChange = (field, value) => {
     setFormData((prev) => ({
       ...prev,
       [field]: value,
     }));
+    // Clear error when user starts typing
+    if (error) setError(null);
+
+    // Reset relation when member changes
+    if (field === 'oldMemberId') {
+      setFormData((prev) => ({
+        ...prev,
+        [field]: value,
+        relation: '', // Reset relation
+      }));
+    }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.fullName || !formData.birthDate || !formData.gender) return;
-    onSubmit(formData);
-    onCancel();
+
+    // Validate required fields
+    if (!formData.fullName || !formData.gender || !formData.generation) {
+      setError('Vui lòng điền đầy đủ thông tin bắt buộc (Họ tên, Giới tính, Đời thứ)');
+      return;
+    }
+
+    setIsSubmitting(true);
+    setError(null);
+
+    try {
+      // Map form data to API format
+      const genderMap = {
+        Nam: 'MALE',
+        Nữ: 'FEMALE',
+        Khác: 'OTHER',
+      };
+
+      const maritalStatusMap = {
+        'Độc thân': 'SINGLE',
+        'Đã kết hôn': 'MARRIED',
+      };
+
+      const apiData = {
+        name: formData.fullName,
+        gender: genderMap[formData.gender] || 'OTHER',
+        generation: parseInt(formData.generation, 10),
+        birthDate: formData.birthDate ? new Date(formData.birthDate).toISOString() : null,
+        occupation: formData.career || null,
+        hometown: formData.hometown || null,
+        currentAddress: formData.address || null,
+        email: formData.email || null,
+        maritalStatus: maritalStatusMap[formData.status] || 'SINGLE',
+      };
+
+      // Add marriage date if married
+      if (formData.status === 'Đã kết hôn' && formData.marriageDate) {
+        apiData.marriageDate = new Date(formData.marriageDate).toISOString();
+      }
+
+      // Add death information if provided
+      if (formData.deathDate) {
+        apiData.deathDate = new Date(formData.deathDate).toISOString();
+        apiData.deathCause = formData.deathReason || null;
+        apiData.burialLocation = formData.burialPlace || null;
+      }
+
+      // Add relation info - using ID now
+      if (formData.oldMemberId && formData.relation) {
+        const selectedMember = existingMembers.find((m) => m.id === formData.oldMemberId);
+        if (selectedMember) {
+          // Map relation to proper API fields
+          switch (formData.relation) {
+            case 'Chồng':
+            case 'Vợ':
+              apiData.spouseId = formData.oldMemberId;
+              apiData.maritalStatus = 'MARRIED';
+              break;
+            case 'Con':
+              // Người mới là con của thành viên cũ
+              if (selectedMember.gender === 'male') {
+                apiData.fatherId = formData.oldMemberId;
+              } else if (selectedMember.gender === 'female') {
+                apiData.motherId = formData.oldMemberId;
+              }
+              break;
+            default:
+              break;
+          }
+        }
+      }
+
+      // Add child order for children
+      if (formData.relation === 'Con' && formData.childOrder) {
+        apiData.childOrder = parseInt(formData.childOrder, 10);
+      }
+
+      await onSubmit(apiData);
+      onCancel();
+    } catch (err) {
+      console.error('Failed to submit form:', err);
+      setError(err.message || 'Không thể thêm thành viên. Vui lòng thử lại.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -111,6 +204,13 @@ useEffect(() => {
             <div className="w-16 h-px bg-gradient-to-r from-transparent via-accent to-transparent mx-auto mt-2"></div>
           </div>
 
+          {/* Error Message */}
+          {error && (
+            <div className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-sm">
+              {error}
+            </div>
+          )}
+
           {/* Form Grid 2 Columns */}
           <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Họ tên */}
@@ -123,20 +223,17 @@ useEffect(() => {
                 onChange={(e) => handleInputChange('fullName', e.target.value)}
                 className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/50 focus:ring-2 focus:ring-cosmic-energy transition-all"
                 placeholder="Nhập họ và tên đầy đủ..."
+                disabled={isSubmitting}
               />
             </div>
 
             {/* Ngày sinh */}
-            <div className="space-y-2">
-              <label className="text-accent font-medium text-sm">Ngày sinh *</label>
-              <input
-                type="date"
-                required
-                value={formData.birthDate}
-                onChange={(e) => handleInputChange('birthDate', e.target.value)}
-                className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white focus:ring-2 focus:ring-cosmic-energy transition-all"
-              />
-            </div>
+            <DateInput
+              label="Ngày sinh"
+              value={formData.birthDate}
+              onChange={(e) => handleInputChange('birthDate', e.target.value)}
+              disabled={isSubmitting}
+            />
 
             {/* Giới tính */}
             <div className="space-y-2">
@@ -146,8 +243,11 @@ useEffect(() => {
                 value={formData.gender}
                 onChange={(e) => handleInputChange('gender', e.target.value)}
                 className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white"
+                disabled={isSubmitting}
               >
-                {formData.gender === '' && <option value="">Chọn giới tính</option>}
+                <option value="" className="bg-gray-800 text-white/50">
+                  Chọn giới tính
+                </option>
                 {genders.map((g) => (
                   <option key={g} value={g} className="bg-gray-800 text-white">
                     {g}
@@ -156,102 +256,79 @@ useEffect(() => {
               </select>
             </div>
 
-            {/* Nghề nghiệp */}
+            {/* Đời thứ */}
             <div className="space-y-2">
-              <label className="text-accent font-medium text-sm">Nghề nghiệp *</label>
+              <label className="text-accent font-medium text-sm">Đời thứ *</label>
               <input
-                type="text"
-                value={formData.career}
-                onChange={(e) => handleInputChange('career', e.target.value)}
-                className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/50"
-                placeholder="Nhập nghề nghiệp hiện tại..."
+                type="number"
+                required
+                min="1"
+                value={formData.generation}
+                onChange={(e) => handleInputChange('generation', e.target.value)}
+                className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/50 focus:ring-2 focus:ring-cosmic-energy transition-all"
+                placeholder="Ví dụ: 1, 2, 3..."
+                disabled={isSubmitting}
               />
             </div>
 
-            {/* Quê quán */}
-            <div className="space-y-2">
-              <label className="text-accent font-medium text-sm">Quê quán *</label>
+            {/* Nghề nghiệp - SelectWithOther */}
+            <SelectWithOther
+              label="Nghề nghiệp"
+              value={formData.career}
+              onChange={(value) => handleInputChange('career', value)}
+              options={OCCUPATION_OPTIONS}
+              placeholder="Chọn nghề nghiệp"
+              otherPlaceholder="Nhập nghề nghiệp khác..."
+              disabled={isSubmitting}
+            />
 
-              <select
-                value={mergedProvinces.includes(formData.hometown) ? formData.hometown : 'other'}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  if (value === 'other') {
-                    handleInputChange('hometown', '');
-                  } else {
-                    handleInputChange('hometown', value);
-                  }
-                }}
-                className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white"
-              >
-                <option value="">Chọn quê quán</option>
+            {/* Quê quán - SelectWithOther */}
+            <SelectWithOther
+              label="Quê quán"
+              value={formData.hometown}
+              onChange={(value) => handleInputChange('hometown', value)}
+              options={PROVINCE_OPTIONS}
+              placeholder="Chọn quê quán"
+              otherPlaceholder="Nhập quê quán khác..."
+              disabled={isSubmitting}
+            />
 
-                {mergedProvinces.map((p) => (
-                  <option key={p} value={p} className="bg-gray-800 text-white">
-                    {p}
-                  </option>
-                ))}
-
-                <option value="other" className="bg-gray-800 text-white">
-                  Khác
-                </option>
-              </select>
-
-              {!mergedProvinces.includes(formData.hometown) && formData.hometown !== '' && (
-                <input
-                  type="text"
-                  value={formData.hometown}
-                  onChange={(e) => handleInputChange('hometown', e.target.value)}
-                  className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/50"
-                  placeholder="Nhập quê quán..."
-                />
-              )}
-
-              {formData.hometown === '' && (
-                <input
-                  type="text"
-                  value={formData.hometown}
-                  onChange={(e) => handleInputChange('hometown', e.target.value)}
-                  className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/50"
-                  placeholder="Nhập quê quán..."
-                />
-              )}
-            </div>
-
-            {/* Địa chỉ */}
-            <div className="space-y-2">
-              <label className="text-accent font-medium text-sm">Địa chỉ *</label>
-              <input
-                type="text"
-                value={formData.address}
-                onChange={(e) => handleInputChange('address', e.target.value)}
-                className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/50"
-                placeholder="Nhập địa chỉ thường trú..."
-              />
-            </div>
+            {/* Địa chỉ - SelectWithOther */}
+            <SelectWithOther
+              label="Địa chỉ"
+              value={formData.address}
+              onChange={(value) => handleInputChange('address', value)}
+              options={ADDRESS_OPTIONS}
+              placeholder="Chọn địa chỉ"
+              otherPlaceholder="Nhập địa chỉ khác..."
+              disabled={isSubmitting}
+            />
 
             {/* Email */}
             <div className="space-y-2">
-              <label className="text-accent font-medium text-sm">Email *</label>
+              <label className="text-accent font-medium text-sm">Email</label>
               <input
                 type="email"
                 value={formData.email}
                 onChange={(e) => handleInputChange('email', e.target.value)}
                 className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/50"
                 placeholder="Nhập email người dùng..."
+                disabled={isSubmitting}
               />
             </div>
 
             {/* Tình trạng */}
             <div className="space-y-2">
-              <label className="text-accent font-medium text-sm">Tình trạng *</label>
-
+              <label className="text-accent font-medium text-sm">Tình trạng hôn nhân</label>
               <select
                 value={formData.status}
                 onChange={(e) => handleInputChange('status', e.target.value)}
                 className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white"
+                disabled={isSubmitting}
               >
-                {formData.status === '' && <option value="">Độc thân / Đã kết hôn</option>}
+                <option value="" className="bg-gray-800 text-white/50">
+                  Chọn tình trạng
+                </option>
                 {statuses.map((s) => (
                   <option key={s} value={s} className="bg-gray-800 text-white">
                     {s}
@@ -260,111 +337,160 @@ useEffect(() => {
               </select>
             </div>
 
-            {/* Tên thành viên củ */}
-            <div className="space-y-2">
-              <label className="text-accent font-medium text-sm">Tên thành viên củ *</label>
-              <input
-                type="text"
-                value={formData.oldMemberName}
-                onChange={(e) => handleInputChange('oldMemberName', e.target.value)}
-                className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/50"
-                placeholder="Họ tên thành viên củ..."
+            {/* Ngày kết hôn - chỉ hiển thị khi đã kết hôn */}
+            {formData.status === 'Đã kết hôn' && (
+              <DateInput
+                label="Ngày kết hôn"
+                value={formData.marriageDate}
+                onChange={(e) => handleInputChange('marriageDate', e.target.value)}
+                disabled={isSubmitting}
               />
-            </div>
+            )}
 
-            {/* Quan hệ */}
+            {/* Tên thành viên củ - Changed to dropdown */}
             <div className="space-y-2">
-              <label className="text-accent font-medium text-sm">
-                Quan hệ với thành viên cưới *
-              </label>
-
+              <label className="text-accent font-medium text-sm">Tên thành viên củ</label>
               <select
-                value={formData.relation}
-                onChange={(e) => handleInputChange('relation', e.target.value)}
+                value={formData.oldMemberId}
+                onChange={(e) => handleInputChange('oldMemberId', e.target.value)}
                 className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white"
+                disabled={isSubmitting}
               >
-                {formData.relation === '' && <option value="">Chọn quan hệ</option>}
-                {relations.map((r) => (
-                  <option key={r} value={r} className="bg-gray-800 text-white">
-                    {r}
+                <option value="" className="bg-gray-800 text-white/50">
+                  Chọn thành viên
+                </option>
+                {existingMembers.map((member) => (
+                  <option key={member.id} value={member.id} className="bg-gray-800 text-white">
+                    {member.name} - Đời {member.generation}
+                    {member.spouseId ? ' (đã có vợ/chồng)' : ''}
                   </option>
                 ))}
               </select>
+            </div>
 
-              {/* Ô "Con thứ" nằm NGAY TRONG block này */}
-              {formData.relation === 'Con' && (
-                <div className="space-y-1">
-                  <label className="text-accent font-medium text-sm">Con thứ *</label>
+            {/* Quan hệ - Chỉ hiển thị khi đã chọn thành viên */}
+            {formData.oldMemberId && (
+              <div className="space-y-2">
+                <label className="text-accent font-medium text-sm">
+                  Quan hệ với {selectedMember?.name || 'thành viên đã chọn'}
+                </label>
 
-                  <input
-                    type="number"
-                    min="1"
-                    placeholder="Ví dụ: 1, 2, 3..."
-                    value={formData.childOrder || ''}
-                    onChange={(e) => handleInputChange('childOrder', e.target.value)}
-                    className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white"
-                    required
-                  />
-                </div>
-              )}
+                <select
+                  value={formData.relation}
+                  onChange={(e) => handleInputChange('relation', e.target.value)}
+                  className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white"
+                  disabled={isSubmitting}
+                >
+                  <option value="" className="bg-gray-800 text-white/50">
+                    Chọn quan hệ
+                  </option>
+                  {relations.map((r) => (
+                    <option key={r} value={r} className="bg-gray-800 text-white">
+                      {r === 'Con'
+                        ? `Con của ${selectedMember?.name}`
+                        : `${r} của ${selectedMember?.name}`}
+                    </option>
+                  ))}
+                </select>
+
+                {/* Gợi ý quan hệ */}
+                {formData.relation && (
+                  <p className="text-xs text-white/50 mt-1">
+                    {formData.relation === 'Con' &&
+                      `${formData.fullName || 'Thành viên mới'} sẽ là con của ${selectedMember?.name}`}
+                    {formData.relation === 'Vợ' &&
+                      `${formData.fullName || 'Thành viên mới'} sẽ là vợ của ${selectedMember?.name}`}
+                    {formData.relation === 'Chồng' &&
+                      `${formData.fullName || 'Thành viên mới'} sẽ là chồng của ${selectedMember?.name}`}
+                  </p>
+                )}
+
+                {/* Con thứ */}
+                {formData.relation === 'Con' && (
+                  <div className="space-y-1 mt-2">
+                    <label className="text-accent font-medium text-sm">Con thứ *</label>
+                    <input
+                      type="number"
+                      min="1"
+                      placeholder="Ví dụ: 1, 2, 3..."
+                      value={formData.childOrder || ''}
+                      onChange={(e) => handleInputChange('childOrder', e.target.value)}
+                      className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white"
+                      required={formData.relation === 'Con'}
+                      disabled={isSubmitting}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Death info section */}
+            <div className="md:col-span-2 border-t border-white/10 pt-6 mt-2">
+              <h3 className="text-muted-foreground text-sm mb-4">Thông tin qua đời (nếu có)</h3>
             </div>
 
             {/* Ngày mất */}
-            <div className="space-y-2">
-              <label className="text-accent font-medium text-sm">
-                Ngày mất <span className="opacity-50 font-normal">(Nếu đã mất)</span>
-              </label>
-              <input
-                type="date"
-                value={formData.deathDate}
-                onChange={(e) => handleInputChange('deathDate', e.target.value)}
-                className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white"
-              />
-            </div>
+            {/* Ngày mất */}
+            <DateInput
+              label="Ngày mất"
+              value={formData.deathDate}
+              onChange={(e) => handleInputChange('deathDate', e.target.value)}
+              disabled={isSubmitting}
+            />
 
-            {/* Lý do mất */}
-            <div className="space-y-2">
-              <label className="text-accent font-medium text-sm">
-                Lý do mất <span className="opacity-50 font-normal">(Nếu đã mất)</span>
-              </label>
-              <input
-                type="text"
-                value={formData.deathReason}
-                onChange={(e) => handleInputChange('deathReason', e.target.value)}
-                className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/50"
-                placeholder="Nhập lý do..."
-              />
-            </div>
+            {/* Placeholder for grid alignment when death fields hidden */}
+            {!formData.deathDate && <div className="hidden md:block"></div>}
 
-            {/* Địa điểm mai táng */}
-            <div className="space-y-2">
-              <label className="text-accent font-medium text-sm">
-                Địa điểm mai táng <span className="opacity-50 font-normal">(Nếu đã mất)</span>
-              </label>
-              <input
-                type="text"
-                value={formData.burialPlace}
-                onChange={(e) => handleInputChange('burialPlace', e.target.value)}
-                className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/50"
-                placeholder="Nhập địa điểm..."
-              />
-            </div>
+            {/* Lý do mất - SelectWithOther */}
+            {formData.deathDate && (
+              <>
+                <SelectWithOther
+                  label="Nguyên nhân qua đời"
+                  value={formData.deathReason}
+                  onChange={(value) => handleInputChange('deathReason', value)}
+                  options={CAUSE_OF_DEATH_OPTIONS}
+                  placeholder="Chọn nguyên nhân"
+                  otherPlaceholder="Nhập nguyên nhân khác..."
+                  disabled={isSubmitting}
+                />
+
+                {/* Địa điểm mai táng - SelectWithOther */}
+                <SelectWithOther
+                  label="Địa điểm mai táng"
+                  value={formData.burialPlace}
+                  onChange={(value) => handleInputChange('burialPlace', value)}
+                  options={BURIAL_LOCATION_OPTIONS}
+                  placeholder="Chọn địa điểm mai táng"
+                  otherPlaceholder="Nhập địa điểm khác..."
+                  disabled={isSubmitting}
+                />
+              </>
+            )}
 
             {/* Actions */}
             <div className="md:col-span-2 flex space-x-4 pt-4">
               <motion.button
                 type="button"
                 onClick={onCancel}
-                className="flex-1 px-6 py-3 border mystical-border rounded-xl text-muted-foreground hover:text-foreground hover:border-accent/50 transition-all"
+                disabled={isSubmitting}
+                className="flex-1 px-6 py-3 border mystical-border rounded-xl text-muted-foreground hover:text-foreground hover:border-accent/50 transition-all disabled:opacity-50"
               >
                 Hủy
               </motion.button>
 
               <motion.button
                 type="submit"
-                className="flex-1 px-6 py-3 rounded-xl text-white font-medium bg-gradient-to-r from-accent to-cosmic-energy hover:opacity-90 transition-all"
+                disabled={isSubmitting}
+                className="flex-1 px-6 py-3 rounded-xl text-white font-medium bg-gradient-to-r from-accent to-cosmic-energy hover:opacity-90 transition-all disabled:opacity-50"
               >
-                Lưu thành viên
+                {isSubmitting ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                    Đang lưu...
+                  </span>
+                ) : (
+                  'Lưu thành viên'
+                )}
               </motion.button>
             </div>
           </form>

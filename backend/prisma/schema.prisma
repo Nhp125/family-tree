@@ -145,6 +145,9 @@ model FamilyMember {
   motherId    String?
   spouseId    String?   @unique // Current spouse (one-to-one)
   
+  // Store deleted relationship data for restore
+  deletedData Json?     // Store original relationships when soft deleted
+  
   // Metadata
   avatar      String?
   bio         String?
@@ -178,6 +181,9 @@ model FamilyMember {
 
   // Address history
   addresses    Address[]
+  
+  // Member-specific achievements
+  memberAchievements MemberAchievement[]
 
   @@unique([familyId, email], map: "family_email_unique")
   @@index([email], map: "member_email_index")
@@ -244,6 +250,26 @@ model Achievement {
   creator User   @relation(fields: [createdBy], references: [id])
 
   @@map("achievements")
+}
+
+// Member-specific Achievements (linked to individual family members)
+model MemberAchievement {
+  id          String   @id @default(cuid())
+  memberId    String   // Link to specific family member
+  title       String
+  description String?
+  category    String   // Hardcoded (10 options + "Khác")
+  customCategory String? // When category = "Khác"
+  achievedAt  DateTime
+  images      String[] // Multiple images
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  member FamilyMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@map("member_achievements")
 }
 
 // Notification System

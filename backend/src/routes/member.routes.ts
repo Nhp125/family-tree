@@ -1,6 +1,6 @@
-import { Router } from 'express';
-import { MemberController } from '../controllers/member.controller';
-import { authenticateToken } from '../middleware/auth';
+import { Router } from "express";
+import { MemberController } from "../controllers/member.controller";
+import { authenticateToken } from "../middleware/auth";
 
 const router = Router();
 const memberController = new MemberController();
@@ -57,7 +57,9 @@ const memberController = new MemberController();
  *       404:
  *         description: Family not found or access denied
  */
-router.get('/:id/members', authenticateToken, (req, res) => memberController.getMembers(req, res));
+router.get("/:id/members", authenticateToken, (req, res) =>
+  memberController.getMembers(req, res)
+);
 
 /**
  * @swagger
@@ -88,7 +90,9 @@ router.get('/:id/members', authenticateToken, (req, res) => memberController.get
  *       404:
  *         description: Member not found or access denied
  */
-router.get('/:id/members/:memberId', authenticateToken, (req, res) => memberController.getMemberById(req, res));
+router.get("/:id/members/:memberId", authenticateToken, (req, res) =>
+  memberController.getMemberById(req, res)
+);
 
 /**
  * @swagger
@@ -185,7 +189,9 @@ router.get('/:id/members/:memberId', authenticateToken, (req, res) => memberCont
  *       404:
  *         description: Family or related member not found
  */
-router.post('/:id/members', authenticateToken, (req, res) => memberController.createMember(req, res));
+router.post("/:id/members", authenticateToken, (req, res) =>
+  memberController.createMember(req, res)
+);
 
 /**
  * @swagger
@@ -254,7 +260,9 @@ router.post('/:id/members', authenticateToken, (req, res) => memberController.cr
  *       404:
  *         description: Member not found
  */
-router.put('/:id/members/:memberId', authenticateToken, (req, res) => memberController.updateMember(req, res));
+router.put("/:id/members/:memberId", authenticateToken, (req, res) =>
+  memberController.updateMember(req, res)
+);
 
 /**
  * @swagger
@@ -287,6 +295,354 @@ router.put('/:id/members/:memberId', authenticateToken, (req, res) => memberCont
  *       404:
  *         description: Member not found
  */
-router.delete('/:id/members/:memberId', authenticateToken, (req, res) => memberController.deleteMember(req, res));
+router.delete("/:id/members/:memberId", authenticateToken, (req, res) =>
+  memberController.deleteMember(req, res)
+);
+
+/**
+ * @swagger
+ * /api/families/{id}/members/deleted:
+ *   get:
+ *     summary: Get all deleted members (admin only)
+ *     tags: [Members]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Family ID
+ *     responses:
+ *       200:
+ *         description: List of deleted members
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Only admin can view deleted members
+ */
+router.get("/:id/members-deleted", authenticateToken, (req, res) =>
+  memberController.getDeletedMembers(req, res)
+);
+
+/**
+ * @swagger
+ * /api/families/{id}/members/{memberId}/restore:
+ *   post:
+ *     summary: Restore a deleted member (admin only)
+ *     tags: [Members]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Family ID
+ *       - in: path
+ *         name: memberId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Member ID
+ *     responses:
+ *       200:
+ *         description: Member restored successfully
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Only admin can restore members
+ *       404:
+ *         description: Deleted member not found
+ */
+router.post("/:id/members/:memberId/restore", authenticateToken, (req, res) =>
+  memberController.restoreMember(req, res)
+);
+
+/**
+ * @swagger
+ * /api/families/{id}/members/{memberId}/permanent:
+ *   delete:
+ *     summary: Permanently delete a member (admin only)
+ *     tags: [Members]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Family ID
+ *       - in: path
+ *         name: memberId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Member ID
+ *     responses:
+ *       200:
+ *         description: Member permanently deleted
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Only admin can permanently delete members
+ *       404:
+ *         description: Deleted member not found
+ */
+router.delete(
+  "/:id/members/:memberId/permanent",
+  authenticateToken,
+  (req, res) => memberController.permanentlyDeleteMember(req, res)
+);
+
+/**
+ * @swagger
+ * /api/families/{id}/yearly-report:
+ *   get:
+ *     summary: Get yearly statistics for family
+ *     tags: [Members]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Family ID
+ *       - in: query
+ *         name: year
+ *         schema:
+ *           type: integer
+ *         description: Specific year for report
+ *       - in: query
+ *         name: startYear
+ *         schema:
+ *           type: integer
+ *         description: Start year for range filter
+ *       - in: query
+ *         name: endYear
+ *         schema:
+ *           type: integer
+ *         description: End year for range filter
+ *     responses:
+ *       200:
+ *         description: Yearly report with statistics
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Family not found or access denied
+ */
+router.get("/:id/yearly-report", authenticateToken, (req, res) =>
+  memberController.getYearlyReport(req, res)
+);
+
+/**
+ * @swagger
+ * /api/families/{id}/members/{memberId}/achievements:
+ *   get:
+ *     summary: Get all achievements for a member
+ *     tags: [Members]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Family ID
+ *       - in: path
+ *         name: memberId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Member ID
+ *     responses:
+ *       200:
+ *         description: List of member achievements
+ *       401:
+ *         description: Unauthorized
+ *       404:
+ *         description: Member not found
+ */
+router.get(
+  "/:id/members/:memberId/achievements",
+  authenticateToken,
+  (req, res) => memberController.getMemberAchievements(req, res)
+);
+
+/**
+ * @swagger
+ * /api/families/{id}/members/{memberId}/achievements:
+ *   post:
+ *     summary: Create a new achievement for member (admin only)
+ *     tags: [Members]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Family ID
+ *       - in: path
+ *         name: memberId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Member ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - title
+ *               - category
+ *               - achievedAt
+ *             properties:
+ *               title:
+ *                 type: string
+ *               description:
+ *                 type: string
+ *               category:
+ *                 type: string
+ *               customCategory:
+ *                 type: string
+ *               achievedAt:
+ *                 type: string
+ *                 format: date
+ *               images:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *     responses:
+ *       201:
+ *         description: Achievement created successfully
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Only admin can create achievements
+ *       404:
+ *         description: Member not found
+ */
+router.post(
+  "/:id/members/:memberId/achievements",
+  authenticateToken,
+  (req, res) => memberController.createMemberAchievement(req, res)
+);
+
+/**
+ * @swagger
+ * /api/families/{id}/members/{memberId}/achievements/{achievementId}:
+ *   put:
+ *     summary: Update member achievement (admin only)
+ *     tags: [Members]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Family ID
+ *       - in: path
+ *         name: memberId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Member ID
+ *       - in: path
+ *         name: achievementId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Achievement ID
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               title:
+ *                 type: string
+ *               description:
+ *                 type: string
+ *               category:
+ *                 type: string
+ *               customCategory:
+ *                 type: string
+ *               achievedAt:
+ *                 type: string
+ *                 format: date
+ *               images:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *     responses:
+ *       200:
+ *         description: Achievement updated successfully
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Only admin can update achievements
+ *       404:
+ *         description: Achievement not found
+ */
+router.put(
+  "/:id/members/:memberId/achievements/:achievementId",
+  authenticateToken,
+  (req, res) => memberController.updateMemberAchievement(req, res)
+);
+
+/**
+ * @swagger
+ * /api/families/{id}/members/{memberId}/achievements/{achievementId}:
+ *   delete:
+ *     summary: Delete member achievement (admin only)
+ *     tags: [Members]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Family ID
+ *       - in: path
+ *         name: memberId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Member ID
+ *       - in: path
+ *         name: achievementId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Achievement ID
+ *     responses:
+ *       200:
+ *         description: Achievement deleted successfully
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Only admin can delete achievements
+ *       404:
+ *         description: Achievement not found
+ */
+router.delete(
+  "/:id/members/:memberId/achievements/:achievementId",
+  authenticateToken,
+  (req, res) => memberController.deleteMemberAchievement(req, res)
+);
 
 export default router;
