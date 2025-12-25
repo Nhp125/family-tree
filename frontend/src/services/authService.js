@@ -1,48 +1,56 @@
-import { 
-  createUserWithEmailAndPassword, 
-  signInWithEmailAndPassword, 
-  signInWithPopup, 
-  signOut,
-  sendPasswordResetEmail
-} from "firebase/auth";
+import api from './api';
+import { signInWithPopup } from "firebase/auth";
 import { auth, googleProvider } from "./firebaseConfig";
 
-// 1. Register Email/Pass
-export const registerAPI = (email, password) => {
-  return createUserWithEmailAndPassword(auth, email, password);
+// 1. Register
+export const registerAPI = (email, password, name) => {
+  return api.post('/auth/register', { email, password, name });
 };
 
-// 2. Login Email/Pass
+// 2. Login
 export const loginAPI = (email, password) => {
-    if (email === 'admin@gmail.com' && password === '123456') {
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        resolve({
-          user: {
-            uid: 'mock-admin-id',
-            email: 'admin@gmail.com',
-            displayName: 'Admin',
-            emailVerified: true,
-            photoURL: 'https://cdn-icons-png.flaticon.com/512/4140/4140048.png'
-          }
-        });
-      }, 1000);
-    });
-  }
-  return signInWithEmailAndPassword(auth, email, password);
+  return api.post('/auth/login', { email, password });
 };
 
 // 3. Login Google
-export const loginGoogleAPI = () => {
-  return signInWithPopup(auth, googleProvider);
+// Backend requires the Google ID token to verify and create/login user
+export const loginGoogleAPI = async () => {
+  try {
+    const result = await signInWithPopup(auth, googleProvider);
+    // Get the ID token from the Firebase result
+    const token = await result.user.getIdToken();
+    // Send this token to backend
+    return api.post('/auth/google', { token });
+  } catch (error) {
+    throw error;
+  }
 };
 
 // 4. Logout
 export const logoutAPI = () => {
-  return signOut(auth);
+  // Clear local storage
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+  // Return resolved promise to maintain interface compatibility if needed
+  return Promise.resolve();
 };
 
-// 5. Forgot Password
+// 5. User Profile
+export const getProfileAPI = () => {
+  return api.get('/auth/profile');
+};
+
+// 6. Forgot Password (Optional - Keep using Firebase for now if backend doesn't have it, or remove if backend handles it)
+// Checking backend routes... backend doesn't seem to have forgot password yet.
+// We can keep this utilizing Firebase for password reset emails if the users are Firebase users beneath the surface,
+// BUT since we are using backend database, Firebase might not know about users created via backend API unless they are synced.
+// For now, I will comment it out or leave as is but note it might not work for backend-only users.
+// Actually, since registerAPI calls backend which calls ... wait, backend implementation uses bcrypt locally?
+// The backend uses `bcrypt` and local DB (Prisma). It does NOT seem to create a Firebase user on register!
+// So `sendPasswordResetEmail` from Firebase will NOT work for users registered via our new API.
+// I will comment it out to avoid confusion.
+/*
 export const resetPasswordAPI = (email) => {
   return sendPasswordResetEmail(auth, email);
 };
+*/

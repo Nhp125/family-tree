@@ -27,8 +27,6 @@ const RegisterPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setIsLoading(true);
-    
     if (formData.password !== formData.confirmPassword) {
       setError('Mật khẩu xác nhận không khớp.');
       return;
@@ -39,8 +37,8 @@ const RegisterPage = () => {
 
     try {
       // Register from AuthContext
-      await register(formData.email, formData.password);
-      
+      await register(formData.email, formData.password, formData.fullName);
+
       navigate('/verify-email'); // Navigate to email verification page
     } catch (err) {
       console.error(err);
@@ -80,11 +78,11 @@ const RegisterPage = () => {
               transition={{ duration: 1, delay: 0.5 }}
             >
               <div className="w-10 h-10 rounded-full bg-gradient-to-br from-secondary to-accent flex items-center justify-center cosmic-glow">
-                <svg 
-                  width="24" 
-                  height="24" 
-                  viewBox="0 0 24 24" 
-                  fill="none" 
+                <svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
                   className="text-primary"
                 >
                   <circle cx="12" cy="12" r="3" fill="currentColor" />
@@ -279,7 +277,7 @@ const RegisterPage = () => {
             className="inline-flex items-center space-x-2 text-muted-foreground hover:text-accent transition-colors duration-300"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="text-current">
-              <path d="M19 12H5M12 19L5 12L12 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+              <path d="M19 12H5M12 19L5 12L12 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <span>Quay về trang chủ</span>
           </Link>
