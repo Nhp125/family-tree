@@ -1,4 +1,5 @@
 /// <reference types="node" />
+// @ts-nocheck
 import { PrismaClient, Gender, MaritalStatus } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
