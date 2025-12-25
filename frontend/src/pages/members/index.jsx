@@ -1,16 +1,30 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import FilterToolbar from './components/FilterToolbar';
 import StatisticsTable from './components/StatisticsTable';
 import AchievementCard from './components/MemberCard';
 import AddAchievementForm from './components/AddMemberForm';
+import DeletedMembersModal from './components/DeletedMembersModal';
 import Footer from 'components/ui/Footer';
 import Header from 'components/ui/Header';
+import {
+  getMembers,
+  createMember,
+  transformMemberForList,
+  getYearlyReport,
+} from '../../services/memberService';
+import { initializeFamilyId, getCurrentFamilyId } from '../../services/familyService';
 
 const FamilyMembersDashboard = () => {
   const [members, setMembers] = useState([]);
   const [filteredMembers, setFilteredMembers] = useState([]);
   const [showForm, setShowForm] = useState(false);
+  const [showDeletedModal, setShowDeletedModal] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [familyId, setFamilyId] = useState(getCurrentFamilyId());
+  const [yearlyReport, setYearlyReport] = useState(null);
+  const [reportLoading, setReportLoading] = useState(false);
   const [filters, setFilters] = useState({
     name: '',
     gender: '',
@@ -22,148 +36,110 @@ const FamilyMembersDashboard = () => {
     toYear: '',
   });
 
-  // Mock data for members
-  useEffect(() => {
-    const mockMembers = [
-      {
-        id: 1,
-        name: 'Nguyễn Văn Nam',
-        gender: 'male',
-        birthYear: 1940,
-        deathYear: 2010,
-        marriageYear: 1965,
-        maritalStatus: 'married',
-        hometown: 'Hà Nội',
-        generation: 1,
-        avatar:
-          'https://scontent.fsgn5-15.fna.fbcdn.net/v/t39.30808-6/571211553_1193714436142731_1999655062818786216_n.jpg?stp=dst-jpg_p526x296_tt6&_nc_cat=1&ccb=1-7&_nc_sid=127cfc&_nc_ohc=Eik55ntRh7AQ7kNvwG05PyU&_nc_oc=AdkMz0ud_m_HXOgs7Q3d73mh78dcRu2VgN1EX3EO6b-qQVvDQIE1A4CpxIVuh3m4cHM&_nc_zt=23&_nc_ht=scontent.fsgn5-15.fna&_nc_gid=-OJL5GzbyJeiodPwgXqtTg&oh=00_AffLiugMZ9ULwHM40nQezhFe3On2PbLIqY6GDHLIE-kuUA&oe=6903B6CA',
-      },
-      {
-        id: 2,
-        name: 'Trần Thị Hoa',
-        gender: 'female',
-        birthYear: 1945,
-        deathYear: null,
-        marriageYear: 1968,
-        maritalStatus: 'married',
-        hometown: 'Hải Phòng',
-        generation: 1,
-        avatar:
-          'https://scontent.fsgn5-15.fna.fbcdn.net/v/t39.30808-6/571211553_1193714436142731_1999655062818786216_n.jpg?stp=dst-jpg_p526x296_tt6&_nc_cat=1&ccb=1-7&_nc_sid=127cfc&_nc_ohc=Eik55ntRh7AQ7kNvwG05PyU&_nc_oc=AdkMz0ud_m_HXOgs7Q3d73mh78dcRu2VgN1EX3EO6b-qQVvDQIE1A4CpxIVuh3m4cHM&_nc_zt=23&_nc_ht=scontent.fsgn5-15.fna&_nc_gid=-OJL5GzbyJeiodPwgXqtTg&oh=00_AffLiugMZ9ULwHM40nQezhFe3On2PbLIqY6GDHLIE-kuUA&oe=6903B6CA',
-      },
-      {
-        id: 3,
-        name: 'Nguyễn Minh Hoàng',
-        gender: 'male',
-        birthYear: 1970,
-        deathYear: null,
-        marriageYear: 1995,
-        maritalStatus: 'married',
-        hometown: 'Hà Nội',
-        generation: 2,
-        avatar:
-          'https://scontent.fsgn5-15.fna.fbcdn.net/v/t39.30808-6/571211553_1193714436142731_1999655062818786216_n.jpg?stp=dst-jpg_p526x296_tt6&_nc_cat=1&ccb=1-7&_nc_sid=127cfc&_nc_ohc=Eik55ntRh7AQ7kNvwG05PyU&_nc_oc=AdkMz0ud_m_HXOgs7Q3d73mh78dcRu2VgN1EX3EO6b-qQVvDQIE1A4CpxIVuh3m4cHM&_nc_zt=23&_nc_ht=scontent.fsgn5-15.fna&_nc_gid=-OJL5GzbyJeiodPwgXqtTg&oh=00_AffLiugMZ9ULwHM40nQezhFe3On2PbLIqY6GDHLIE-kuUA&oe=6903B6CA',
-      },
-      {
-        id: 4,
-        name: 'Lê Thùy Linh',
-        gender: 'female',
-        birthYear: 1975,
-        deathYear: null,
-        marriageYear: 1998,
-        maritalStatus: 'married',
-        hometown: 'Hồ Chí Minh',
-        generation: 2,
-        avatar:
-          'https://scontent.fsgn5-15.fna.fbcdn.net/v/t39.30808-6/571211553_1193714436142731_1999655062818786216_n.jpg?stp=dst-jpg_p526x296_tt6&_nc_cat=1&ccb=1-7&_nc_sid=127cfc&_nc_ohc=Eik55ntRh7AQ7kNvwG05PyU&_nc_oc=AdkMz0ud_m_HXOgs7Q3d73mh78dcRu2VgN1EX3EO6b-qQVvDQIE1A4CpxIVuh3m4cHM&_nc_zt=23&_nc_ht=scontent.fsgn5-15.fna&_nc_gid=-OJL5GzbyJeiodPwgXqtTg&oh=00_AffLiugMZ9ULwHM40nQezhFe3On2PbLIqY6GDHLIE-kuUA&oe=6903B6CA',
-      },
-      {
-        id: 5,
-        name: 'Phạm Đức Minh',
-        gender: 'male',
-        birthYear: 1995,
-        deathYear: null,
-        marriageYear: null,
-        maritalStatus: 'single',
-        hometown: 'Đà Nẵng',
-        generation: 3,
-        avatar:
-          'https://scontent.fsgn5-15.fna.fbcdn.net/v/t39.30808-6/571211553_1193714436142731_1999655062818786216_n.jpg?stp=dst-jpg_p526x296_tt6&_nc_cat=1&ccb=1-7&_nc_sid=127cfc&_nc_ohc=Eik55ntRh7AQ7kNvwG05PyU&_nc_oc=AdkMz0ud_m_HXOgs7Q3d73mh78dcRu2VgN1EX3EO6b-qQVvDQIE1A4CpxIVuh3m4cHM&_nc_zt=23&_nc_ht=scontent.fsgn5-15.fna&_nc_gid=-OJL5GzbyJeiodPwgXqtTg&oh=00_AffLiugMZ9ULwHM40nQezhFe3On2PbLIqY6GDHLIE-kuUA&oe=6903B6CA',
-      },
-      {
-        id: 6,
-        name: 'Hoàng Thị Mai',
-        gender: 'female',
-        birthYear: 1998,
-        deathYear: null,
-        marriageYear: 2020,
-        maritalStatus: 'married',
-        hometown: 'Cần Thơ',
-        generation: 3,
-        avatar:
-          'https://scontent.fsgn5-15.fna.fbcdn.net/v/t39.30808-6/571211553_1193714436142731_1999655062818786216_n.jpg?stp=dst-jpg_p526x296_tt6&_nc_cat=1&ccb=1-7&_nc_sid=127cfc&_nc_ohc=Eik55ntRh7AQ7kNvwG05PyU&_nc_oc=AdkMz0ud_m_HXOgs7Q3d73mh78dcRu2VgN1EX3EO6b-qQVvDQIE1A4CpxIVuh3m4cHM&_nc_zt=23&_nc_ht=scontent.fsgn5-15.fna&_nc_gid=-OJL5GzbyJeiodPwgXqtTg&oh=00_AffLiugMZ9ULwHM40nQezhFe3On2PbLIqY6GDHLIE-kuUA&oe=6903B6CA',
-      },
-      {
-        id: 7,
-        name: 'Nguyễn An Khang',
-        gender: 'other',
-        birthYear: 2000,
-        deathYear: null,
-        marriageYear: null,
-        maritalStatus: 'single',
-        hometown: 'Huế',
-        generation: 4,
-        avatar:
-          'https://scontent.fsgn5-15.fna.fbcdn.net/v/t39.30808-6/571211553_1193714436142731_1999655062818786216_n.jpg?stp=dst-jpg_p526x296_tt6&_nc_cat=1&ccb=1-7&_nc_sid=127cfc&_nc_ohc=Eik55ntRh7AQ7kNvwG05PyU&_nc_oc=AdkMz0ud_m_HXOgs7Q3d73mh78dcRu2VgN1EX3EO6b-qQVvDQIE1A4CpxIVuh3m4cHM&_nc_zt=23&_nc_ht=scontent.fsgn5-15.fna&_nc_gid=-OJL5GzbyJeiodPwgXqtTg&oh=00_AffLiugMZ9ULwHM40nQezhFe3On2PbLIqY6GDHLIE-kuUA&oe=6903B6CA',
-      },
-      {
-        id: 8,
-        name: 'Trần Văn Dũng',
-        gender: 'male',
-        birthYear: 1920,
-        deathYear: 1995,
-        marriageYear: 1942,
-        maritalStatus: 'married',
-        hometown: 'Nam Định',
-        generation: 1,
-        avatar: null, // No avatar to test fallback
-      },
-    ];
-    setMembers(mockMembers);
-    setFilteredMembers(mockMembers);
+  // Fetch members from backend with filters
+  const fetchMembers = useCallback(async (currentFamilyId, backendFilters = {}) => {
+    if (!currentFamilyId) {
+      setError('Chưa chọn gia đình. Vui lòng đăng nhập và chọn gia đình.');
+      setLoading(false);
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError(null);
+
+      // Chuyển đổi filters cho backend API
+      const apiFilters = {};
+      if (backendFilters.name) apiFilters.search = backendFilters.name;
+      if (backendFilters.gender) apiFilters.gender = backendFilters.gender.toUpperCase();
+      if (backendFilters.generation) apiFilters.generation = backendFilters.generation;
+      if (backendFilters.status) apiFilters.status = backendFilters.status;
+
+      const data = await getMembers(currentFamilyId, apiFilters);
+      const transformedMembers = data.map(transformMemberForList);
+      setMembers(transformedMembers);
+      setFilteredMembers(transformedMembers);
+    } catch (err) {
+      console.error('Failed to fetch members:', err);
+      setError(err.message || 'Không thể tải danh sách thành viên');
+      setMembers([]);
+      setFilteredMembers([]);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  // Initialize family ID and fetch members on mount
+  useEffect(() => {
+    const init = async () => {
+      let currentFamilyId = familyId;
+
+      // Try to initialize family ID if not set
+      if (!currentFamilyId) {
+        try {
+          currentFamilyId = await initializeFamilyId();
+          if (currentFamilyId) {
+            setFamilyId(currentFamilyId);
+          }
+        } catch (err) {
+          console.error('Failed to initialize family ID:', err);
+        }
+      }
+
+      await fetchMembers(currentFamilyId, filters);
+    };
+
+    init();
+  }, []);
+
+  // Refetch when familyId or backend-supported filters change
+  useEffect(() => {
+    if (familyId) {
+      fetchMembers(familyId, {
+        name: filters.name,
+        gender: filters.gender,
+        generation: filters.generation,
+        status: filters.status,
+      });
+    }
+  }, [familyId, filters.name, filters.gender, filters.generation, filters.status, fetchMembers]);
+
+  // Fetch yearly report when year filters change
+  useEffect(() => {
+    const fetchReport = async () => {
+      if (!familyId || (!filters.fromYear && !filters.toYear)) {
+        setYearlyReport(null);
+        return;
+      }
+
+      try {
+        setReportLoading(true);
+        const report = await getYearlyReport(familyId, {
+          startYear: filters.fromYear ? parseInt(filters.fromYear) : undefined,
+          endYear: filters.toYear ? parseInt(filters.toYear) : undefined,
+        });
+        setYearlyReport(report);
+      } catch (err) {
+        console.error('Failed to fetch yearly report:', err);
+      } finally {
+        setReportLoading(false);
+      }
+    };
+
+    fetchReport();
+  }, [familyId, filters.fromYear, filters.toYear]);
 
   // Set page title
   useEffect(() => {
     document.title = 'RiO Universe - Thành viên gia phả';
   }, []);
 
-  // Filter members based on criteria
+  // Filter members client-side for filters not supported by backend
+  // Backend already handles: name, gender, generation, status
   useEffect(() => {
     let filtered = members;
 
-    if (filters?.name) {
-      filtered = filtered?.filter((member) =>
-        member?.name?.toLowerCase()?.includes(filters?.name?.toLowerCase())
-      );
-    }
-
-    if (filters?.gender) {
-      filtered = filtered?.filter((member) => member?.gender === filters?.gender);
-    }
-
-    if (filters?.generation) {
-      filtered = filtered?.filter((member) => member?.generation === parseInt(filters?.generation));
-    }
-
-    if (filters?.status) {
-      if (filters?.status === 'alive') {
-        filtered = filtered?.filter((member) => !member?.deathYear);
-      } else if (filters?.status === 'deceased') {
-        filtered = filtered?.filter((member) => member?.deathYear);
-      }
-    }
-
+    // Client-side filters for fields not supported by backend
     if (filters?.maritalStatus) {
       filtered = filtered?.filter((member) => member?.maritalStatus === filters?.maritalStatus);
     }
@@ -198,26 +174,127 @@ const FamilyMembersDashboard = () => {
     }
 
     setFilteredMembers(filtered);
-  }, [filters, members]);
+  }, [filters.maritalStatus, filters.ageRange, filters.fromYear, filters.toYear, members]);
 
-  const handleAddMember = (newMember) => {
-    const member = {
-      ...newMember,
-      id: Date.now(),
-      avatar: null,
-    };
-    setMembers((prev) => [...prev, member]);
-    setShowForm(false);
+  const handleAddMember = async (newMember) => {
+    if (!familyId) {
+      setError('Chưa chọn gia đình. Vui lòng đăng nhập và chọn gia đình.');
+      return;
+    }
+
+    try {
+      // Nếu có tên thành viên cũ và quan hệ, tìm ID và xử lý quan hệ
+      if (newMember.relatedMemberName && newMember.relation) {
+        // Tìm thành viên cũ theo tên
+        const relatedMember = members.find(
+          (m) => m.name?.toLowerCase() === newMember.relatedMemberName?.toLowerCase()
+        );
+
+        if (relatedMember) {
+          // Map quan hệ từ form sang API fields
+          // relation: 'Chồng' | 'Vợ' | 'Con'
+          switch (newMember.relation) {
+            case 'Chồng':
+            case 'Vợ':
+              // Người mới là vợ/chồng của thành viên cũ
+              newMember.spouseId = relatedMember.id;
+              newMember.maritalStatus = 'MARRIED';
+              break;
+            case 'Con':
+              // Người mới là con của thành viên cũ
+              if (relatedMember.gender === 'male') {
+                newMember.fatherId = relatedMember.id;
+              } else if (relatedMember.gender === 'female') {
+                newMember.motherId = relatedMember.id;
+              }
+              break;
+            default:
+              break;
+          }
+        }
+
+        // Clean up extra fields that API doesn't need
+        delete newMember.relatedMemberName;
+        delete newMember.relation;
+      }
+
+      const createdMember = await createMember(familyId, newMember);
+      const transformedMember = transformMemberForList(createdMember);
+      setMembers((prev) => [...prev, transformedMember]);
+      setShowForm(false);
+
+      // Refetch để cập nhật các quan hệ hai chiều
+      await fetchMembers(familyId, {
+        name: filters.name,
+        gender: filters.gender,
+        generation: filters.generation,
+        status: filters.status,
+      });
+    } catch (err) {
+      console.error('Failed to create member:', err);
+      setError(err.message || 'Không thể thêm thành viên mới');
+    }
   };
 
   const getStatistics = () => {
+    // Use API data if available
+    if (yearlyReport) {
+      const fromYear = filters.fromYear ? parseInt(filters.fromYear) : null;
+      const toYear = filters.toYear ? parseInt(filters.toYear) : null;
+
+      // Group by year from API data
+      const yearStats = [];
+      const yearsSet = new Set();
+
+      // Collect all years from births, deaths, marriages
+      yearlyReport.details?.births?.forEach((m) => {
+        if (m.birthDate) yearsSet.add(new Date(m.birthDate).getFullYear());
+      });
+      yearlyReport.details?.deaths?.forEach((m) => {
+        if (m.deathDate) yearsSet.add(new Date(m.deathDate).getFullYear());
+      });
+      yearlyReport.details?.marriages?.forEach((m) => {
+        if (m.marriageDate) yearsSet.add(new Date(m.marriageDate).getFullYear());
+      });
+
+      const sortedYears = Array.from(yearsSet).sort((a, b) => a - b);
+      let stt = 1;
+
+      sortedYears.forEach((year) => {
+        if ((fromYear && year < fromYear) || (toYear && year > toYear)) return;
+
+        const births = yearlyReport.details.births.filter(
+          (m) => m.birthDate && new Date(m.birthDate).getFullYear() === year
+        ).length;
+        const deaths = yearlyReport.details.deaths.filter(
+          (m) => m.deathDate && new Date(m.deathDate).getFullYear() === year
+        ).length;
+        const marriages = yearlyReport.details.marriages.filter(
+          (m) => m.marriageDate && new Date(m.marriageDate).getFullYear() === year
+        ).length;
+
+        if (births > 0 || deaths > 0 || marriages > 0) {
+          yearStats.push({
+            stt: stt++,
+            year,
+            births,
+            marriages,
+            deaths,
+          });
+        }
+      });
+
+      return yearStats.length > 0 ? yearStats : null;
+    }
+
+    // Fallback to client-side calculation
     if (filters?.fromYear || filters?.toYear) {
       const fromYear = filters?.fromYear
         ? parseInt(filters.fromYear)
-        : Math.min(...members.map((m) => m.birthYear));
+        : Math.min(...members.map((m) => m.birthYear).filter(Boolean));
       const toYear = filters?.toYear
         ? parseInt(filters.toYear)
-        : Math.max(...members.map((m) => m.birthYear));
+        : Math.max(...members.map((m) => m.birthYear).filter(Boolean));
 
       const yearStats = [];
       let stt = 1;
@@ -238,8 +315,9 @@ const FamilyMembersDashboard = () => {
         }
       }
 
-      return yearStats;
+      return yearStats.length > 0 ? yearStats : null;
     }
+    return null;
   };
 
   return (
@@ -273,38 +351,73 @@ const FamilyMembersDashboard = () => {
           </motion.div>
 
           {/* Statistics Table */}
-          {(filters?.fromYear || filters?.toYear) && getStatistics() && (
+          {(filters?.fromYear || filters?.toYear) && (
             <motion.div
               className="mb-12"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.4 }}
             >
-              <StatisticsTable statistics={getStatistics()} />
+              {reportLoading ? (
+                <div className="flex justify-center items-center py-8">
+                  <div className="w-8 h-8 border-4 border-purple-500 border-t-transparent rounded-full animate-spin"></div>
+                </div>
+              ) : getStatistics() ? (
+                <StatisticsTable statistics={getStatistics()} />
+              ) : (
+                <div className="text-center py-8 text-gray-400">
+                  Không có dữ liệu thống kê trong khoảng thời gian này
+                </div>
+              )}
             </motion.div>
           )}
 
-          {/* Members Grid */}
-          <motion.div
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.6 }}
-          >
-            {filteredMembers?.map((member, index) => (
-              <motion.div
-                key={member?.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: index * 0.1 }}
+          {/* Loading State */}
+          {loading && (
+            <div className="flex justify-center items-center py-20">
+              <div className="flex flex-col items-center gap-4">
+                <div className="w-10 h-10 border-4 border-purple-500 border-t-transparent rounded-full animate-spin"></div>
+                <p className="font-medium text-gray-400">Đang tải danh sách thành viên...</p>
+              </div>
+            </div>
+          )}
+
+          {/* Error State */}
+          {error && !loading && (
+            <div className="text-center py-12">
+              <p className="text-red-400 mb-4">{error}</p>
+              <button
+                onClick={() => fetchMembers(familyId)}
+                className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
               >
-                <AchievementCard member={member} />
-              </motion.div>
-            ))}
-          </motion.div>
+                Thử lại
+              </button>
+            </div>
+          )}
+
+          {/* Members Grid */}
+          {!loading && (
+            <motion.div
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.8, delay: 0.6 }}
+            >
+              {filteredMembers?.map((member, index) => (
+                <motion.div
+                  key={member?.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6, delay: index * 0.1 }}
+                >
+                  <AchievementCard member={member} />
+                </motion.div>
+              ))}
+            </motion.div>
+          )}
 
           {/* No Results Message */}
-          {filteredMembers?.length === 0 && (
+          {!loading && filteredMembers?.length === 0 && (
             <motion.div
               className="text-center py-12"
               initial={{ opacity: 0 }}
@@ -318,26 +431,69 @@ const FamilyMembersDashboard = () => {
           )}
         </div>
       </main>
-      {/* Add Member Button */}
-      <motion.button
-        className="fixed bottom-8 right-8 w-16 h-16 bg-gradient-to-br from-cosmic-energy to-accent rounded-full flex items-center justify-center cosmic-glow-hover transition-all duration-300 z-50"
-        initial={{ scale: 0 }}
-        animate={{ scale: 1 }}
-        transition={{ duration: 0.5, delay: 1 }}
-        whileHover={{ scale: 1.1 }}
-        whileTap={{ scale: 0.95 }}
-        onClick={() => setShowForm(true)}
-      >
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-          <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        </svg>
-      </motion.button>
+      {/* Floating Action Buttons */}
+      <div className="fixed bottom-8 right-8 flex flex-col gap-4 z-50">
+        {/* Deleted Members Button - Above Add Button */}
+        <motion.button
+          className="w-16 h-16 bg-gradient-to-br from-cosmic-energy to-accent rounded-full flex items-center justify-center cosmic-glow-hover transition-all duration-300 shadow-lg shadow-purple-500/30 border border-purple-400/30"
+          initial={{ scale: 0, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ duration: 0.5, delay: 1.1 }}
+          whileHover={{ scale: 1.1, boxShadow: '0 0 30px rgba(168, 85, 247, 0.5)' }}
+          whileTap={{ scale: 0.95 }}
+          onClick={() => setShowDeletedModal(true)}
+          title="Xem thành viên đã xóa"
+        >
+          <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+            />
+          </svg>
+        </motion.button>
+
+        {/* Add Member Button */}
+        <motion.button
+          className="w-16 h-16 bg-gradient-to-br from-cosmic-energy to-accent rounded-full flex items-center justify-center cosmic-glow-hover transition-all duration-300 shadow-lg shadow-purple-500/30 border border-purple-400/30"
+          initial={{ scale: 0 }}
+          animate={{ scale: 1 }}
+          transition={{ duration: 0.5, delay: 1 }}
+          whileHover={{ scale: 1.1, boxShadow: '0 0 30px rgba(168, 85, 247, 0.5)' }}
+          whileTap={{ scale: 0.95 }}
+          onClick={() => setShowForm(true)}
+          title="Thêm thành viên mới"
+        >
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path
+              d="M12 5v14M5 12h14"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          </svg>
+        </motion.button>
+      </div>
       {/* Add Member Form Modal */}
       <AnimatePresence>
         {showForm && (
-          <AddAchievementForm onSubmit={handleAddMember} onCancel={() => setShowForm(false)} />
+          <AddAchievementForm
+            onSubmit={handleAddMember}
+            onCancel={() => setShowForm(false)}
+            existingMembers={members}
+          />
         )}
       </AnimatePresence>
+
+      {/* Deleted Members Modal */}
+      <DeletedMembersModal
+        isOpen={showDeletedModal}
+        onClose={() => setShowDeletedModal(false)}
+        familyId={familyId}
+        onRestoreSuccess={() => fetchMembers(familyId, filters)}
+      />
+
       {/* Footer */}
       <Footer />
     </div>

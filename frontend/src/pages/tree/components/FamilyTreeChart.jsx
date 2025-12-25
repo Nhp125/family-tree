@@ -23,6 +23,7 @@ const FamilyTreeChart = ({ data, onLoaded, onNodeAction }) => {
       // Feature: Navigate on avatar click
       if (action === 'navigate') {
         console.log(`[Feature] Navigate to member profile: ${nodeId}`);
+        navigate(`/members/${nodeId}`);
         return;
       }
 
@@ -68,6 +69,7 @@ const FamilyTreeChart = ({ data, onLoaded, onNodeAction }) => {
 
         return `
           <div id="card-${uId}"
+            data-member-id="${uId}"
             onclick="event.stopPropagation(); window.treeActionHandler('${uId}', 'toggle', '${gender}')"
             class="cosmic-family-card" style="
             border-radius: 16px;
