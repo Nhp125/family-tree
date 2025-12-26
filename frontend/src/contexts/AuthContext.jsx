@@ -1,6 +1,4 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-// import { onAuthStateChanged } from 'firebase/auth'; // Removed Firebase listener
-// import { auth } from '../services/firebaseConfig';
 import { loginAPI, registerAPI, loginGoogleAPI, logoutAPI } from '../services/authService';
 
 const AuthContext = createContext();
@@ -45,9 +43,9 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const loginWithGoogle = async () => {
+  const loginWithGoogle = async (googleToken) => {
     try {
-      const response = await loginGoogleAPI();
+      const response = await loginGoogleAPI(googleToken);
       // AuthController.googleLogin returns: res.status(200).json({ message: '...', data: { user, token } });
       const { user, token } = response.data.data;
 
