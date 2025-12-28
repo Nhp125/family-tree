@@ -200,13 +200,7 @@ const TreeViewer = ({ treeId, showActions = true }) => {
     }
   }, [treeId]);
 
-  // Ép mở form thêm thành viên khi treeData là null/rỗng và treeId vừa đổi (chỉ family view)
-  useEffect(() => {
-    if (!showActions && treeId && (!treeData || (Array.isArray(treeData) && treeData.length === 0))) {
-      setTimeout(() => setShowAddForm(true), 200);
-    }
-    // eslint-disable-next-line
-  }, [treeId, treeData, showActions]);
+
 
 
   const fetchTree = async () => {
@@ -219,10 +213,6 @@ const TreeViewer = ({ treeId, showActions = true }) => {
         .filter(Boolean);
       const tree = buildTreeFromMembers(membersRaw);
       setTreeData(tree);
-      // Nếu chưa có thành viên, tự động mở form thêm thành viên
-      if (!showActions && (!members || members.length === 0)) {
-        setTimeout(() => setShowAddForm(true), 300);
-      }
     } catch (err) {
       console.error(err);
     } finally {
@@ -412,6 +402,21 @@ const TreeViewer = ({ treeId, showActions = true }) => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1, delay: 0.3 }}
           >
+             {/* BACK BUTTON (Only visible when not in Explore mode) */}
+             {!showActions && (
+              <div className="absolute top-0 left-0">
+                 <button 
+                  onClick={() => navigate('/explore')}
+                  className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-white/50 hover:text-white transition-all"
+                  title="Quay lại trang khám phá"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M19 12H5M12 19l-7-7 7-7"/>
+                  </svg>
+                </button>
+              </div>
+             )}
+
              {/* EDIT BUTTON (Only visible for admin when not in Explore mode) */}
              {!showActions && familyInfo && familyInfo.adminId === JSON.parse(localStorage.getItem('user') || '{}').id && (
               <div className="absolute top-0 right-0 md:right-[10%] lg:right-[20%]">
