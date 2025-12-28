@@ -6,7 +6,7 @@ export const updateTree = async (familyId, data) => {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${localStorage.getItem('authToken')}`,
+        Authorization: `Bearer ${localStorage.getItem('token')}`,
       },
       body: JSON.stringify(data),
     });
@@ -26,7 +26,7 @@ import axios from "./axiosClient";
 export const getMyTrees = async () => {
   const res = await fetch(`${API_BASE_URL}/trees/my`, {
     headers: {
-      Authorization: `Bearer ${localStorage.getItem("authToken")}`,
+      Authorization: `Bearer ${localStorage.getItem("token")}`,
     },
   });
   const json = await res.json();
@@ -45,7 +45,7 @@ export const leaveTree = async (familyId) => {
     {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${localStorage.getItem("authToken")}`,
+        Authorization: `Bearer ${localStorage.getItem("token")}`,
       },
     }
   );

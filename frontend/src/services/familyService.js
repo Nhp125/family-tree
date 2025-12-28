@@ -5,7 +5,7 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
  * Get auth token from localStorage
  */
 const getAuthToken = () => {
-  return localStorage.getItem('authToken') || '';
+  return localStorage.getItem('token') || '';
 };
 
 /**
@@ -79,7 +79,7 @@ export const createFamily = async (data) => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${localStorage.getItem('authToken')}`,
+        Authorization: `Bearer ${localStorage.getItem('token')}`,
       },
       body: JSON.stringify(data),
     });
@@ -104,7 +104,7 @@ export const joinFamilyByCode = async (code, message) => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${localStorage.getItem('authToken')}`,
+        Authorization: `Bearer ${localStorage.getItem('token')}`,
       },
       body: JSON.stringify({ message: message || null }),
     });

@@ -1,7 +1,7 @@
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://localhost:3001/api";
 
-const getAuthToken = () => localStorage.getItem("authToken");
+const getAuthToken = () => localStorage.getItem("token");
 
 export const getSmartLinkSuggestions = async (treeId) => {
   // Mock response for testing
