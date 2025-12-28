@@ -140,6 +140,7 @@ export const joinFamilyByCode = async (code, message) => {
       throw new Error(err.error || 'Failed to join family');
     }
 
+    const res = await response.json();
     return res.data;
   } catch (error) {
     console.error('Join family error:', error);
