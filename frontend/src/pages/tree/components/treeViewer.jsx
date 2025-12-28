@@ -10,9 +10,11 @@ import EditMemberModal from "./editMemberModal";
 import ConfirmIsMeModal from "./confirmIsMeModal";
 import SmartLinkModal from "../../../components/smart-link/smartLinkModal";
 import CreateTreeModal from "./createTreeModal";
+import EditTreeModal from "./editTreeModal";
 import JoinTreeModal from "./joinTreeModal";
 
 import { getTreeDetail, leaveTree, updateTree } from "../../../services/treeService";
+import { getFamilyById } from "../../../services/familyService";
 import {
   updateMember,
   deleteMember,
@@ -73,6 +75,7 @@ const TreeViewer = ({ treeId, showActions = true }) => {
 
   const [loading, setLoading] = useState(false);
   const [treeData, setTreeData] = useState(null);
+  const [familyInfo, setFamilyInfo] = useState(null);
 
   // ===== TREE ACTION UI =====
   const [showCreateTree, setShowCreateTree] = useState(false);
@@ -89,10 +92,9 @@ const TreeViewer = ({ treeId, showActions = true }) => {
   // Editable title/subtitle for current family (persisted per familyId)
   const [treeTitle, setTreeTitle] = useState('Khởi nguyên của vũ trụ');
   const [treeSubtitle, setTreeSubtitle] = useState('Lưu trữ lịch sử trăm năm của gia tộc');
-  const [editingTitle, setEditingTitle] = useState(false);
-  const [editingSubtitle, setEditingSubtitle] = useState(false);
-  const [titleDraft, setTitleDraft] = useState('');
-  const [subtitleDraft, setSubtitleDraft] = useState('');
+  
+  // Unified Edit Modal state
+  const [showEditTreeModal, setShowEditTreeModal] = useState(false);
 
   // Load title/subtitle depending on page context (explore vs family view)
   useEffect(() => {
@@ -120,30 +122,18 @@ const TreeViewer = ({ treeId, showActions = true }) => {
   }, [treeId, showActions]);
 
 
-  const saveTitle = async () => {
-    if (!treeId) return;
+  const handleUpdateTree = async (updatedTree) => {
+    if (!updatedTree) return;
+    setTreeTitle(updatedTree.name);
+    setTreeSubtitle(updatedTree.description);
+    
+    // Update local storage
     try {
-      await updateTree(treeId, { name: titleDraft });
-      localStorage.setItem(`familyTitle_${treeId}`, titleDraft);
-      setTreeTitle(titleDraft);
-    } catch (err) {
-      alert('Lỗi khi cập nhật tên cây lên server!');
-      console.error(err);
+      localStorage.setItem(`familyTitle_${treeId}`, updatedTree.name);
+      localStorage.setItem(`familySubtitle_${treeId}`, updatedTree.description);
+    } catch (e) {
+      console.error(e);
     }
-    setEditingTitle(false);
-  };
-
-  const saveSubtitle = async () => {
-    if (!treeId) return;
-    try {
-      await updateTree(treeId, { description: subtitleDraft });
-      localStorage.setItem(`familySubtitle_${treeId}`, subtitleDraft);
-      setTreeSubtitle(subtitleDraft);
-    } catch (err) {
-      alert('Lỗi khi cập nhật mô tả cây lên server!');
-      console.error(err);
-    }
-    setEditingSubtitle(false);
   };
 
   // Thay thế useEffect lấy danh sách cây đã tham gia
@@ -174,8 +164,7 @@ const TreeViewer = ({ treeId, showActions = true }) => {
   // Close editors when switching to Explore (showActions=true)
   useEffect(() => {
     if (showActions) {
-      setEditingTitle(false);
-      setEditingSubtitle(false);
+      setShowEditTreeModal(false);
     }
   }, [showActions]);
 
@@ -210,7 +199,10 @@ const TreeViewer = ({ treeId, showActions = true }) => {
   }, [treeId, showActions]);
 
   useEffect(() => {
-    if (treeId) fetchTree();
+    if (treeId) {
+      fetchTree();
+      fetchFamilyInfo();
+    }
   }, [treeId]);
 
   // Ép mở form thêm thành viên khi treeData là null/rỗng và treeId vừa đổi (chỉ family view)
@@ -240,6 +232,16 @@ const TreeViewer = ({ treeId, showActions = true }) => {
       console.error(err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchFamilyInfo = async () => {
+    if (!treeId) return;
+    try {
+      const family = await getFamilyById(treeId);
+      setFamilyInfo(family);
+    } catch (err) {
+      console.error('Failed to fetch family info:', err);
     }
   };
 
@@ -408,91 +410,41 @@ const TreeViewer = ({ treeId, showActions = true }) => {
       <main className="relative z-10 px-6 py-12">
         <div className="max-w-7xl mx-auto">
 
-          {/* TITLE */}
+          {/* TITLE & SUBTITLE */}
           <motion.div
-                      className="text-4xl md:text-5xl lg:text-6xl font-bold text-cosmic-glow font-accent text-center mb-4 mt-4"
-                      initial={{ opacity: 0, y: 0.8 }}
-                      animate={{ opacity: 1, y: 1 }}
-                      transition={{ duration: 1.5, delay: 0.3, ease: 'easeOut' }}
-                    >
-            <div className="flex items-center justify-center gap-3">
-              <span className="bg-gradient-to-r from-secondary via-accent to-secondary bg-clip-text text-transparent">
-                {treeTitle}
-              </span>
-              {!showActions && (
-                <button
-                  onClick={() => { setTitleDraft(treeTitle); setEditingTitle(true); }}
-                  className="text-sm text-white/70 px-2 py-1 rounded-md border border-white/10">
-                  Chỉnh
+            className="text-center mb-8 relative group"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 1, delay: 0.3 }}
+          >
+             {/* EDIT BUTTON (Only visible for admin when not in Explore mode) */}
+             {!showActions && familyInfo && familyInfo.adminId === JSON.parse(localStorage.getItem('user') || '{}').id && (
+              <div className="absolute top-0 right-0 md:right-[10%] lg:right-[20%]">
+                 <button 
+                  onClick={() => setShowEditTreeModal(true)}
+                  className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-white/50 hover:text-white transition-all group-hover:opacity-100 opacity-0 md:opacity-100"
+                  title="Chỉnh sửa thông tin cây"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
+                  </svg>
                 </button>
-              )}
-            </div>
-            <div className="w-48 h-px bg-gradient-to-r from-transparent via-accent to-transparent mx-auto mt-2" />
+              </div>
+             )}
+
+             <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-cosmic-glow font-accent mb-4">
+               <span className="bg-gradient-to-r from-secondary via-accent to-secondary bg-clip-text text-transparent px-4 py-1">
+                 {treeTitle}
+               </span>
+             </h1>
+             <div className="w-48 h-px bg-gradient-to-r from-transparent via-accent to-transparent mx-auto mb-4" />
+             
+             <p className="text-lg md:text-xl text-primary-foreground font-light opacity-80 max-w-2xl mx-auto px-4">
+               {treeSubtitle}
+             </p>
           </motion.div>
 
-          <motion.p
-            className="text-lg md:text-xl text-primary-foreground font-light opacity-80 text-center mb-8 flex items-center justify-center gap-3"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 0.8 }}
-            transition={{ duration: 0.8, delay: 0.4 }}
-          >
-            <span>{treeSubtitle}</span>
-            {!showActions && (
-              <button onClick={() => { setSubtitleDraft(treeSubtitle); setEditingSubtitle(true); }} className="text-sm text-white/70 px-2 py-1 rounded-md border border-white/10">Chỉnh</button>
-            )}
-          </motion.p>
 
-          {/* Edit Title Modal (portal) */}
-          {editingTitle && createPortal(
-            <div className="fixed inset-0 z-[999999] flex items-center justify-center bg-black/40 pointer-events-auto" style={{ transform: 'translateY(-6vh)' }}>
-              <div className="bg-black/30 backdrop-blur-md border border-accent/20 rounded-xl w-[520px] p-4">
-                <div className="flex items-center justify-between">
-                  <h4 className="text-lg font-semibold text-white">Chỉnh tiêu đề cây</h4>
-                  <button onClick={() => setEditingTitle(false)} className="text-white/70 px-3 py-1 rounded-md">✕</button>
-                </div>
-
-                <input
-                  autoFocus
-                  value={titleDraft}
-                  onChange={(e) => setTitleDraft(e.target.value)}
-                  className="w-full mt-4 p-3 rounded-md bg-transparent border border-accent/20 text-white text-lg font-semibold"
-                  placeholder="Nhập tiêu đề cây..."
-                />
-
-                <div className="mt-4 flex justify-end gap-3">
-                  <button onClick={() => setEditingTitle(false)} className="px-3 py-1 rounded-md bg-transparent border border-white/10 text-white">Huỷ</button>
-                  <button onClick={saveTitle} className="px-4 py-1 rounded-full bg-gradient-to-r from-secondary to-accent text-white shadow">Lưu</button>
-                </div>
-              </div>
-            </div>,
-            document.body
-          )}
-
-          {/* Edit Subtitle Modal (portal) */}
-          {editingSubtitle && createPortal(
-            <div className="fixed inset-0 z-[999999] flex items-center justify-center bg-black/40 pointer-events-auto" style={{ transform: 'translateY(-6vh)' }}>
-              <div className="bg-black/30 backdrop-blur-md border border-accent/20 rounded-xl w-[520px] p-4">
-                <div className="flex items-center justify-between">
-                  <h4 className="text-lg font-semibold text-white">Chỉnh mô tả cây</h4>
-                  <button onClick={() => setEditingSubtitle(false)} className="text-white/70 px-3 py-1 rounded-md">✕</button>
-                </div>
-
-                <textarea
-                  autoFocus
-                  value={subtitleDraft}
-                  onChange={(e) => setSubtitleDraft(e.target.value)}
-                  className="w-full mt-3 p-3 rounded-md bg-transparent border border-accent/20 text-white min-h-[96px] text-sm"
-                  placeholder="Nhập mô tả ngắn cho cây..."
-                />
-
-                <div className="mt-4 flex justify-end gap-3">
-                  <button onClick={() => setEditingSubtitle(false)} className="px-3 py-1 rounded-md bg-transparent border border-white/10 text-white">Huỷ</button>
-                  <button onClick={saveSubtitle} className="px-4 py-1 rounded-full bg-gradient-to-r from-secondary to-accent text-white shadow">Lưu</button>
-                </div>
-              </div>
-            </div>,
-            document.body
-          )}
 
           {/* ACTION BUTTONS */}
           {showActions && (
@@ -649,6 +601,15 @@ const TreeViewer = ({ treeId, showActions = true }) => {
         onConfirm={handleConfirmIsMe}
         onCancel={() => setShowIsMeModal(false)}
       />
+
+      {showEditTreeModal && createPortal(
+        <EditTreeModal
+          tree={{ id: treeId, name: treeTitle, description: treeSubtitle }}
+          onUpdated={handleUpdateTree}
+          onClose={() => setShowEditTreeModal(false)}
+        />,
+        document.body
+      )}
 
       <SmartLinkModal
         open={showSmartLink}
