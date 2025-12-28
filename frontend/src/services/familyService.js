@@ -140,10 +140,32 @@ export const joinFamilyByCode = async (code, message) => {
       throw new Error(err.error || 'Failed to join family');
     }
 
-    const res = await response.json();
     return res.data;
   } catch (error) {
     console.error('Join family error:', error);
+    throw error;
+  }
+};
+
+export const deleteFamily = async (familyId) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/families/${familyId}`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${getAuthToken()}`,
+      },
+    });
+
+    if (!response.ok) {
+      const err = await response.json();
+      throw new Error(err.error || 'Failed to delete family');
+    }
+
+    const res = await response.json();
+    return res.data;
+  } catch (error) {
+    console.error('Delete family error:', error);
     throw error;
   }
 };
