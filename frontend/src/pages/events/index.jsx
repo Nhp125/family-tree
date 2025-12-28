@@ -5,6 +5,7 @@ import CalendarView from './components/CalendarView';
 import EventFilters from './components/EventFilters';
 import EventList from './components/EventList';
 import AddEventForm from './components/AddEventForm';
+import EditEvent from './components/EditEvent';
 import { Plus } from 'lucide-react';
 import Footer from '../../components/ui/Footer';
 
@@ -12,6 +13,7 @@ const CalendarEventsStellarMemory = () => {
   const [events, setEvents] = useState([]);
   const [selectedDate, setSelectedDate] = useState(null);
   const [showAddForm, setShowAddForm] = useState(false);
+  const [editingEvent, setEditingEvent] = useState(null);
   const [currentDate, setCurrentDate] = useState(new Date());
   const [filters, setFilters] = useState({
     eventType: 'all',
@@ -26,7 +28,7 @@ const CalendarEventsStellarMemory = () => {
         id: 1,
         name: 'Sinh nhật cháu Minh',
         type: 'birthday',
-        date: '2025-10-30',
+        date: '2025-12-29',
         time: '15:00',
         reminder: '1',
         description: 'Sinh nhật lần thứ 8 của cháu Minh trong dòng họ RiO',
@@ -35,7 +37,7 @@ const CalendarEventsStellarMemory = () => {
         id: 2,
         name: 'Ngày giỗ ông nội',
         type: 'memorial',
-        date: '2025-11-05',
+        date: '2025-12-29',
         time: '08:00',
         reminder: '3',
         description: 'Tưởng nhớ ông nội - người sáng lập dòng họ RiO',
@@ -44,7 +46,7 @@ const CalendarEventsStellarMemory = () => {
         id: 3,
         name: 'Đám cưới chú Hải',
         type: 'wedding',
-        date: '2025-11-15',
+        date: '2025-12-29',
         time: '16:30',
         reminder: '7',
         description: 'Lễ cưới của chú Hải và cô dâu Thu Hương',
@@ -100,7 +102,18 @@ const CalendarEventsStellarMemory = () => {
       ...newEvent,
     };
     setEvents((prev) => [...prev, event]);
-    setShowAddForm(false);
+    // Modal will be closed by component after notification
+  };
+
+  const handleUpdateEvent = (updatedEvent) => {
+    setEvents((prev) =>
+      prev.map((event) => (event.id === updatedEvent.id ? updatedEvent : event))
+    );
+    // Modal will be closed by component after notification
+  };
+
+  const handleDeleteEvent = (id) => {
+    setEvents((prev) => prev.filter((event) => event.id !== id));
   };
 
   const handleDateClick = (date) => {
@@ -108,7 +121,7 @@ const CalendarEventsStellarMemory = () => {
   };
 
   return (
-    <div className="min-h-screen text-foreground relative overflow-x-hidden">
+    <div className="h-screen overflow-y-auto no-scrollbar text-foreground relative overflow-x-hidden">
       {/* Header */}
       <Header />
       {/* Main Content */}
@@ -170,6 +183,8 @@ const CalendarEventsStellarMemory = () => {
                   events={selectedDate ? getEventsForDate(selectedDate) : getFilteredEvents()}
                   selectedDate={selectedDate}
                   onClearSelection={() => setSelectedDate(null)}
+                  onEdit={setEditingEvent}
+                  onDelete={handleDeleteEvent}
                 />
               </motion.div>
             </div>
@@ -191,6 +206,14 @@ const CalendarEventsStellarMemory = () => {
       {/* Add Event Form */}
       {showAddForm && (
         <AddEventForm onSubmit={handleAddEvent} onClose={() => setShowAddForm(false)} />
+      )}
+      {/* Edit Event Form */}
+      {editingEvent && (
+        <EditEvent
+          event={editingEvent}
+          onSubmit={handleUpdateEvent}
+          onClose={() => setEditingEvent(null)}
+        />
       )}
       {/* Footer */}
       <Footer />
