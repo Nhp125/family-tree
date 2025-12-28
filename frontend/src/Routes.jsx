@@ -18,7 +18,7 @@ const Routes = () => {
     <RouterRoutes>
       <Route path="/" element={<Story />} />
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/verify-email" element={<VerifyEmailPage />} />
+      {/* <Route path="/verify-email" element={<VerifyEmailPage />} /> */} //Không thực hiện chức năng này
       <Route path="/overview" element={<Story />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/achievements" element={<FamilyAchievements />} />
