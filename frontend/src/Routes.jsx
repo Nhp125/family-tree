@@ -1,5 +1,6 @@
 import React from 'react';
 import { Routes as RouterRoutes, Route } from 'react-router-dom';
+
 import Story from './pages/story-overview';
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
@@ -8,25 +9,34 @@ import FamilyAchievements from './pages/family-achievements';
 import CalendarEvents from './pages/events';
 import Confession from './pages/confession';
 import FamilyMembers from './pages/members';
-import FamilyTree from './pages/tree';
 import MemberProfile from 'components/MemberProfile';
+import EditMemberPage from './pages/members/components/EditMemberPage';
 import UserProfile from './pages/user/UserProfile';
+
+import TreePage from './pages/tree';
+import ProtectedRoute from './components/ProtectedRoute';
 
 const Routes = () => {
   return (
     <RouterRoutes>
-      <Route path="/" element={<Story />} />
+      {/* Public routes */}
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/verify-email" element={<VerifyEmailPage />} />
-      <Route path="/overview" element={<Story />} />
       <Route path="/register" element={<RegisterPage />} />
-      <Route path="/achievements" element={<FamilyAchievements />} />
-      <Route path="/events" element={<CalendarEvents />} />
-      <Route path="/confessions" element={<Confession />} />
-      <Route path="/members" element={<FamilyMembers />} />
-      <Route path="/members/:id" element={<MemberProfile />} />
-      <Route path="/explore" element={<FamilyTree />} />
-      <Route path="/profile" element={<UserProfile />} />
+      <Route path="/overview" element={<Story />} />
+      <Route path="/" element={<Story />} />
+      {/* <Route path="/verify-email" element={<VerifyEmailPage />} /> */} //Không thực hiện chức năng này
+
+      {/* Protected routes */}
+      <Route path="/achievements" element={<ProtectedRoute><FamilyAchievements /></ProtectedRoute>} />
+      <Route path="/events" element={<ProtectedRoute><CalendarEvents /></ProtectedRoute>} />
+      <Route path="/confessions" element={<ProtectedRoute><Confession /></ProtectedRoute>} />
+      <Route path="/members" element={<ProtectedRoute><FamilyMembers /></ProtectedRoute>} />
+      <Route path="/members/:id" element={<ProtectedRoute><MemberProfile /></ProtectedRoute>} />
+      <Route path="/members/:id/edit" element={<ProtectedRoute><EditMemberPage /></ProtectedRoute>} />
+      <Route path="/explore" element={<ProtectedRoute><TreePage /></ProtectedRoute>} />
+      <Route path="/family-tree" element={<ProtectedRoute><TreePage hideActions /></ProtectedRoute>} />
+      <Route path="/family-tree/:id" element={<ProtectedRoute><TreePage hideActions /></ProtectedRoute>} />
+      <Route path="/profile" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
     </RouterRoutes>
   );
 };

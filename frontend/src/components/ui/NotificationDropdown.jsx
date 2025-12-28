@@ -57,18 +57,66 @@ const timeAgo = (ts) => {
 };
 
 const iconMap = {
-  JOIN_REQUEST: { bg: 'bg-accent/10', fg: 'text-accent', Icon: Mail },
-  JOIN_APPROVED: { bg: 'bg-accent/10', fg: 'text-accent', Icon: CheckCircle },
-  JOIN_REJECTED: { bg: 'bg-accent/10', fg: 'text-accent', Icon: XCircle },
-  MEMBER_REQUEST: { bg: 'bg-accent/10', fg: 'text-accent', Icon: UserCog },
-  MEMBER_APPROVED: { bg: 'bg-accent/10', fg: 'text-accent', Icon: UserCheck },
-  MEMBER_REJECTED: { bg: 'bg-accent/10', fg: 'text-accent', Icon: UserX },
-  EVENT_REMINDER: { bg: 'bg-accent/10', fg: 'text-accent', Icon: Calendar },
-  NEW_ACHIEVEMENT: { bg: 'bg-accent/10', fg: 'text-accent', Icon: Award },
-  ADMIN_TRANSFER: { bg: 'bg-accent/10', fg: 'text-accent', Icon: Shield },
-  BIRTHDAY_REMINDER: { bg: 'bg-accent/10', fg: 'text-accent', Icon: Cake },
-  ANNIVERSARY_REMINDER: { bg: 'bg-accent/10', fg: 'text-accent', Icon: Heart },
-  DEFAULT: { bg: 'bg-accent/10', fg: 'text-accent', Icon: Bell },
+  JOIN_REQUEST: {
+    bg: 'bg-accent/20',
+    fg: 'text-accent',
+    Icon: Mail,
+  },
+  JOIN_APPROVED: {
+    bg: 'bg-accent/20',
+    fg: 'text-accent',
+    Icon: CheckCircle,
+  },
+  JOIN_REJECTED: {
+    bg: 'bg-accent/20',
+    fg: 'text-accent',
+    Icon: XCircle,
+  },
+  MEMBER_REQUEST: {
+    bg: 'bg-accent/20',
+    fg: 'text-accent',
+    Icon: UserCog,
+  },
+  MEMBER_APPROVED: {
+    bg: 'bg-accent/20',
+    fg: 'text-accent',
+    Icon: UserCheck,
+  },
+  MEMBER_REJECTED: {
+    bg: 'bg-accent/20',
+    fg: 'text-accent',
+    Icon: UserX,
+  },
+  EVENT_REMINDER: {
+    bg: 'bg-accent/20',
+    fg: 'text-accent',
+    Icon: Calendar,
+  },
+  NEW_ACHIEVEMENT: {
+    bg: 'bg-accent/20',
+    fg: 'text-accent',
+    Icon: Award,
+  },
+  ADMIN_TRANSFER: {
+    bg: 'bg-accent/20',
+    fg: 'text-accent',
+    Icon: Shield,
+  },
+  BIRTHDAY_REMINDER: {
+    bg: 'bg-accent/20',
+    fg: 'text-accent',
+    Icon: Cake,
+  },
+  ANNIVERSARY_REMINDER: {
+    bg: 'bg-accent/20',
+    fg: 'text-accent',
+    Icon: Heart,
+  },
+  DEFAULT: {
+    bg: 'bg-accent/20',
+    fg: 'text-accent',
+    Icon: Bell,
+  },
 };
 
 const getIconForType = (type) => {
@@ -77,10 +125,11 @@ const getIconForType = (type) => {
 
   return (
     <div
-      className={`w-10 h-10 rounded-full flex items-center justify-center ${info.bg} ${info.fg}`}
+      className={`w-10 h-10 rounded-full flex items-center justify-center ${info.bg} ${info.fg} mystical-border shadow-sm transition-all duration-300 hover:scale-110`}
       aria-hidden
+      style={{ boxShadow: '0 0 10px rgba(114, 233, 251, 0.2)' }}
     >
-      <IconComponent size={20} strokeWidth={2} />
+      <IconComponent size={20} strokeWidth={2.5} />
     </div>
   );
 };
@@ -116,28 +165,40 @@ const NotificationDropdown = ({
   const navigate = useNavigate();
 
   return (
-    <div className="absolute right-0 mt-3 w-96 max-h-96 overflow-auto rounded-xl bg-background/95 backdrop-blur-cosmic border mystical-border shadow-lg animate-in fade-in slide-in-from-top-5">
-      <div className="px-4 py-3 border-b mystical-border flex items-center justify-between">
-        <strong className="text-sm">Thông báo</strong>
-        <button onClick={onClose} className="text-xs text-muted-foreground hover:text-foreground">
+    <div
+      className="absolute right-0 mt-3 w-96 max-h-[500px] overflow-hidden rounded-2xl bg-gradient-to-br from-background/98 via-primary/95 to-background/98 backdrop-blur-cosmic border mystical-border shadow-2xl animate-in fade-in slide-in-from-top-5"
+      style={{ boxShadow: '0 0 40px rgba(114, 98, 255, 0.3), 0 10px 50px rgba(0, 0, 0, 0.5)' }}
+    >
+      <div className="px-5 py-4 border-b mystical-border flex items-center justify-between bg-gradient-to-r from-secondary/10 to-accent/10">
+        <div className="flex items-center gap-2">
+          <Bell className="w-4 h-4 text-accent" />
+          <strong className="text-sm font-semibold text-foreground">Thông báo</strong>
+        </div>
+        <button
+          onClick={onClose}
+          className="text-xs text-muted-foreground hover:text-accent transition-colors duration-200 font-medium px-2 py-1 rounded-md hover:bg-accent/10"
+        >
           Đóng
         </button>
       </div>
-      <div>
+      <div className="max-h-[400px] overflow-y-auto custom-scrollbar">
         {notifications.length === 0 && (
-          <div className="p-4 text-sm text-muted-foreground">Không có thông báo</div>
+          <div className="p-8 text-center">
+            <Bell className="w-12 h-12 mx-auto mb-3 text-muted-foreground/50" />
+            <p className="text-sm text-muted-foreground">Không có thông báo</p>
+          </div>
         )}
 
         {notifications.map((n) => (
           <div
             key={n.id}
-            className={`relative px-4 py-3 hover:bg-accent/5 transition-colors flex items-center gap-3 ${
-              !n.read ? 'bg-white/20' : ''
+            className={`relative px-4 py-3.5 hover:bg-gradient-to-r hover:from-accent/10 hover:to-secondary/10 transition-all duration-300 flex items-start gap-3 border-b border-border/30 last:border-0 ${
+              !n.read ? 'bg-gradient-to-r from-secondary/5 to-accent/5' : ''
             }`}
           >
-            <div className="flex-shrink-0 relative">{getIconForType(n.type)}</div>
-            <div className="flex-1 relative">
-              <div className="flex items-center justify-between">
+            <div className="flex-shrink-0 relative mt-0.5">{getIconForType(n.type)}</div>
+            <div className="flex-1 relative min-w-0">
+              <div className="flex items-start justify-between gap-2">
                 <button
                   type="button"
                   onClick={(e) => {
@@ -153,11 +214,21 @@ const NotificationDropdown = ({
                       }
                     }
                   }}
-                  className="text-left w-full"
+                  className="text-left w-full group/btn"
                 >
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm text-foreground">{typeToText(n)}</p>
-                    <span className="text-xs text-muted-foreground ml-2">
+                  <div className="flex flex-col gap-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-sm text-foreground leading-relaxed flex-1 group-hover/btn:text-accent transition-colors">
+                        {typeToText(n)}
+                      </p>
+                      {!n.read && (
+                        <span
+                          className="inline-block w-2 h-2 rounded-full bg-gradient-to-br from-accent to-secondary flex-shrink-0 mt-1.5"
+                          style={{ boxShadow: '0 0 6px rgba(114, 233, 251, 0.6)' }}
+                        />
+                      )}
+                    </div>
+                    <span className="text-xs text-muted-foreground font-medium">
                       {timeAgo(n.createdAt)}
                     </span>
                   </div>
@@ -167,8 +238,10 @@ const NotificationDropdown = ({
           </div>
         ))}
       </div>
-      <div className="px-4 py-3 border-t mystical-border text-center">
-        <button className="text-xs text-accent">Xem tất cả</button>
+      <div className="px-5 py-3 border-t mystical-border text-center bg-gradient-to-r from-secondary/5 to-accent/5">
+        <button className="text-xs font-semibold text-accent hover:text-secondary transition-all duration-200 px-4 py-2 rounded-lg hover:bg-gradient-to-r hover:from-accent/10 hover:to-secondary/10">
+          Xem tất cả
+        </button>
       </div>
       {/* Modal is rendered by NotificationBell via onOpenDetail */}
     </div>

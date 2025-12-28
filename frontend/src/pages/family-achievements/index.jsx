@@ -5,6 +5,7 @@ import StatisticsTable from './components/StatisticsTable';
 import AchievementCard from './components/AchievementCard';
 import AchievementDetailModal from './components/AchievementDetailModal';
 import AddAchievementForm from './components/AddAchievementForm';
+import EditAchievementForm from './components/EditAchievementForm';
 import Footer from 'components/ui/Footer';
 import Header from 'components/ui/Header';
 
@@ -13,6 +14,7 @@ const FamilyAchievementsDashboard = () => {
     const [filteredAchievements, setFilteredAchievements] = useState([]);
     const [showForm, setShowForm] = useState(false);
     const [selectedAchievement, setSelectedAchievement] = useState(null);
+    const [editingAchievement, setEditingAchievement] = useState(null);
     const [filters, setFilters] = useState({
         name: '',
         category: '',
@@ -30,7 +32,13 @@ const FamilyAchievementsDashboard = () => {
                 category: 'Võ thuật',
                 description: 'Đạt đai đen Taekwondo cấp độ 3',
                 date: '2024-03-15',
-                generation: '3'
+                generation: '3',
+                gender: 'M',
+                images: [
+                    "https://images.unsplash.com/photo-1555597673-b21d5c935865?q=80&w=1000&auto=format&fit=crop",
+                    "https://images.unsplash.com/photo-1517466787929-bc90951d6db0?q=80&w=1000&auto=format&fit=crop",
+                    "https://images.unsplash.com/photo-1599058945522-28d584b6f0ff?q=80&w=1000&auto=format&fit=crop"
+                ]
             },
             {
                 id: 2,
@@ -38,7 +46,8 @@ const FamilyAchievementsDashboard = () => {
                 category: 'Học tập',
                 description: 'Tốt nghiệp Thủ khoa Đại học Khoa học tự nhiên',
                 date: '2024-06-20',
-                generation: '4'
+                generation: '4',
+                gender: 'F'
             },
             {
                 id: 3,
@@ -46,7 +55,8 @@ const FamilyAchievementsDashboard = () => {
                 category: 'Nghệ thuật',
                 description: 'Giải nhất cuộc thi vẽ tranh toàn quốc',
                 date: '2024-01-10',
-                generation: '3'
+                generation: '3',
+                gender: 'M'
             },
             {
                 id: 4,
@@ -54,7 +64,8 @@ const FamilyAchievementsDashboard = () => {
                 category: 'Khoa học',
                 description: 'Công bố nghiên cứu trên tạp chí quốc tế',
                 date: '2024-08-05',
-                generation: '2'
+                generation: '2',
+                gender: 'F'
             },
             {
                 id: 5,
@@ -62,7 +73,8 @@ const FamilyAchievementsDashboard = () => {
                 category: 'Thể thao',
                 description: 'Huy chương vàng bơi lội SEA Games',
                 date: '2024-02-28',
-                generation: '4'
+                generation: '4',
+                gender: 'M'
             }
         ];
         setAchievements(mockAchievements);
@@ -108,6 +120,7 @@ const FamilyAchievementsDashboard = () => {
         setFilteredAchievements(filtered);
     }, [filters, achievements]);
 
+    // ✅ Handler để thêm achievement mới
     const handleAddAchievement = (newAchievement) => {
         const achievement = {
             ...newAchievement,
@@ -116,6 +129,24 @@ const FamilyAchievementsDashboard = () => {
         };
         setAchievements(prev => [...prev, achievement]);
         setShowForm(false);
+    };
+
+    // Handler để cập nhật achievement
+    const handleEditAchievement = (updatedData) => {
+        setAchievements(prev =>
+            prev.map(achievement =>
+                achievement.id === updatedData.id ? updatedData : achievement
+            )
+        );
+        // Modal will be closed by component after notification
+    };
+
+    // Handler để xóa achievement
+    const handleDeleteAchievement = (id) => {
+        setAchievements(prev => prev.filter(a => a.id !== id));
+        if (selectedAchievement?.id === id) {
+            setSelectedAchievement(null);
+        }
     };
 
     const getStatistics = () => {
@@ -137,9 +168,10 @@ const FamilyAchievementsDashboard = () => {
     };
 
     return (
-        <div className="min-h-screen text-foreground relative overflow-x-hidden">
+        <div className="h-screen overflow-y-auto no-scrollbar text-foreground relative overflow-x-hidden">
             {/* Header */}
             <Header />
+
             {/* Main Content */}
             <main className="relative z-10 px-6 py-12">
                 <div className="max-w-7xl mx-auto">
@@ -192,9 +224,11 @@ const FamilyAchievementsDashboard = () => {
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={{ duration: 0.6, delay: index * 0.1 }}
                             >
-                                <AchievementCard 
-                                    achievement={achievement} 
+                                <AchievementCard
+                                    achievement={achievement}
                                     onClick={() => setSelectedAchievement(achievement)}
+                                    onDelete={handleDeleteAchievement}
+                                    onEdit={setEditingAchievement}
                                 />
                             </motion.div>
                         ))}
@@ -215,6 +249,7 @@ const FamilyAchievementsDashboard = () => {
                     )}
                 </div>
             </main>
+
             {/* Add Achievement Button */}
             <motion.button
                 className="fixed bottom-8 right-8 w-16 h-16 bg-gradient-to-br from-cosmic-energy to-accent rounded-full flex items-center justify-center cosmic-glow-hover transition-all duration-300 z-50"
@@ -229,21 +264,36 @@ const FamilyAchievementsDashboard = () => {
                     <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
                 </svg>
             </motion.button>
-            {/* Add Achievement Form Modal */}
+
+            {/* Modals */}
             <AnimatePresence>
+                {/* Add Achievement Form */}
                 {showForm && (
                     <AddAchievementForm
                         onSubmit={handleAddAchievement}
                         onCancel={() => setShowForm(false)}
                     />
                 )}
+
+                {/* Edit Achievement Form */}
+                {editingAchievement && (
+                    <EditAchievementForm
+                        achievement={editingAchievement}
+                        onSubmit={handleEditAchievement}
+                        onCancel={() => setEditingAchievement(null)}
+                    />
+                )}
+
+                {/* Achievement Detail Modal */}
                 {selectedAchievement && (
-                    <AchievementDetailModal 
-                        achievement={selectedAchievement} 
-                        onClose={() => setSelectedAchievement(null)} 
+                    <AchievementDetailModal
+                        achievement={selectedAchievement}
+                        onClose={() => setSelectedAchievement(null)}
+                        onEdit={handleEditAchievement}
                     />
                 )}
             </AnimatePresence>
+
             {/* Footer */}
             <Footer />
         </div>

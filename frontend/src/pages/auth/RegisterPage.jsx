@@ -3,6 +3,8 @@ import { motion } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
 import Button from '../../components/ui/Button';
 import { useAuth } from '../../contexts/AuthContext';
+import { isValidEmail, isValidPassword, getPasswordStrength } from '../../utils/validators';
+
 
 const RegisterPage = () => {
   const [formData, setFormData] = useState({
@@ -13,7 +15,9 @@ const RegisterPage = () => {
   });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
-
+  const [emailError, setEmailError] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+  const [passwordStrength, setPasswordStrength] = useState({ isValid: false, errors: [] });
   const { register } = useAuth(); // Register function from AuthContext
   const navigate = useNavigate();
 
@@ -23,12 +27,44 @@ const RegisterPage = () => {
       ...prev,
       [name]: value
     }));
+    if (name === 'email') setEmailError('');
+    if (name === 'password') setPasswordError('');
+
+  };
+
+  const handleEmailBlur = () => {
+    if (formData.email && !isValidEmail(formData.email)) {
+      setEmailError('Địa chỉ email không hợp lệ (ví dụ: example@gmail.com).');
+    }
+  }
+
+  const handlePasswordBlur = () => {
+    if (formData.password) {
+      const strength = getPasswordStrength(formData.password);
+      setPasswordStrength(strength);
+      if (!strength.isValid) {
+        setPasswordError('Mật khẩu chưa đủ mạnh');
+      } else {
+        setPasswordError('');
+      }
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setIsLoading(true);
-    
+    // Validate email
+    if (!isValidEmail(formData.email)) {
+      setError('Địa chỉ email không hợp lệ (ví dụ: example@gmail.com).');
+      return;
+    }
+    // Validate password strength
+    if (!isValidPassword(formData.password)) {
+      const strength = getPasswordStrength(formData.password);
+      setPasswordStrength(strength);
+      setError('Mật khẩu chưa đủ mạnh');
+      return;
+    }
+
     if (formData.password !== formData.confirmPassword) {
       setError('Mật khẩu xác nhận không khớp.');
       return;
@@ -39,12 +75,16 @@ const RegisterPage = () => {
 
     try {
       // Register from AuthContext
-      await register(formData.email, formData.password);
-      
-      navigate('/verify-email'); // Navigate to email verification page
+      await register(formData.email, formData.password, formData.fullName);
+
+      //navigate('/verify-email'); // Navigate to email verification page
+      //navigate('/');
+      navigate('/login');
     } catch (err) {
       console.error(err);
-      if (err.code === 'auth/email-already-in-use') {
+      // Check for backend API error response
+      const errorMessage = err.response?.data?.error;
+      if (errorMessage === 'Email already registered') {
         setError('Email này đã được sử dụng.');
       } else {
         setError('Đăng ký thất bại. Vui lòng thử lại.');
@@ -67,38 +107,28 @@ const RegisterPage = () => {
         <div className="floating-content rounded-2xl p-8 cosmic-glow-hover backdrop-blur-cosmic">
           {/* Header */}
           <motion.div
-            className="text-center mb-8"
+            className="text-center mb-6"
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1, delay: 0.3 }}
           >
             {/* Logo */}
             <motion.div
-              className="flex items-center justify-center space-x-3 mb-6"
+              className="flex items-center justify-center space-x-3 mb-2"
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 1, delay: 0.5 }}
             >
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-secondary to-accent flex items-center justify-center cosmic-glow">
-                <svg 
-                  width="24" 
-                  height="24" 
-                  viewBox="0 0 24 24" 
-                  fill="none" 
-                  className="text-primary"
-                >
-                  <circle cx="12" cy="12" r="3" fill="currentColor" />
-                  <circle cx="12" cy="12" r="8" stroke="currentColor" strokeWidth="1" opacity="0.6" />
-                  <path d="M12 2v4M12 18v4M22 12h-4M6 12H2" stroke="currentColor" strokeWidth="1" opacity="0.8" />
-                </svg>
-              </div>
-              <h1 className="text-2xl font-bold text-foreground font-accent">
-                RiO Universe
-              </h1>
+              {/* Logo */}
+              <img
+                src="https://ik.imagekit.io/thu2005/logo%201.png"
+                alt="RiO Universe Logo"
+                className="w-[200px] h-[90px] ml-2 object-contain transition-all duration-300 group-hover:scale-110"
+              />
             </motion.div>
 
             {/* Welcome Text */}
-            <h2 className="text-xl font-semibold text-foreground mb-2">
+            <h2 className="text-xl font-semibold text-foreground mb-4">
               Tạo tài khoản mới
             </h2>
             <p className="text-muted-foreground">
@@ -148,12 +178,17 @@ const RegisterPage = () => {
                 name="email"
                 value={formData.email}
                 onChange={handleInputChange}
-                className="w-full px-4 py-3 rounded-lg bg-input border border-accent/30 text-text-primary placeholder-text-secondary focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all duration-300"
+                //className="w-full px-4 py-3 rounded-lg bg-input border border-accent/30 text-text-primary placeholder-text-secondary focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all duration-300"
+                onBlur={handleEmailBlur}
+                className={`w-full px-4 py-3 rounded-lg bg-input border ${emailError ? 'border-red-500' : 'border-accent/30'} text-text-primary placeholder-text-secondary focus:outline-none focus:ring-2 ${emailError ? 'focus:ring-red-500' : 'focus:ring-accent'} focus:border-transparent transition-all duration-300`}
                 placeholder="Nhập địa chỉ email"
                 required
                 whileFocus={{ scale: 1.02 }}
                 transition={{ duration: 0.2 }}
               />
+              {emailError && (
+                <p className="text-red-500 text-xs mt-1 ml-1">{emailError}</p>
+              )}
             </div>
 
             {/* Password Input */}
@@ -167,12 +202,27 @@ const RegisterPage = () => {
                 name="password"
                 value={formData.password}
                 onChange={handleInputChange}
-                className="w-full px-4 py-3 rounded-lg bg-input border border-accent/30 text-text-primary placeholder-text-secondary focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all duration-300"
+                //className="w-full px-4 py-3 rounded-lg bg-input border border-accent/30 text-text-primary placeholder-text-secondary focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all duration-300"
+                onBlur={handlePasswordBlur}
+                className={`w-full px-4 py-3 rounded-lg bg-input border ${passwordError ? 'border-red-500' : 'border-accent/30'} text-text-primary placeholder-text-secondary focus:outline-none focus:ring-2 ${passwordError ? 'focus:ring-red-500' : 'focus:ring-accent'} focus:border-transparent transition-all duration-300`}
                 placeholder="Tạo mật khẩu"
                 required
                 whileFocus={{ scale: 1.02 }}
                 transition={{ duration: 0.2 }}
               />
+              {passwordError && passwordStrength.errors.length > 0 && (
+                <div className="mt-2 p-3 rounded-lg bg-red-500/10 border border-red-500/30">
+                  <p className="text-red-400 text-xs font-semibold mb-2">Mật khẩu cần có:</p>
+                  <ul className="space-y-1">
+                    {passwordStrength.errors.map((error, index) => (
+                      <li key={index} className="text-red-300 text-xs flex items-start">
+                        <span className="mr-2">•</span>
+                        <span>{error}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
 
             {/* Confirm Password Input */}
@@ -279,7 +329,7 @@ const RegisterPage = () => {
             className="inline-flex items-center space-x-2 text-muted-foreground hover:text-accent transition-colors duration-300"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="text-current">
-              <path d="M19 12H5M12 19L5 12L12 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+              <path d="M19 12H5M12 19L5 12L12 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <span>Quay về trang chủ</span>
           </Link>

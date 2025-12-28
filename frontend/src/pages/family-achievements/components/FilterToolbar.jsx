@@ -10,7 +10,9 @@ const FilterToolbar = ({ filters, onFiltersChange }) => {
     'Thể thao',
     'Âm nhạc',
     'Công nghệ',
-    'Kinh doanh'
+    'Kinh doanh',
+    'Sáng tạo',
+    'Tình nguyện'
   ];
 
   const generations = [
