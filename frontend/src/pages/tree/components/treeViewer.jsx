@@ -563,7 +563,10 @@ const TreeViewer = ({ treeId, showActions = true }) => {
                           isActive ? 'border-2 border-accent' : 'border border-accent/20'
                         }`}
                       >
-                        {f.name || `Cây gia phả #${f.id}`}
+                        <div className="flex flex-col items-center gap-1">
+                          <span>{f.name || `Cây gia phả #${f.id}`}</span>
+                          <span className="text-[12px] text-white/40">#{f.id}</span>
+                        </div>
                       </button>
                     );
                   })}
