@@ -24,7 +24,7 @@ model User {
   // Relations
   adminOfFamilies   Family[]              @relation("FamilyAdmin")
   memberOfFamilies  Family[]              @relation("FamilyUsers")
-  linkedMember      FamilyMember?         // When user links to existing member
+  linkedMembers     FamilyMember[]        // When user links to existing member (one-to-many)
   joinRequests      FamilyJoinRequest[]
   approvedRequests  FamilyJoinRequest[]   @relation("ApprovedJoinRequests")
   memberRequests    MemberRequest[]
@@ -113,7 +113,8 @@ model MemberRequest {
 model FamilyMember {
   id          String    @id @default(cuid())
   familyId    String
-  linkedUserId String?  @unique // Link to User account (when they join app)
+  linkedUserId String? // Link to User account (when they join app)
+    @@unique([familyId, linkedUserId], map: "family_linked_user_unique")
   
   // Basic member information
   name        String

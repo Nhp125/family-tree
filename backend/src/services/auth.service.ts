@@ -123,7 +123,7 @@ export class AuthService {
                         description: true,
                     }
                 },
-                linkedMember: {
+                linkedMembers: {
                     select: {
                         id: true,
                         name: true,

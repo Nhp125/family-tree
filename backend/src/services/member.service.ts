@@ -288,80 +288,85 @@ export class MemberService {
       throw new Error("Only admin can create members");
     }
 
-    // Validate relationships exist and business rules
+    if (data.fatherId && data.motherId) {
+      const p1 = await prisma.familyMember.findFirst({
+        where: { id: data.fatherId, familyId, isDeleted: false },
+      });
+      const p2 = await prisma.familyMember.findFirst({
+        where: { id: data.motherId, familyId, isDeleted: false },
+      });
+
+      if (p1 && p2) {
+        if (p1.generation !== p2.generation) {
+          throw new Error("Father and mother must be in the same generation");
+        }
+
+        // Swap logic: If p1 is Female or p2 is Male, they are in the wrong slots
+        if (p1.gender === "FEMALE" || p2.gender === "MALE") {
+          const tempId = data.fatherId;
+          data.fatherId = data.motherId;
+          data.motherId = tempId;
+        }
+      }
+    }
+
+    // 2. Individual validations (after potential swap)
     if (data.fatherId) {
       const father = await prisma.familyMember.findFirst({
         where: { id: data.fatherId, familyId, isDeleted: false },
       });
-      if (!father) {
-        throw new Error("Father not found");
-      }
-      // Validate father is male
-      if (father.gender !== "MALE") {
-        throw new Error("Father must be male");
-      }
-      // Validate father generation
-      if (father.generation >= data.generation) {
-        throw new Error(
-          "Father generation must be less than member generation"
-        );
-      }
+      if (!father) throw new Error("Father not found");
+      if (father.gender === "FEMALE") throw new Error("Father cannot be female");
+      if (father.generation >= data.generation) throw new Error("Father generation must be less than member generation");
     }
 
     if (data.motherId) {
       const mother = await prisma.familyMember.findFirst({
         where: { id: data.motherId, familyId, isDeleted: false },
       });
-      if (!mother) {
-        throw new Error("Mother not found");
-      }
-      // Validate mother is female
-      if (mother.gender !== "FEMALE") {
-        throw new Error("Mother must be female");
-      }
-      // Validate mother generation
-      if (mother.generation >= data.generation) {
-        throw new Error(
-          "Mother generation must be less than member generation"
-        );
-      }
+      if (!mother) throw new Error("Mother not found");
+      if (mother.gender === "MALE") throw new Error("Mother cannot be male");
+      if (mother.generation >= data.generation) throw new Error("Mother generation must be less than member generation");
     }
 
-    // Validate parents consistency
-    if (data.fatherId && data.motherId) {
-      const father = await prisma.familyMember.findFirst({
-        where: { id: data.fatherId, familyId, isDeleted: false },
-      });
-      const mother = await prisma.familyMember.findFirst({
-        where: { id: data.motherId, familyId, isDeleted: false },
-      });
-      if (father && mother && father.generation !== mother.generation) {
-        throw new Error("Father and mother must be in the same generation");
-      }
-    }
-
-    // Auto-assign other parent if one parent has spouse
-    // If only fatherId is set and father has a spouse, auto-set motherId
+    // 3. Auto-assign other parent if one parent has spouse
     if (data.fatherId && !data.motherId) {
-      const father = await prisma.familyMember.findFirst({
+      const p1 = await prisma.familyMember.findFirst({
         where: { id: data.fatherId, familyId, isDeleted: false },
         include: { spouse: true, spouseOf: true },
       });
-      const fatherSpouse = father?.spouse || father?.spouseOf;
-      if (fatherSpouse && fatherSpouse.gender === "FEMALE") {
-        data.motherId = fatherSpouse.id;
+      const p2 = p1?.spouse || p1?.spouseOf;
+      if (p2) {
+        if (p1!.gender === "MALE") {
+          data.motherId = p2.id;
+        } else if (p1!.gender === "OTHER") {
+          if (p2.gender === "MALE") {
+            data.motherId = p1!.id;
+            data.fatherId = p2.id;
+          } else {
+            data.motherId = p2.id;
+          }
+        }
       }
     }
 
-    // If only motherId is set and mother has a spouse, auto-set fatherId
     if (data.motherId && !data.fatherId) {
-      const mother = await prisma.familyMember.findFirst({
+      const p1 = await prisma.familyMember.findFirst({
         where: { id: data.motherId, familyId, isDeleted: false },
         include: { spouse: true, spouseOf: true },
       });
-      const motherSpouse = mother?.spouse || mother?.spouseOf;
-      if (motherSpouse && motherSpouse.gender === "MALE") {
-        data.fatherId = motherSpouse.id;
+      const p2 = p1?.spouse || p1?.spouseOf;
+      if (p2) {
+        if (p1!.gender === "FEMALE") {
+          data.fatherId = p2.id;
+        } else if (p1!.gender === "OTHER") {
+          if (p2.gender === "FEMALE") {
+            data.fatherId = p1!.id;
+            data.motherId = p2.id;
+          } else {
+            data.fatherId = p2.id;
+          }
+        }
       }
     }
 
@@ -503,56 +508,45 @@ export class MemberService {
       ...data,
     };
 
-    // Validate relationships if being updated
-    if (data.fatherId !== undefined && data.fatherId) {
-      const father = await prisma.familyMember.findFirst({
-        where: { id: data.fatherId, familyId, isDeleted: false },
-      });
-      if (!father) {
-        throw new Error("Father not found");
-      }
-      if (father.gender !== "MALE") {
-        throw new Error("Father must be male");
-      }
-      if (father.generation >= mergedData.generation) {
-        throw new Error(
-          "Father generation must be less than member generation"
-        );
-      }
-    }
-
-    if (data.motherId !== undefined && data.motherId) {
-      const mother = await prisma.familyMember.findFirst({
-        where: { id: data.motherId, familyId, isDeleted: false },
-      });
-      if (!mother) {
-        throw new Error("Mother not found");
-      }
-      if (mother.gender !== "FEMALE") {
-        throw new Error("Mother must be female");
-      }
-      if (mother.generation >= mergedData.generation) {
-        throw new Error(
-          "Mother generation must be less than member generation"
-        );
-      }
-    }
-
-    // Validate parents consistency
+    // 1. Consistency check and swap for OTHER gender
     const finalFatherId =
       data.fatherId !== undefined ? data.fatherId : member.fatherId;
     const finalMotherId =
       data.motherId !== undefined ? data.motherId : member.motherId;
+
     if (finalFatherId && finalMotherId) {
-      const father = await prisma.familyMember.findFirst({
+      const p1 = await prisma.familyMember.findFirst({
         where: { id: finalFatherId, familyId, isDeleted: false },
       });
-      const mother = await prisma.familyMember.findFirst({
+      const p2 = await prisma.familyMember.findFirst({
         where: { id: finalMotherId, familyId, isDeleted: false },
       });
-      if (father && mother && father.generation !== mother.generation) {
-        throw new Error("Father and mother must be in the same generation");
+
+      if (p1 && p2) {
+        if (p1.generation !== p2.generation) {
+          throw new Error("Father and mother must be in the same generation");
+        }
+
+        if (p1.gender === "FEMALE" || p2.gender === "MALE") {
+          data.fatherId = p2.id;
+          data.motherId = p1.id;
+        }
       }
+    }
+
+    // 2. Individual validations
+    const validatedFatherId = data.fatherId !== undefined ? data.fatherId : member.fatherId;
+    if (validatedFatherId) {
+      const father = await prisma.familyMember.findFirst({ where: { id: validatedFatherId, familyId, isDeleted: false } });
+      if (father && father.gender === "FEMALE") throw new Error("Father cannot be female");
+      if (father && father.generation >= mergedData.generation) throw new Error("Father generation must be less than member generation");
+    }
+
+    const validatedMotherId = data.motherId !== undefined ? data.motherId : member.motherId;
+    if (validatedMotherId) {
+      const mother = await prisma.familyMember.findFirst({ where: { id: validatedMotherId, familyId, isDeleted: false } });
+      if (mother && mother.gender === "MALE") throw new Error("Mother cannot be male");
+      if (mother && mother.generation >= mergedData.generation) throw new Error("Mother generation must be less than member generation");
     }
 
     if (data.spouseId !== undefined && data.spouseId) {

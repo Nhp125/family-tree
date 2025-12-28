@@ -73,6 +73,55 @@ export const initializeFamilyId = async () => {
   return null;
 };
 
+export const createFamily = async (data) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/families`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${localStorage.getItem('authToken')}`,
+      },
+      body: JSON.stringify(data),
+    });
+
+    if (!response.ok) {
+      const err = await response.json();
+      throw new Error(err.error || 'Failed to create family');
+    }
+
+    const res = await response.json();
+    return res.data;
+  } catch (error) {
+    console.error('Create family error:', error);
+    throw error;
+  }
+};
+
+export const joinFamilyByCode = async (code, message) => {
+  try {
+    // familyId is the 4-digit code
+    const response = await fetch(`${API_BASE_URL}/families/${code}/join`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${localStorage.getItem('authToken')}`,
+      },
+      body: JSON.stringify({ message: message || null }),
+    });
+
+    if (!response.ok) {
+      const err = await response.json();
+      throw new Error(err.error || 'Failed to join family');
+    }
+
+    const res = await response.json();
+    return res.data;
+  } catch (error) {
+    console.error('Join family error:', error);
+    throw error;
+  }
+};
+
 export default {
   getFamilies,
   getCurrentFamilyId,
