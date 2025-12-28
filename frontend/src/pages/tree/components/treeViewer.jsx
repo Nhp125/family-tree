@@ -190,11 +190,11 @@ const TreeViewer = ({ treeId, showActions = true }) => {
   const [smartLinkData, setSmartLinkData] = useState(null);
 
 
-  // Khi vào trang, nếu là family view (showActions=false), load isMeMemberId từ localStorage
+  // ALWAYS auto-detect isMe from API, không dùng localStorage
   useEffect(() => {
     if (!showActions && treeId) {
-      const storedIsMe = localStorage.getItem(`isMe_${treeId}`);
-      if (storedIsMe) setIsMeMemberId(storedIsMe);
+      // Reset khi đổi cây
+      setIsMeMemberId(null);
     }
   }, [treeId, showActions]);
 
@@ -218,6 +218,20 @@ const TreeViewer = ({ treeId, showActions = true }) => {
         .filter(Boolean);
       const tree = buildTreeFromMembers(membersRaw);
       setTreeData(tree);
+      
+      // ALWAYS auto-detect isMe member từ linkedUserId
+      if (!showActions) {
+        const currentUserId = JSON.parse(localStorage.getItem('user') || '{}').id;
+        if (currentUserId) {
+          const myMember = members.find(m => m.linkedUserId === currentUserId);
+          if (myMember) {
+            setIsMeMemberId(myMember.id);
+            console.log('[Auto-detected isMe member]:', myMember.id);
+          } else {
+            setIsMeMemberId(null);
+          }
+        }
+      }
     } catch (err) {
       console.error(err);
     } finally {
@@ -329,15 +343,10 @@ const TreeViewer = ({ treeId, showActions = true }) => {
       setPendingMemberData(null);
       setShowIsMeModal(false);
 
-      // Nếu là isMe, lưu vào localStorage để không hỏi lại nữa
-      if (isMe && created && created.id) {
-        localStorage.setItem(`isMe_${treeId}`, created.id);
-        setIsMeMemberId(created.id);
-      }
-
+      // fetchTree sẽ tự auto-detect lại isMe member, không cần localStorage
       // Luôn cập nhật lại treeData sau khi tạo member (dù isMe true/false)
       if (created && created.id) {
-        await fetchTree();
+        await fetchTree(); // Sẽ auto-detect isMe
         setFocusMemberId(created.id);
         setTimeout(() => setFocusMemberId(null), 3500);
       }

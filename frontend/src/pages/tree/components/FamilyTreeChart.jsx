@@ -114,9 +114,11 @@ const FamilyTreeChart = ({
         // Highlight node nếu là isMeMemberId
         const uId = d.data.id || d.id;
         const isMe = isMeMemberId && String(isMeMemberId) === String(uId);
+        // Make isMe card different
         const borderStyle = isMe
-          ? '1px solid rgba(114, 233, 251, 0.7)'
+          ? '2px solid rgba(114, 233, 251, 1)' // Thicker + brighter for isMe
           : '1px solid rgba(114, 233, 251, 0.7)';
+        const isMeClass = isMe ? 'is-me-card' : '';
 
         const currentYear = new Date().getFullYear();
         let birthYear = null;
@@ -148,11 +150,11 @@ const FamilyTreeChart = ({
           <div id="card-${uId}"
             data-member-id="${uId}"
             onclick="event.stopPropagation(); window.treeActionHandler('${uId}', 'toggle', '${gender}')"
-            class="cosmic-family-card" style="
+            class="cosmic-family-card ${isMeClass}" style="
             border-radius: 16px;
             padding: 16px;
             border: ${borderStyle};
-            ${isMe ? 'box-shadow: 0 0 5px 2px rgba(114, 233, 251, 0.7), 0 0 4px 3px rgba(114, 233, 251, 0.7);' : ''}
+            ${isMe ? 'box-shadow: 0 0 24px 4px rgba(114, 233, 251, 0.8), 0 0 12px 6px rgba(114, 233, 251, 0.6), inset 0 0 20px rgba(114, 233, 251, 0.1) !important;' : ''}
             backdrop-filter: blur(12px);
             position: relative;
             color: white;
