@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+import "../styles/cosmic-family-tree.css";
 
 import FamilyTreeChart from "./FamilyTreeChart";
 import AddMemberForm from "../../members/components/AddMemberForm";

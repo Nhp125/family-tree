@@ -14,20 +14,16 @@ const FamilyTreeChart = ({
   focusMemberId = null,
   isMeMemberId = null,
 }) => {
-
   const treeRef = useRef(null);
   const navigate = useNavigate();
   // Refs for overlay synchronization
   const containerRef = useRef(null);
   const overlayRef = useRef(null);
   const animationFrameId = useRef(null);
-  
 
   // State to track the currently selected node for the overlay
   const [activeNode, setActiveNode] = useState(null);
   // { id, gender, member }
-
-
 
   useEffect(() => {
     if (!treeRef.current || !data || !Array.isArray(data) || data.length === 0) {
@@ -39,7 +35,6 @@ const FamilyTreeChart = ({
       n => !n || typeof n !== 'object' || !('id' in n) || !('data' in n)
     );
     if (hasInvalidNode) {
-      // Optionally: log warning for debugging
       console.warn('[FamilyTreeChart] Invalid node(s) detected in data:', data);
       return;
     }
@@ -63,7 +58,6 @@ const FamilyTreeChart = ({
       });
     };
 
-
     // Defensive: ensure all nodes have father/mother fields (even if null)
     const safeData = Array.isArray(data)
       ? data
@@ -76,7 +70,6 @@ const FamilyTreeChart = ({
       : [];
 
     const chart = f3.createChart(treeRef.current, safeData);
-
 
     // Configure card HTML with custom styling
     chart
@@ -318,7 +311,7 @@ const FamilyTreeChart = ({
         }
 
         const fixClipping = () => {
-          const allElements = treeRef.current.querySelectorAll('svg, div');
+          const allElements = treeRef.current.querySelectorAll('svg, div, foreignObject');
           allElements.forEach((el) => {
             el.style.overflow = 'visible';
             el.style.clipPath = 'none';
@@ -411,13 +404,10 @@ const FamilyTreeChart = ({
         const currentScale = cardRect.width / 160;
         overlay.style.setProperty('--scale-factor', currentScale);
 
-        // Position overlay absolutely in viewport so it won't be clipped or blurred by parent containers
-        overlay.style.left = `${cardRect.left}px`;
-        overlay.style.top = `${cardRect.top}px`;
+        overlay.style.transform = `translate(${relativeX}px, ${relativeY}px)`;
         overlay.style.width = `${cardRect.width}px`;
         overlay.style.height = `${cardRect.height}px`;
         overlay.style.display = 'block';
-        overlay.style.transform = 'none';
       }
       animationFrameId.current = requestAnimationFrame(syncPosition);
     };
@@ -428,7 +418,7 @@ const FamilyTreeChart = ({
     };
   }, [activeNode]);
 
-  // Overlay component for add actions — rendered via portal so it sits above the tree container
+  // Overlay component for add actions
   const renderOverlay = () => {
     if (!activeNode) return null;
     const { id, gender } = activeNode;
@@ -438,19 +428,19 @@ const FamilyTreeChart = ({
       width: 'calc(40px * var(--scale-factor))',
       height: 'calc(40px * var(--scale-factor))',
       borderRadius: '50%',
-      // background is provided via tailwind gradient classes on the buttons
-      color: '#ffffff',
+      backgroundColor: 'rgba(0, 0, 0, 0.6)',
+      color: '#9ca3af',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      fontSize: 'calc(18px * var(--scale-factor))',
-      fontWeight: '600',
+      fontSize: 'calc(28px * var(--scale-factor))',
+      fontWeight: '300',
       cursor: 'pointer',
       pointerEvents: 'auto',
-      border: 'none',
+      border: 'calc(1px * var(--scale-factor)) solid rgba(255,255,255,0.2)',
       boxShadow:
-        '0 calc(6px * var(--scale-factor)) calc(16px * var(--scale-factor)) rgba(0,0,0,0.4)',
-      zIndex: 999999,
+        '0 calc(4px * var(--scale-factor)) calc(10px * var(--scale-factor)) rgba(0,0,0,0.3)',
+      zIndex: 100,
     };
 
     // Dynamic positioning based on gender
@@ -475,31 +465,29 @@ const FamilyTreeChart = ({
       left: 'calc(-60px * var(--scale-factor))',
     };
 
-    // Portal the overlay to document.body so it won't be affected by tree container stacking or blur
+    // Don't show overlay if adding or blocking
     if (isAdding || isBlocking) return null;
 
-    return createPortal(
+    return (
       <div
         ref={overlayRef}
         role="dialog"
         aria-label="Member actions"
         style={{
-          position: 'fixed',
+          position: 'absolute',
           top: 0,
           left: 0,
-          pointerEvents: 'auto',
-          border: 'calc(2px * var(--scale-factor)) solid rgba(255, 255, 255, 0.02)',
+          pointerEvents: 'none',
+          border: 'calc(2px * var(--scale-factor)) solid rgba(255, 255, 255, 0.9)',
           borderRadius: 'calc(16px * var(--scale-factor))',
-          zIndex: 999999,
+          zIndex: 50,
           display: 'none',
           '--scale-factor': '1',
-          transform: 'none',
         }}
       >
         {/* Update (top-left) */}
-        <button
+        <div
           aria-label="Chỉnh thành viên"
-          className="rounded-full text-white shadow bg-gradient-to-r from-secondary to-accent"
           style={{ ...btnCommon, ...topLeftStyle }}
           onClick={(e) => {
             e.stopPropagation();
@@ -509,18 +497,17 @@ const FamilyTreeChart = ({
           title="Chỉnh sửa thành viên"
         >
           ✎
-        </button>
+        </div>
 
         {/* Delete (top-right) */}
-        <button
+        <div
           aria-label="Xóa thành viên"
-          className="rounded-full text-white shadow bg-gradient-to-r from-secondary to-accent"
           style={{ ...btnCommon, ...topRightStyle }}
           onClick={(e) => {
             e.stopPropagation();
             setActiveNode(null);
             // Nếu có prop onNodeAction thì gọi luôn (mock mode)
-            if (typeof onNodeAction === 'function') {
+            if (typeof onNodeAction === 'function' && !onDeleteMember) {
               onNodeAction('delete', id);
               return;
             }
@@ -533,13 +520,12 @@ const FamilyTreeChart = ({
           title="Xóa thành viên"
         >
           🗑
-        </button>
+        </div>
 
-        {/* Add Spouse (right) */}
-        <button
+        {/* Add Spouse (side based on gender) */}
+        <div
           aria-label="Thêm vợ/chồng"
-          className="rounded-full text-white shadow bg-gradient-to-r from-secondary to-accent"
-          style={{ ...btnCommon, right: 'calc(-60px * var(--scale-factor))', top: '50%', transform: 'translateY(-50%)' }}
+          style={{ ...btnCommon, ...sideStyle }}
           onClick={(e) => {
             e.stopPropagation();
             if (onNodeAction) onNodeAction('add_spouse', id);
@@ -547,12 +533,11 @@ const FamilyTreeChart = ({
           title="Thêm Vợ/Chồng"
         >
           +
-        </button>
+        </div>
 
         {/* Add Child (bottom) */}
-        <button
+        <div
           aria-label="Thêm con"
-          className="rounded-full text-white shadow bg-gradient-to-r from-secondary to-accent"
           style={{ ...btnCommon, ...bottomStyle }}
           onClick={(e) => {
             e.stopPropagation();
@@ -561,10 +546,8 @@ const FamilyTreeChart = ({
           title="Thêm Con"
         >
           +
-        </button>
-
-      </div>,
-      document.body
+        </div>
+      </div>
     );
   };
 
