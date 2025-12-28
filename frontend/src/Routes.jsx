@@ -1,5 +1,6 @@
 import React from 'react';
 import { Routes as RouterRoutes, Route } from 'react-router-dom';
+
 import Story from './pages/story-overview';
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
@@ -8,10 +9,11 @@ import FamilyAchievements from './pages/family-achievements';
 import CalendarEvents from './pages/events';
 import Confession from './pages/confession';
 import FamilyMembers from './pages/members';
-import FamilyTree from './pages/tree';
 import MemberProfile from 'components/MemberProfile';
-import EditMemberPage from './pages/members/EditMemberPage';
+import EditMemberPage from './pages/members/components/EditMemberPage';
 import UserProfile from './pages/user/UserProfile';
+
+import TreePage from './pages/tree';
 
 const Routes = () => {
   return (
@@ -27,8 +29,11 @@ const Routes = () => {
       <Route path="/members" element={<FamilyMembers />} />
       <Route path="/members/:id" element={<MemberProfile />} />
       <Route path="/members/:id/edit" element={<EditMemberPage />} />
-      <Route path="/explore" element={<FamilyTree />} />
+      <Route path="/explore" element={<TreePage />} />
+      <Route path="/family-tree" element={<TreePage hideActions />} />
+      <Route path="/family-tree/:id" element={<TreePage hideActions />} />
       <Route path="/profile" element={<UserProfile />} />
+
     </RouterRoutes>
   );
 };

@@ -1,8 +1,19 @@
 import React, { useEffect, useRef, useState, useLayoutEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import * as f3 from 'family-chart';
 
-const FamilyTreeChart = ({ data, onLoaded, onNodeAction }) => {
+const FamilyTreeChart = ({
+  data,
+  onNodeAction,
+  onEditMember,
+  onDeleteMember,
+  onLoaded,
+  isAdding = false,
+  isBlocking = false,
+  focusMemberId = null,
+  isMeMemberId = null,
+}) => {
   const treeRef = useRef(null);
   const navigate = useNavigate();
   // Refs for overlay synchronization
@@ -12,14 +23,25 @@ const FamilyTreeChart = ({ data, onLoaded, onNodeAction }) => {
 
   // State to track the currently selected node for the overlay
   const [activeNode, setActiveNode] = useState(null);
+  // { id, gender, member }
 
   useEffect(() => {
-    if (!treeRef.current || !data) {
+    if (!treeRef.current || !data || !Array.isArray(data) || data.length === 0) {
+      return;
+    }
+
+    // Defensive: check if all nodes have id and data
+    const hasInvalidNode = data.some(
+      n => !n || typeof n !== 'object' || !('id' in n) || !('data' in n)
+    );
+    if (hasInvalidNode) {
+      console.warn('[FamilyTreeChart] Invalid node(s) detected in data:', data);
       return;
     }
 
     // Bridge for HTML interactions: handles toggle and navigation
     window.treeActionHandler = (nodeId, action, gender) => {
+      console.log('[treeActionHandler]', { nodeId, action, gender });
       // Feature: Navigate on avatar click
       if (action === 'navigate') {
         console.log(`[Feature] Navigate to member profile: ${nodeId}`);
@@ -28,13 +50,26 @@ const FamilyTreeChart = ({ data, onLoaded, onNodeAction }) => {
       }
 
       // Toggle overlay state
+      const member = data.find((m) => m.id === nodeId);
+
       setActiveNode((prev) => {
         if (prev && prev.id === nodeId) return null;
-        return { id: nodeId, gender };
+        return { id: nodeId, gender, member };
       });
     };
 
-    const chart = f3.createChart(treeRef.current, data);
+    // Defensive: ensure all nodes have father/mother fields (even if null)
+    const safeData = Array.isArray(data)
+      ? data
+          .filter(n => n && n.id)
+          .map(n => ({
+              ...n,
+              father: n.father ?? null,
+              mother: n.mother ?? null,
+          }))
+      : [];
+
+    const chart = f3.createChart(treeRef.current, safeData);
 
     // Configure card HTML with custom styling
     chart
@@ -43,38 +78,83 @@ const FamilyTreeChart = ({ data, onLoaded, onNodeAction }) => {
       .setCardDim({ w: 160, h: 200 })
       .setCardInnerHtmlCreator((d) => {
         const getGenderColor = (gender) => {
+          // Normalize gender to F/M/other (accepts 'female', 'FEMALE', 'F', ...)
+          let g = gender;
+          if (typeof g === 'string') {
+            g = g.trim().toUpperCase();
+            if (g === 'FEMALE' || g === 'F') g = 'F';
+            else if (g === 'MALE' || g === 'M') g = 'M';
+            else g = 'other';
+          }
           const colors = {
             F: 'rgba(244, 114, 182, 0.25)', // pink solid background
             M: 'rgba(114, 233, 251, 0.2)', // blue solid background
             other: 'rgba(168, 85, 247, 0.2)', // purple solid background
           };
-          return colors?.[gender] || colors.other;
+          return colors?.[g] || colors.other;
         };
 
         const getGenderAccent = (gender) => {
+          // Normalize gender to F/M/other (accepts 'female', 'FEMALE', 'F', ...)
+          let g = gender;
+          if (typeof g === 'string') {
+            g = g.trim().toUpperCase();
+            if (g === 'FEMALE' || g === 'F') g = 'F';
+            else if (g === 'MALE' || g === 'M') g = 'M';
+            else g = 'other';
+          }
           const accents = {
             F: '#f9a8d4', // pink-300
             M: '#60a5fa', // blue-400
             other: '#a78bfa', // purple-400
           };
-          return accents?.[gender] || accents.other;
+          return accents?.[g] || accents.other;
         };
 
-        const currentYear = new Date().getFullYear();
-        const age = d.data.data.birthday ? currentYear - parseInt(d.data.data.birthday) : null;
-        const isDeceased = d.data.data.deathYear;
-        // Extract ID and gender for handler
+        // Highlight node nếu là isMeMemberId
         const uId = d.data.id || d.id;
+        const isMe = isMeMemberId && String(isMeMemberId) === String(uId);
+        // Make isMe card different
+        const borderStyle = isMe
+          ? '2px solid rgba(114, 233, 251, 1)' // Thicker + brighter for isMe
+          : '1px solid rgba(114, 233, 251, 0.7)';
+        const isMeClass = isMe ? 'is-me-card' : '';
+
+        const currentYear = new Date().getFullYear();
+        let birthYear = null;
+        if (d.data.data.birthYear) {
+          const parsed = parseInt(d.data.data.birthYear);
+          if (!isNaN(parsed)) birthYear = parsed;
+        }
+        if (!birthYear && d.data.data.birthDate) {
+          const dateObj = new Date(d.data.data.birthDate);
+          if (!isNaN(dateObj.getTime())) birthYear = dateObj.getFullYear();
+        }
+        if (!birthYear && d.data.data.birthday) {
+          const parsed = parseInt(d.data.data.birthday);
+          if (!isNaN(parsed)) birthYear = parsed;
+        }
+        const deathYear = d.data.data.deathYear ? parseInt(d.data.data.deathYear) : null;
+        let age = null;
+        if (birthYear !== null && !isNaN(birthYear)) {
+          if (deathYear && !isNaN(deathYear)) {
+            age = deathYear - birthYear;
+          } else {
+            age = currentYear - birthYear;
+          }
+        }
+        const isDeceased = !!deathYear;
         const gender = d.data.data.gender;
 
         return `
           <div id="card-${uId}"
             data-member-id="${uId}"
             onclick="event.stopPropagation(); window.treeActionHandler('${uId}', 'toggle', '${gender}')"
-            class="cosmic-family-card" style="
+            class="cosmic-family-card ${isMeClass}" style="
             border-radius: 16px;
             padding: 16px;
-            border: 1px solid rgba(114, 233, 251, 0.7);
+            border: ${borderStyle};
+            ${isMe ? 'box-shadow: 0 0 24px 4px rgba(114, 233, 251, 0.8), 0 0 12px 6px rgba(114, 233, 251, 0.6), inset 0 0 20px rgba(114, 233, 251, 0.1) !important;' : ''}
             backdrop-filter: blur(12px);
             position: relative;
             color: white;
@@ -90,7 +170,8 @@ const FamilyTreeChart = ({ data, onLoaded, onNodeAction }) => {
             </style>
             <div style="display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 8px;">
               <div 
-                onclick="event.stopPropagation(); window.treeActionHandler('${uId}', 'navigate')"
+                onclick="event.stopPropagation(); if (event.detail === 2) { window.treeActionHandler('${uId}', 'navigate') }"
+                title="Mở hồ sơ (nhấp đúp)"
                 style="
                 width: 75px;
                 height: 75px;
@@ -137,11 +218,11 @@ const FamilyTreeChart = ({ data, onLoaded, onNodeAction }) => {
 
               <div style="font-size: 12px; color: muted-foreground; opacity: 0.7; font-weight: 500; margin-bottom: 8px;">
                 ${
-                  isDeceased
-                    ? `${d.data.data.deathYear - parseInt(d.data.data.birthday)} tuổi - Đã mất`
-                    : age
+                  isDeceased && age !== null && !isNaN(age)
+                    ? `${age} tuổi - Đã mất`
+                    : age !== null && !isNaN(age)
                       ? `${age} tuổi`
-                      : d.data.data.birthday
+                      : d.data.data.birthday || ''
                 }
               </div>
             </div>
@@ -211,15 +292,16 @@ const FamilyTreeChart = ({ data, onLoaded, onNodeAction }) => {
             'touchend',
           ];
 
-          // Click handler to navigate to member profile when a card is clicked
+          // Click handler: navigation is handled by inline avatar handlers; this handler will
+          // only close active overlays when clicking outside any card to avoid accidental navigation.
           const onCardClick = (e) => {
             try {
               const target = e.target;
               const card = target.closest && target.closest('.cosmic-family-card');
-              if (!card) return;
-              const memberId = card.getAttribute('data-member-id');
-              if (memberId) {
-                navigate(`/members/${memberId}`);
+              console.log('[onCardClick]', { tag: target.tagName, clientX: e.clientX, clientY: e.clientY, onCard: !!card });
+              // If click is outside a card, dismiss the active overlay
+              if (!card) {
+                setActiveNode(null);
               }
             } catch (err) {
               // ignore
@@ -231,7 +313,7 @@ const FamilyTreeChart = ({ data, onLoaded, onNodeAction }) => {
         }
 
         const fixClipping = () => {
-          const allElements = treeRef.current.querySelectorAll('svg, div');
+          const allElements = treeRef.current.querySelectorAll('svg, div, foreignObject');
           allElements.forEach((el) => {
             el.style.overflow = 'visible';
             el.style.clipPath = 'none';
@@ -285,6 +367,21 @@ const FamilyTreeChart = ({ data, onLoaded, onNodeAction }) => {
       }
     };
   }, [data, onLoaded]);
+
+  // If a focusMemberId is provided from parent, open the overlay for that member
+  useEffect(() => {
+    if (!focusMemberId || !data || !data.length) return;
+
+    // allow the DOM to render and then toggle the overlay
+    const t = setTimeout(() => {
+      const member = data.find((m) => m.id === focusMemberId);
+      if (member) {
+        setActiveNode({ id: focusMemberId, gender: member.gender, member });
+      }
+    }, 220);
+
+    return () => clearTimeout(t);
+  }, [focusMemberId, data]);
 
   // Sync overlay position/scale with SVG element
   useLayoutEffect(() => {
@@ -360,9 +457,24 @@ const FamilyTreeChart = ({ data, onLoaded, onNodeAction }) => {
       transform: 'translateX(-50%)',
     };
 
+    const topRightStyle = {
+      top: 'calc(-60px * var(--scale-factor))',
+      right: 'calc(-60px * var(--scale-factor))',
+    };
+
+    const topLeftStyle = {
+      top: 'calc(-60px * var(--scale-factor))',
+      left: 'calc(-60px * var(--scale-factor))',
+    };
+
+    // Don't show overlay if adding or blocking
+    if (isAdding || isBlocking) return null;
+
     return (
       <div
         ref={overlayRef}
+        role="dialog"
+        aria-label="Member actions"
         style={{
           position: 'absolute',
           top: 0,
@@ -375,7 +487,46 @@ const FamilyTreeChart = ({ data, onLoaded, onNodeAction }) => {
           '--scale-factor': '1',
         }}
       >
+        {/* Update (top-left) */}
         <div
+          aria-label="Chỉnh thành viên"
+          style={{ ...btnCommon, ...topLeftStyle }}
+          onClick={(e) => {
+            e.stopPropagation();
+            setActiveNode(null);
+            onEditMember?.(activeNode.member);
+          }}
+          title="Chỉnh sửa thành viên"
+        >
+          ✎
+        </div>
+
+        {/* Delete (top-right) */}
+        <div
+          aria-label="Xóa thành viên"
+          style={{ ...btnCommon, ...topRightStyle }}
+          onClick={(e) => {
+            e.stopPropagation();
+            setActiveNode(null);
+            // Nếu có prop onNodeAction thì gọi luôn (mock mode)
+            if (typeof onNodeAction === 'function' && !onDeleteMember) {
+              onNodeAction('delete', id);
+              return;
+            }
+            if (activeNode.member?.linkedUserId) {
+              alert("Không thể xoá thành viên đã liên kết tài khoản");
+              return;
+            }
+            onDeleteMember?.(activeNode.id);
+          }}
+          title="Xóa thành viên"
+        >
+          🗑
+        </div>
+
+        {/* Add Spouse (side based on gender) */}
+        <div
+          aria-label="Thêm vợ/chồng"
           style={{ ...btnCommon, ...sideStyle }}
           onClick={(e) => {
             e.stopPropagation();
@@ -385,7 +536,10 @@ const FamilyTreeChart = ({ data, onLoaded, onNodeAction }) => {
         >
           +
         </div>
+
+        {/* Add Child (bottom) */}
         <div
+          aria-label="Thêm con"
           style={{ ...btnCommon, ...bottomStyle }}
           onClick={(e) => {
             e.stopPropagation();
@@ -405,6 +559,7 @@ const FamilyTreeChart = ({ data, onLoaded, onNodeAction }) => {
       className="relative w-full h-full"
       // Click background to dismiss overlay
       onClick={(e) => {
+        console.log('[container click]', { tag: e.target.tagName, activeNode });
         if (e.target === containerRef.current || e.target.tagName === 'svg') setActiveNode(null);
       }}
       style={{

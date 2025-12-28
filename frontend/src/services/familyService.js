@@ -5,7 +5,7 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
  * Get auth token from localStorage
  */
 const getAuthToken = () => {
-  return localStorage.getItem('authToken') || '';
+  return localStorage.getItem('token') || '';
 };
 
 /**
@@ -71,6 +71,104 @@ export const initializeFamilyId = async () => {
   }
   
   return null;
+};
+
+export const createFamily = async (data) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/families`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${localStorage.getItem('token')}`,
+      },
+      body: JSON.stringify(data),
+    });
+
+    if (!response.ok) {
+      const err = await response.json();
+      throw new Error(err.error || 'Failed to create family');
+    }
+
+    const res = await response.json();
+    return res.data;
+  } catch (error) {
+    console.error('Create family error:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get family by ID
+ */
+export const getFamilyById = async (familyId) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/families/${familyId}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${getAuthToken()}`,
+      },
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to fetch family');
+    }
+
+    const data = await response.json();
+    return data.data;
+  } catch (error) {
+    console.error('Get family by ID error:', error);
+    throw error;
+  }
+};
+
+export const joinFamilyByCode = async (code, message) => {
+  try {
+    // familyId is the 4-digit code
+    const response = await fetch(`${API_BASE_URL}/families/${code}/join`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${localStorage.getItem('token')}`,
+      },
+      body: JSON.stringify({ message: message || null }),
+    });
+
+    if (!response.ok) {
+      const err = await response.json();
+      throw new Error(err.error || 'Failed to join family');
+    }
+
+    const res = await response.json();
+    return res.data;
+  } catch (error) {
+    console.error('Join family error:', error);
+    throw error;
+  }
+};
+
+export const deleteFamily = async (familyId) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/families/${familyId}`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${getAuthToken()}`,
+      },
+    });
+
+    if (!response.ok) {
+      const err = await response.json();
+      throw new Error(err.error || 'Failed to delete family');
+    }
+
+    const res = await response.json();
+    return res.data;
+  } catch (error) {
+    console.error('Delete family error:', error);
+    throw error;
+  }
 };
 
 export default {

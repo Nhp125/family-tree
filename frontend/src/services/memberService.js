@@ -5,7 +5,7 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
  * Get auth token from localStorage
  */
 const getAuthToken = () => {
-  return localStorage.getItem('authToken') || '';
+  return localStorage.getItem('token') || '';
 };
 
 /**
@@ -544,6 +544,36 @@ export const transformMemberForList = (member) => {
   };
 };
 
+/**
+ * Leave family (current user)
+ * @param {string} familyId
+ */
+export const leaveFamily = async (familyId) => {
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/families/${familyId}/leave`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${getAuthToken()}`,
+        },
+      }
+    );
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to leave family');
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Leave family error:', error);
+    throw error;
+  }
+};
+
+
 export default {
   getMembers,
   getMemberById,
@@ -561,4 +591,6 @@ export default {
   transformMemberData,
   transformMemberForList,
   setCurrentFamilyId,
+  leaveFamily
 };
+

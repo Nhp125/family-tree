@@ -10,7 +10,10 @@ import {
   PROVINCE_OPTIONS,
 } from './fieldOptions';
 
+import { useAuth } from '../../../contexts/AuthContext';
+
 const AddMemberForm = ({ onSubmit, onCancel, initialData, existingMembers = [] }) => {
+  const { currentUser } = useAuth();
   const [formData, setFormData] = useState({
     fullName: '',
     birthDate: '',
@@ -167,7 +170,18 @@ const AddMemberForm = ({ onSubmit, onCancel, initialData, existingMembers = [] }
         apiData.childOrder = parseInt(formData.childOrder, 10);
       }
 
-      await onSubmit(apiData);
+      // Merge các trường ẩn từ initialData (như spouseOfId)
+      const submitData = { ...initialData, ...apiData };
+
+      // Tự động set isMe nếu email nhập vào trùng với email user hiện tại
+      if (currentUser && formData.email && formData.email.trim().toLowerCase() === currentUser.email.trim().toLowerCase()) {
+        submitData.isMe = true;
+        await onSubmit(submitData);
+        onCancel();
+        return;
+      }
+      // Nếu email khác thì hỏi xác nhận như cũ
+      await onSubmit(submitData);
       onCancel();
     } catch (err) {
       console.error('Failed to submit form:', err);
@@ -179,7 +193,7 @@ const AddMemberForm = ({ onSubmit, onCancel, initialData, existingMembers = [] }
 
   return (
     <motion.div
-      className="fixed inset-0 bg-background/80 backdrop-blur-md flex items-center justify-center z-50 px-4"
+      className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-[99999] px-4"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -187,7 +201,7 @@ const AddMemberForm = ({ onSubmit, onCancel, initialData, existingMembers = [] }
       onClick={onCancel}
     >
       <motion.div
-        className="floating-content rounded-3xl p-8 w-full max-w-3xl backdrop-blur-cosmic"
+        className="rounded-3xl p-8 w-full max-w-3xl bg-black/30 border border-accent/20 backdrop-blur-md shadow-2xl"
         initial={{ opacity: 0, scale: 0.8, y: 50 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.8, y: 50 }}
