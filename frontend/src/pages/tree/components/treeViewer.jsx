@@ -143,13 +143,8 @@ const TreeViewer = ({ treeId, showActions = true }) => {
     const fetchFamilies = async () => {
       setFamiliesLoading(true);
       try {
-        // Lấy userId của tài khoản đang đăng nhập từ localStorage
-        const userId = localStorage.getItem('userId'); 
-        if (!userId) throw new Error('Chưa đăng nhập');
-        
-        // Gọi API lấy danh sách các cây mà user này được link tới (FamilyMember.linkedUserId = userId)
-        const res = await axios.get(`/api/users/${userId}/families`);
-        if (mounted) setFamilies(res.data || []);
+        const families = await getFamilies();
+        if (mounted) setFamilies(families || []);
       } catch (err) {
         console.error('Failed to load families', err);
         if (mounted) setFamilies([]);
@@ -482,8 +477,6 @@ const TreeViewer = ({ treeId, showActions = true }) => {
                 Danh sách các cây đang tham gia
               </div>
 
-                
-
               {familiesLoading ? (
                 <div className="flex items-center justify-center">
                   <div className="w-8 h-8 border-4 border-accent border-t-transparent rounded-full animate-spin"></div>
@@ -498,7 +491,7 @@ const TreeViewer = ({ treeId, showActions = true }) => {
                         setCurrentFamilyId(f.id);
                         navigate(`/family-tree/${f.id}`);
                       }}
-                      className="px-4 py-2 rounded-lg bg-card/40 text-white/90 border border-accent/20 transition-all duration-200 hover:bg-gradient-to-r hover:from-secondary hover:to-accent hover:text-white focus:bg-gradient-to-r focus:from-secondary focus:to-accent focus:text-white active:scale-95 hover:scale-105"
+                      className="px-4 py-2 rounded-2xl mt-5 bg-card/40 text-white/90 border border-accent/20 transition-all duration-200 hover:bg-gradient-to-r hover:from-secondary hover:to-accent hover:text-white focus:bg-gradient-to-r focus:from-secondary focus:to-accent focus:text-white active:scale-95 hover:scale-105"
                     >
                       {/* Hiển thị TÊN CÂY đang gia nhập */}
                       {f.name || `Cây gia phả #${f.id}`}

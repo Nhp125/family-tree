@@ -97,6 +97,32 @@ export const createFamily = async (data) => {
   }
 };
 
+/**
+ * Get family by ID
+ */
+export const getFamilyById = async (familyId) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/families/${familyId}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${getAuthToken()}`,
+      },
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to fetch family');
+    }
+
+    const data = await response.json();
+    return data.data;
+  } catch (error) {
+    console.error('Get family by ID error:', error);
+    throw error;
+  }
+};
+
 export const joinFamilyByCode = async (code, message) => {
   try {
     // familyId is the 4-digit code
