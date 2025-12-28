@@ -13,7 +13,7 @@ import {
   transformMemberForList,
   getYearlyReport,
 } from '../../services/memberService';
-import { initializeFamilyId, getCurrentFamilyId } from '../../services/familyService';
+import { initializeFamilyId, getCurrentFamilyId, getFamilyById } from '../../services/familyService';
 
 const FamilyMembersDashboard = () => {
   const [members, setMembers] = useState([]);
@@ -23,6 +23,7 @@ const FamilyMembersDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [familyId, setFamilyId] = useState(getCurrentFamilyId());
+  const [familyInfo, setFamilyInfo] = useState(null);
   const [yearlyReport, setYearlyReport] = useState(null);
   const [reportLoading, setReportLoading] = useState(false);
   const [filters, setFilters] = useState({
@@ -128,6 +129,20 @@ const FamilyMembersDashboard = () => {
 
     fetchReport();
   }, [familyId, filters.fromYear, filters.toYear]);
+
+  // Fetch family info when familyId changes
+  useEffect(() => {
+    const fetchFamilyInfo = async () => {
+      if (!familyId) return;
+      try {
+        const family = await getFamilyById(familyId);
+        setFamilyInfo(family);
+      } catch (err) {
+        console.error('Failed to fetch family info:', err);
+      }
+    };
+    fetchFamilyInfo();
+  }, [familyId]);
 
   // Set page title
   useEffect(() => {
@@ -335,7 +350,7 @@ const FamilyMembersDashboard = () => {
             transition={{ duration: 1.5, delay: 0.3, ease: 'easeOut' }}
           >
             <span className="bg-gradient-to-r from-secondary via-accent to-secondary bg-clip-text text-transparent">
-              Thành viên gia phả RiO
+              Thành viên gia phả {familyInfo?.name || 'RiO'}
             </span>
             <div className="w-48 h-px bg-gradient-to-r from-transparent via-accent to-transparent mx-auto mt-2"></div>
           </motion.div>
