@@ -7,6 +7,7 @@ import AddAchievementForm from './components/AddMemberForm';
 import DeletedMembersModal from './components/DeletedMembersModal';
 import Footer from 'components/ui/Footer';
 import Header from 'components/ui/Header';
+import ConfirmIsMeModal from '../tree/components/confirmIsMeModal';
 import {
   getMembers,
   createMember,
@@ -20,6 +21,8 @@ const FamilyMembersDashboard = () => {
   const [filteredMembers, setFilteredMembers] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [showDeletedModal, setShowDeletedModal] = useState(false);
+  const [showIsMeModal, setShowIsMeModal] = useState(false);
+  const [draftMemberData, setDraftMemberData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [familyId, setFamilyId] = useState(getCurrentFamilyId());
@@ -143,6 +146,27 @@ const FamilyMembersDashboard = () => {
     };
     fetchFamilyInfo();
   }, [familyId]);
+  // Sync familyId with localStorage when user switches back to this tab/page
+  useEffect(() => {
+    const syncFamilyId = () => {
+      const currentFamilyId = getCurrentFamilyId();
+      if (currentFamilyId && currentFamilyId !== familyId) {
+        console.log(`Syncing familyId from ${familyId} to ${currentFamilyId}`);
+        setFamilyId(currentFamilyId);
+      }
+    };
+
+    // Sync on window focus (when user returns to tab)
+    window.addEventListener('focus', syncFamilyId);
+    
+    // Also sync periodically (every 2 seconds) to catch changes immediately
+    const interval = setInterval(syncFamilyId, 2000);
+
+    return () => {
+      window.removeEventListener('focus', syncFamilyId);
+      clearInterval(interval);
+    };
+  }, [familyId]);
 
   // Set page title
   useEffect(() => {
@@ -197,46 +221,62 @@ const FamilyMembersDashboard = () => {
       return;
     }
 
-    try {
-      // Nếu có tên thành viên cũ và quan hệ, tìm ID và xử lý quan hệ
-      if (newMember.relatedMemberName && newMember.relation) {
-        // Tìm thành viên cũ theo tên
-        const relatedMember = members.find(
-          (m) => m.name?.toLowerCase() === newMember.relatedMemberName?.toLowerCase()
-        );
+    // Nếu có tên thành viên cũ và quan hệ, tìm ID và xử lý quan hệ
+    if (newMember.relatedMemberName && newMember.relation) {
+      // Tìm thành viên cũ theo tên
+      const relatedMember = members.find(
+        (m) => m.name?.toLowerCase() === newMember.relatedMemberName?.toLowerCase()
+      );
 
-        if (relatedMember) {
-          // Map quan hệ từ form sang API fields
-          // relation: 'Chồng' | 'Vợ' | 'Con'
-          switch (newMember.relation) {
-            case 'Chồng':
-            case 'Vợ':
-              // Người mới là vợ/chồng của thành viên cũ
-              newMember.spouseId = relatedMember.id;
-              newMember.maritalStatus = 'MARRIED';
-              break;
-            case 'Con':
-              // Người mới là con của thành viên cũ
-              if (relatedMember.gender === 'male') {
-                newMember.fatherId = relatedMember.id;
-              } else if (relatedMember.gender === 'female') {
-                newMember.motherId = relatedMember.id;
-              }
-              break;
-            default:
-              break;
-          }
+      if (relatedMember) {
+        // Map quan hệ từ form sang API fields
+        // relation: 'Chồng' | 'Vợ' | 'Con'
+        switch (newMember.relation) {
+          case 'Chồng':
+          case 'Vợ':
+            // Người mới là vợ/chồng của thành viên cũ
+            newMember.spouseId = relatedMember.id;
+            newMember.maritalStatus = 'MARRIED';
+            break;
+          case 'Con':
+            // Người mới là con của thành viên cũ
+            if (relatedMember.gender === 'male') {
+              newMember.fatherId = relatedMember.id;
+            } else if (relatedMember.gender === 'female') {
+              newMember.motherId = relatedMember.id;
+            }
+            break;
+          default:
+            break;
         }
-
-        // Clean up extra fields that API doesn't need
-        delete newMember.relatedMemberName;
-        delete newMember.relation;
       }
 
-      const createdMember = await createMember(familyId, newMember);
+      // Clean up extra fields that API doesn't need
+      delete newMember.relatedMemberName;
+      delete newMember.relation;
+    }
+
+    // Lưu draft data và hiện modal hỏi "Đây có phải bạn không?"
+    setDraftMemberData(newMember);
+    setShowForm(false);
+    setShowIsMeModal(true);
+  };
+
+  const handleIsMeConfirm = async (isMe) => {
+    if (!draftMemberData) {
+      setShowIsMeModal(false);
+      return;
+    }
+
+    try {
+      // Tạo member với isMe flag
+      const createdMember = await createMember(familyId, {
+        ...draftMemberData,
+        isMe: isMe
+      });
+      
       const transformedMember = transformMemberForList(createdMember);
       setMembers((prev) => [...prev, transformedMember]);
-      setShowForm(false);
 
       // Refetch để cập nhật các quan hệ hai chiều
       await fetchMembers(familyId, {
@@ -248,7 +288,17 @@ const FamilyMembersDashboard = () => {
     } catch (err) {
       console.error('Failed to create member:', err);
       setError(err.message || 'Không thể thêm thành viên mới');
+    } finally {
+      setShowIsMeModal(false);
+      setDraftMemberData(null);
     }
+  };
+
+  const handleIsMeCancel = () => {
+    // User cancel → không tạo member, quay lại form
+    setShowIsMeModal(false);
+    setDraftMemberData(null);
+    setShowForm(true);
   };
 
   const getStatistics = () => {
@@ -507,6 +557,13 @@ const FamilyMembersDashboard = () => {
         onClose={() => setShowDeletedModal(false)}
         familyId={familyId}
         onRestoreSuccess={() => fetchMembers(familyId, filters)}
+      />
+
+      {/* Confirm "Is Me" Modal */}
+      <ConfirmIsMeModal
+        open={showIsMeModal}
+        onConfirm={handleIsMeConfirm}
+        onCancel={handleIsMeCancel}
       />
 
       {/* Footer */}

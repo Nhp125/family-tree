@@ -288,6 +288,24 @@ export class MemberService {
       throw new Error("Only admin can create members");
     }
 
+    // Validate isMe: Check if user already linked to another member
+    // This should be checked FIRST to give clear error message
+    if (data.isMe) {
+      const existingLink = await prisma.familyMember.findFirst({
+        where: {
+          familyId,
+          linkedUserId: userId,
+          isDeleted: false,
+        },
+      });
+
+      if (existingLink) {
+        throw new Error(
+          "You are already linked to another member in this family"
+        );
+      }
+    }
+
     if (data.fatherId && data.motherId) {
       const p1 = await prisma.familyMember.findFirst({
         where: { id: data.fatherId, familyId, isDeleted: false },
@@ -384,23 +402,6 @@ export class MemberService {
         spouse.gender === data.gender
       ) {
         throw new Error("Spouse must be different gender");
-      }
-    }
-
-    // Validate isMe: Check if user already linked to another member
-    if (data.isMe) {
-      const existingLink = await prisma.familyMember.findFirst({
-        where: {
-          familyId,
-          linkedUserId: userId,
-          isDeleted: false,
-        },
-      });
-
-      if (existingLink) {
-        throw new Error(
-          "You are already linked to another member in this family"
-        );
       }
     }
 
@@ -928,15 +929,15 @@ export class MemberService {
     // Build date filters
     const dateFilter: { gte?: Date; lte?: Date } | null = year
       ? {
-          gte: new Date(`${year}-01-01`),
-          lte: new Date(`${year}-12-31`),
-        }
+        gte: new Date(`${year}-01-01`),
+        lte: new Date(`${year}-12-31`),
+      }
       : startYear && endYear
-      ? {
+        ? {
           gte: new Date(`${startYear}-01-01`),
           lte: new Date(`${endYear}-12-31`),
         }
-      : null;
+        : null;
 
     // Count births in period
     const birthsCount = await prisma.familyMember.count({
@@ -1051,8 +1052,8 @@ export class MemberService {
       period: year
         ? { year }
         : startYear && endYear
-        ? { startYear, endYear }
-        : { all: true },
+          ? { startYear, endYear }
+          : { all: true },
       summary: {
         totalMembers,
         livingMembers,
