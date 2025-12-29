@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import Header from '../../components/ui/Header';
 import CalendarView from './components/CalendarView';
@@ -8,9 +8,14 @@ import AddEventForm from './components/AddEventForm';
 import EditEvent from './components/EditEvent';
 import { Plus } from 'lucide-react';
 import Footer from '../../components/ui/Footer';
+import { useAuth } from '../../contexts/AuthContext';
+import { fetchEvents, createEvent, updateEvent, deleteEvent } from '../../services/eventService';
 
 const CalendarEventsStellarMemory = () => {
+  const { currentUser } = useAuth();
   const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
   const [selectedDate, setSelectedDate] = useState(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingEvent, setEditingEvent] = useState(null);
@@ -21,53 +26,75 @@ const CalendarEventsStellarMemory = () => {
     dateTo: '',
   });
 
-  // Mock initial events data
-  useEffect(() => {
-    const mockEvents = [
-      {
-        id: 1,
-        name: 'Sinh nhật cháu Minh',
-        type: 'birthday',
-        date: '2025-12-29',
-        time: '15:00',
-        reminder: '1',
-        description: 'Sinh nhật lần thứ 8 của cháu Minh trong dòng họ RiO',
-      },
-      {
-        id: 2,
-        name: 'Ngày giỗ ông nội',
-        type: 'memorial',
-        date: '2025-12-29',
-        time: '08:00',
-        reminder: '3',
-        description: 'Tưởng nhớ ông nội - người sáng lập dòng họ RiO',
-      },
-      {
-        id: 3,
-        name: 'Đám cưới chú Hải',
-        type: 'wedding',
-        date: '2025-12-29',
-        time: '16:30',
-        reminder: '7',
-        description: 'Lễ cưới của chú Hải và cô dâu Thu Hương',
-      },
-      {
-        id: 4,
-        name: 'Họp mặt gia đình',
-        type: 'other',
-        date: '2025-12-01',
-        time: '10:00',
-        reminder: '14',
-        description: 'Họp mặt định kỳ cuối năm của dòng họ RiO',
-      },
-    ];
-    setEvents(mockEvents);
-  }, []);
+  // NOTE: We derive active family from the current user.
+  // Backend currently does not embed families directly in AuthController responses,
+  // so the user object stored in localStorage should be extended on the frontend
+  // after user chooses/join a family. Here we support two common shapes:
+  // 1) currentUser.familyId
+  // 2) currentUser.family.id
+  const activeFamilyId = useMemo(() => {
+    if (!currentUser) return null;
+    // Adjust this mapping if user object stores family differently (e.g. currentUser.family.id)
+    return currentUser.familyId || currentUser.family?.id || null;
+  }, [currentUser]);
+
+  const mapApiEventToUiEvent = (apiEvent) => {
+    // Backend fields: id, title, type, eventDate, reminder (minutes as string), description
+    const eventDate = apiEvent.eventDate ? new Date(apiEvent.eventDate) : null;
+    const dateStr = eventDate ? eventDate.toISOString().split('T')[0] : '';
+    const timeStr = eventDate
+      ? eventDate.toTimeString().slice(0, 5) // HH:MM
+      : '12:00';
+
+    let reminderDays = '1';
+    if (apiEvent.reminder != null) {
+      const minutes = Number(apiEvent.reminder);
+      if (!Number.isNaN(minutes)) {
+        reminderDays = String(Math.round(minutes / (24 * 60)));
+      }
+    }
+
+    return {
+      id: apiEvent.id,
+      name: apiEvent.title,
+      type: apiEvent.type,
+      date: dateStr,
+      time: timeStr,
+      reminder: reminderDays,
+      description: apiEvent.description || '',
+    };
+  };
+
+  const loadEvents = async () => {
+    if (!activeFamilyId) return;
+    try {
+      setLoading(true);
+      setError(null);
+      const apiEvents = await fetchEvents(activeFamilyId, {
+        eventType: filters.eventType,
+        dateFrom: filters.dateFrom,
+        dateTo: filters.dateTo,
+      });
+      const uiEvents = apiEvents.map(mapApiEventToUiEvent);
+      setEvents(uiEvents);
+    } catch (error) {
+      console.error('Failed to load events from API', error);
+      setError('Không tải được danh sách sự kiện. Vui lòng thử lại.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Set page title
   useEffect(() => {
     document.title = 'RiO Universe - Lịch & Sự kiện';
   }, []);
+
+  // Load events when filters or active family changes
+  useEffect(() => {
+    loadEvents();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeFamilyId, filters.eventType, filters.dateFrom, filters.dateTo]);
 
   // Get events for selected date
   const getEventsForDate = (date) => {
@@ -96,24 +123,38 @@ const CalendarEventsStellarMemory = () => {
     return filtered;
   };
 
-  const handleAddEvent = (newEvent) => {
-    const event = {
-      id: Date.now(),
-      ...newEvent,
-    };
-    setEvents((prev) => [...prev, event]);
-    // Modal will be closed by component after notification
+  const handleAddEvent = async (newEvent) => {
+    if (!activeFamilyId) return;
+    try {
+      const created = await createEvent(activeFamilyId, newEvent);
+      const uiEvent = mapApiEventToUiEvent(created);
+      setEvents((prev) => [...prev, uiEvent]);
+      // Modal will be closed by component after notification inside AddEventForm
+    } catch (error) {
+      console.error('Failed to create event', error);
+    }
   };
 
-  const handleUpdateEvent = (updatedEvent) => {
-    setEvents((prev) =>
-      prev.map((event) => (event.id === updatedEvent.id ? updatedEvent : event))
-    );
-    // Modal will be closed by component after notification
+  const handleUpdateEvent = async (updatedEvent) => {
+    if (!activeFamilyId) return;
+    try {
+      const updated = await updateEvent(activeFamilyId, updatedEvent.id, updatedEvent);
+      const uiEvent = mapApiEventToUiEvent(updated);
+      setEvents((prev) => prev.map((event) => (event.id === uiEvent.id ? uiEvent : event)));
+      // Modal will be closed by component after notification inside EditEvent
+    } catch (error) {
+      console.error('Failed to update event', error);
+    }
   };
 
-  const handleDeleteEvent = (id) => {
-    setEvents((prev) => prev.filter((event) => event.id !== id));
+  const handleDeleteEvent = async (id) => {
+    if (!activeFamilyId) return;
+    try {
+      await deleteEvent(activeFamilyId, id);
+      setEvents((prev) => prev.filter((event) => event.id !== id));
+    } catch (error) {
+      console.error('Failed to delete event', error);
+    }
   };
 
   const handleDateClick = (date) => {
@@ -179,13 +220,27 @@ const CalendarEventsStellarMemory = () => {
                 <EventFilters filters={filters} onFiltersChange={setFilters} />
 
                 {/* Event List */}
-                <EventList
-                  events={selectedDate ? getEventsForDate(selectedDate) : getFilteredEvents()}
-                  selectedDate={selectedDate}
-                  onClearSelection={() => setSelectedDate(null)}
-                  onEdit={setEditingEvent}
-                  onDelete={handleDeleteEvent}
-                />
+                {loading && (
+                  <div className="mt-4 text-sm text-muted-foreground">
+                    Đang tải sự kiện...
+                  </div>
+                )}
+
+                {error && !loading && (
+                  <div className="mt-4 text-sm text-destructive">
+                    {error}
+                  </div>
+                )}
+
+                {!loading && !error && (
+                  <EventList
+                    events={selectedDate ? getEventsForDate(selectedDate) : getFilteredEvents()}
+                    selectedDate={selectedDate}
+                    onClearSelection={() => setSelectedDate(null)}
+                    onEdit={setEditingEvent}
+                    onDelete={handleDeleteEvent}
+                  />
+                )}
               </motion.div>
             </div>
           </div>
