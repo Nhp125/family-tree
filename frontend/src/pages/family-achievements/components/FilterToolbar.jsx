@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 const FilterToolbar = ({ filters, onFiltersChange }) => {
   const categories = [
     'Võ thuật',
-    'Học tập', 
+    'Học tập',
     'Nghệ thuật',
     'Khoa học',
     'Thể thao',
@@ -150,7 +150,7 @@ const FilterToolbar = ({ filters, onFiltersChange }) => {
             {filters?.name && (
               <span className="px-3 py-1 rounded-full bg-white/10 border border-white/20 text-sm text-white flex items-center gap-2">
                 Tên: {filters.name}
-                <button 
+                <button
                   onClick={() => handleInputChange('name', '')}
                   className="hover:text-accent"
                 >
@@ -161,7 +161,7 @@ const FilterToolbar = ({ filters, onFiltersChange }) => {
             {filters?.category && (
               <span className="px-3 py-1 rounded-full bg-white/10 border border-white/20 text-sm text-white flex items-center gap-2">
                 Loại: {filters.category}
-                <button 
+                <button
                   onClick={() => handleInputChange('category', '')}
                   className="hover:text-accent"
                 >
@@ -172,7 +172,7 @@ const FilterToolbar = ({ filters, onFiltersChange }) => {
             {filters?.generation && (
               <span className="px-3 py-1 rounded-full bg-white/10 border border-white/20 text-sm text-white flex items-center gap-2">
                 Đời: {filters.generation}
-                <button 
+                <button
                   onClick={() => handleInputChange('generation', '')}
                   className="hover:text-accent"
                 >
@@ -183,7 +183,7 @@ const FilterToolbar = ({ filters, onFiltersChange }) => {
             {(filters?.fromYear || filters?.toYear) && (
               <span className="px-3 py-1 rounded-full bg-white/10 border border-white/20 text-sm text-white flex items-center gap-2">
                 Năm: {filters.fromYear || '*'} - {filters.toYear || '*'}
-                <button 
+                <button
                   onClick={() => {
                     handleInputChange('fromYear', '');
                     handleInputChange('toYear', '');

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const EditEvent = ({ event, onSubmit, onClose }) => {
@@ -86,25 +87,30 @@ const EditEvent = ({ event, onSubmit, onClose }) => {
     };
 
     // Handle form submission
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e?.preventDefault();
 
         // Validate data before sending
         if (validateForm()) {
-            // Call onSubmit from parent with updated data
-            onSubmit({
-                ...formData,
-                id: event.id
-            });
+            try {
+                // Call onSubmit from parent with updated data
+                await onSubmit({
+                    ...formData,
+                    id: event.id
+                });
 
-            // Show success notification
-            showNotification('Cập nhật sự kiện thành công!', 'success');
+                // Show success notification
+                showNotification('Cập nhật sự kiện thành công!', 'success');
 
-            // Close modal after 0.5s to let user read the notification
-            setTimeout(() => {
-                closeNotification();
-                onClose();
-            }, 500); // 500ms notification duration as requested
+                // Close modal after 300ms to let user read the notification
+                setTimeout(() => {
+                    closeNotification();
+                    onClose();
+                }, 300); // 300ms notification duration as requested
+            } catch (error) {
+                console.error('Error updating event:', error);
+                showNotification('Có lỗi xảy ra, vui lòng thử lại', 'error');
+            }
         }
     };
 
@@ -247,7 +253,7 @@ const EditEvent = ({ event, onSubmit, onClose }) => {
                                 whileHover={{ scale: 1.02 }}
                                 whileTap={{ scale: 0.98 }}
                             >
-                                Cập nhật
+                                Lưu thay đổi
                             </motion.button>
                         </div>
                     </form>
@@ -262,43 +268,46 @@ const EditEvent = ({ event, onSubmit, onClose }) => {
             </motion.div>
 
             {/* Success Notification */}
-            <AnimatePresence>
-                {notification && (
-                    <motion.div
-                        initial={{ opacity: 0, scale: 0.8, y: 20 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.8, y: 20 }}
-                        className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-start gap-3 backdrop-blur-xl rounded-xl shadow-2xl p-5 w-full max-w-md"
-                        style={{
-                            zIndex: 10000000,
-                            borderWidth: '2px',
-                            borderColor: notification.type === 'success' ? '#10b981' : '#f59e0b',
-                            backgroundColor: 'rgba(15, 23, 42, 0.98)'
-                        }}
-                    >
-                        <div className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 ${notification.type === 'success' ? 'bg-green-500/20' : 'bg-yellow-500/20'
-                            }`}>
-                            {notification.type === 'success' ? (
-                                <svg className="w-7 h-7 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                                </svg>
-                            ) : (
-                                <svg className="w-7 h-7 text-yellow-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
-                            )}
-                        </div>
-                        <div className="flex-1">
-                            <h4 className="font-semibold mb-1" style={{ color: 'rgb(248, 250, 252)' }}>
-                                {notification.type === 'success' ? 'Thành công' : 'Đang xử lý'}
-                            </h4>
-                            <p className="text-sm leading-relaxed" style={{ color: 'rgb(203, 213, 225)' }}>
-                                {notification.message}
-                            </p>
-                        </div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
+            {createPortal(
+                <AnimatePresence>
+                    {notification && (
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.8, x: '-50%', y: '-60%' }}
+                            animate={{ opacity: 1, scale: 1, x: '-50%', y: '-50%' }}
+                            exit={{ opacity: 0, scale: 0.8, x: '-50%', y: '-60%' }}
+                            className="fixed left-1/2 top-1/2 flex items-start gap-3 backdrop-blur-xl rounded-xl shadow-2xl p-5 w-full max-w-md"
+                            style={{
+                                zIndex: 10000000,
+                                borderWidth: '2px',
+                                borderColor: notification.type === 'success' ? '#10b981' : '#f59e0b',
+                                backgroundColor: 'rgba(15, 23, 42, 0.98)'
+                            }}
+                        >
+                            <div className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 ${notification.type === 'success' ? 'bg-green-500/20' : 'bg-yellow-500/20'
+                                }`}>
+                                {notification.type === 'success' ? (
+                                    <svg className="w-7 h-7 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                                    </svg>
+                                ) : (
+                                    <svg className="w-7 h-7 text-yellow-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                )}
+                            </div>
+                            <div className="flex-1">
+                                <h4 className="font-semibold mb-1" style={{ color: 'rgb(248, 250, 252)' }}>
+                                    {notification.type === 'success' ? 'Thành công' : 'Đang xử lý'}
+                                </h4>
+                                <p className="text-sm leading-relaxed" style={{ color: 'rgb(203, 213, 225)' }}>
+                                    {notification.message}
+                                </p>
+                            </div>
+                        </motion.div>
+                    )}
+                </AnimatePresence>,
+                document.body
+            )}
         </>
     );
 };
