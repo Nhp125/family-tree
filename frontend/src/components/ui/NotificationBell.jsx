@@ -1,20 +1,36 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import NotificationDropdown from './NotificationDropdown';
 import NotificationDetailModal from './NotificationDetailModal';
-import { fetchNotifications } from '../../services/notificationService';
+import {
+  fetchNotifications,
+  markNotificationAsRead,
+  markAllNotificationsAsRead,
+  handleJoinRequest,
+  handleMemberRequest,
+} from '../../services/notificationService';
 
 const NotificationBell = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
+  const [loading, setLoading] = useState(false);
   const ref = useRef(null);
 
-  useEffect(() => {
-    let mounted = true;
-    fetchNotifications().then((data) => mounted && setNotifications(data));
-    return () => {
-      mounted = false;
-    };
+  // Load notifications
+  const loadNotifications = useCallback(async () => {
+    try {
+      const data = await fetchNotifications();
+      setNotifications(data);
+    } catch (error) {
+      console.error('Failed to load notifications:', error);
+    }
   }, []);
+
+  useEffect(() => {
+    loadNotifications();
+    // Poll for new notifications every 30 seconds
+    const interval = setInterval(loadNotifications, 30000);
+    return () => clearInterval(interval);
+  }, [loadNotifications]);
 
   useEffect(() => {
     const onDocClick = (e) => {
@@ -28,6 +44,95 @@ const NotificationBell = () => {
 
   const [modalNotification, setModalNotification] = useState(null);
   const [busyId, setBusyId] = useState(null);
+
+  // Mark single notification as read
+  const handleMarkAsRead = useCallback(async (id) => {
+    try {
+      await markNotificationAsRead(id);
+      setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+    } catch (error) {
+      console.error('Failed to mark as read:', error);
+    }
+  }, []);
+
+  // Mark all notifications as read
+  const handleMarkAllAsRead = useCallback(async () => {
+    try {
+      await markAllNotificationsAsRead();
+      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    } catch (error) {
+      console.error('Failed to mark all as read:', error);
+    }
+  }, []);
+
+  // Determine if notification needs action (Accept/Reject)
+  const needsAction = (notification) => {
+    return ['JOIN_REQUEST', 'MEMBER_REQUEST'].includes(notification.type);
+  };
+
+  // Handle Accept action
+  const handleAccept = useCallback(async () => {
+    if (!modalNotification) return;
+
+    setBusyId(modalNotification.id);
+    try {
+      const familyId = modalNotification.familyId;
+      const requestId = modalNotification.data?.requestId || modalNotification.refId;
+
+      if (modalNotification.type === 'JOIN_REQUEST') {
+        await handleJoinRequest(familyId, requestId, 'APPROVE');
+      } else if (modalNotification.type === 'MEMBER_REQUEST') {
+        await handleMemberRequest(familyId, requestId, 'APPROVE');
+      }
+
+      // Mark as read and refresh
+      await markNotificationAsRead(modalNotification.id);
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === modalNotification.id ? { ...n, read: true } : n))
+      );
+
+      // Refresh notifications to get updated data
+      await loadNotifications();
+    } catch (error) {
+      console.error('Failed to accept:', error);
+      alert('Không thể chấp nhận yêu cầu: ' + error.message);
+    } finally {
+      setBusyId(null);
+      setModalNotification(null);
+    }
+  }, [modalNotification, loadNotifications]);
+
+  // Handle Reject action
+  const handleReject = useCallback(async () => {
+    if (!modalNotification) return;
+
+    setBusyId(modalNotification.id);
+    try {
+      const familyId = modalNotification.familyId;
+      const requestId = modalNotification.data?.requestId || modalNotification.refId;
+
+      if (modalNotification.type === 'JOIN_REQUEST') {
+        await handleJoinRequest(familyId, requestId, 'REJECT');
+      } else if (modalNotification.type === 'MEMBER_REQUEST') {
+        await handleMemberRequest(familyId, requestId, 'REJECT');
+      }
+
+      // Mark as read and refresh
+      await markNotificationAsRead(modalNotification.id);
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === modalNotification.id ? { ...n, read: true } : n))
+      );
+
+      // Refresh notifications
+      await loadNotifications();
+    } catch (error) {
+      console.error('Failed to reject:', error);
+      alert('Không thể từ chối yêu cầu: ' + error.message);
+    } finally {
+      setBusyId(null);
+      setModalNotification(null);
+    }
+  }, [modalNotification, loadNotifications]);
 
   return (
     <div className="relative mr-4" ref={ref}>
@@ -64,9 +169,8 @@ const NotificationBell = () => {
         <NotificationDropdown
           notifications={notifications}
           onClose={() => setIsOpen(false)}
-          onMarkAsRead={(id) =>
-            setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)))
-          }
+          onMarkAsRead={handleMarkAsRead}
+          onMarkAllAsRead={handleMarkAllAsRead}
           onOpenDetail={(n) => setModalNotification(n)}
         />
       )}
@@ -76,26 +180,8 @@ const NotificationBell = () => {
           notification={modalNotification}
           busy={busyId === modalNotification.id}
           onClose={() => setModalNotification(null)}
-          onAccept={async () => {
-            setBusyId(modalNotification.id);
-            // TODO: implement accept (API / Firebase)
-            await new Promise((r) => setTimeout(r, 700));
-            setNotifications((prev) =>
-              prev.map((n) => (n.id === modalNotification.id ? { ...n, read: true } : n))
-            );
-            setBusyId(null);
-            setModalNotification(null);
-          }}
-          onReject={async () => {
-            setBusyId(modalNotification.id);
-            // TODO: implement reject
-            await new Promise((r) => setTimeout(r, 700));
-            setNotifications((prev) =>
-              prev.map((n) => (n.id === modalNotification.id ? { ...n, read: true } : n))
-            );
-            setBusyId(null);
-            setModalNotification(null);
-          }}
+          onAccept={needsAction(modalNotification) ? handleAccept : null}
+          onReject={needsAction(modalNotification) ? handleReject : null}
         />
       )}
     </div>

@@ -1,5 +1,6 @@
 import prisma from "../utils/prisma";
 import { Gender, MaritalStatus } from "@prisma/client";
+import notificationService from "./notification.service";
 
 export class MemberService {
   /**
@@ -334,8 +335,12 @@ export class MemberService {
         where: { id: data.fatherId, familyId, isDeleted: false },
       });
       if (!father) throw new Error("Father not found");
-      if (father.gender === "FEMALE") throw new Error("Father cannot be female");
-      if (father.generation >= data.generation) throw new Error("Father generation must be less than member generation");
+      if (father.gender === "FEMALE")
+        throw new Error("Father cannot be female");
+      if (father.generation >= data.generation)
+        throw new Error(
+          "Father generation must be less than member generation"
+        );
     }
 
     if (data.motherId) {
@@ -344,7 +349,10 @@ export class MemberService {
       });
       if (!mother) throw new Error("Mother not found");
       if (mother.gender === "MALE") throw new Error("Mother cannot be male");
-      if (mother.generation >= data.generation) throw new Error("Mother generation must be less than member generation");
+      if (mother.generation >= data.generation)
+        throw new Error(
+          "Mother generation must be less than member generation"
+        );
     }
 
     // 3. Auto-assign other parent if one parent has spouse
@@ -536,18 +544,32 @@ export class MemberService {
     }
 
     // 2. Individual validations
-    const validatedFatherId = data.fatherId !== undefined ? data.fatherId : member.fatherId;
+    const validatedFatherId =
+      data.fatherId !== undefined ? data.fatherId : member.fatherId;
     if (validatedFatherId) {
-      const father = await prisma.familyMember.findFirst({ where: { id: validatedFatherId, familyId, isDeleted: false } });
-      if (father && father.gender === "FEMALE") throw new Error("Father cannot be female");
-      if (father && father.generation >= mergedData.generation) throw new Error("Father generation must be less than member generation");
+      const father = await prisma.familyMember.findFirst({
+        where: { id: validatedFatherId, familyId, isDeleted: false },
+      });
+      if (father && father.gender === "FEMALE")
+        throw new Error("Father cannot be female");
+      if (father && father.generation >= mergedData.generation)
+        throw new Error(
+          "Father generation must be less than member generation"
+        );
     }
 
-    const validatedMotherId = data.motherId !== undefined ? data.motherId : member.motherId;
+    const validatedMotherId =
+      data.motherId !== undefined ? data.motherId : member.motherId;
     if (validatedMotherId) {
-      const mother = await prisma.familyMember.findFirst({ where: { id: validatedMotherId, familyId, isDeleted: false } });
-      if (mother && mother.gender === "MALE") throw new Error("Mother cannot be male");
-      if (mother && mother.generation >= mergedData.generation) throw new Error("Mother generation must be less than member generation");
+      const mother = await prisma.familyMember.findFirst({
+        where: { id: validatedMotherId, familyId, isDeleted: false },
+      });
+      if (mother && mother.gender === "MALE")
+        throw new Error("Mother cannot be male");
+      if (mother && mother.generation >= mergedData.generation)
+        throw new Error(
+          "Mother generation must be less than member generation"
+        );
     }
 
     if (data.spouseId !== undefined && data.spouseId) {
@@ -929,15 +951,15 @@ export class MemberService {
     // Build date filters
     const dateFilter: { gte?: Date; lte?: Date } | null = year
       ? {
-        gte: new Date(`${year}-01-01`),
-        lte: new Date(`${year}-12-31`),
-      }
+          gte: new Date(`${year}-01-01`),
+          lte: new Date(`${year}-12-31`),
+        }
       : startYear && endYear
-        ? {
+      ? {
           gte: new Date(`${startYear}-01-01`),
           lte: new Date(`${endYear}-12-31`),
         }
-        : null;
+      : null;
 
     // Count births in period
     const birthsCount = await prisma.familyMember.count({
@@ -1052,8 +1074,8 @@ export class MemberService {
       period: year
         ? { year }
         : startYear && endYear
-          ? { startYear, endYear }
-          : { all: true },
+        ? { startYear, endYear }
+        : { all: true },
       summary: {
         totalMembers,
         livingMembers,
@@ -1163,6 +1185,26 @@ export class MemberService {
         images: data.images || [],
       },
     });
+
+    // Send NEW_ACHIEVEMENT notification to all family members
+    try {
+      await notificationService.notifyFamilyMembers(
+        familyId,
+        userId,
+        "NEW_ACHIEVEMENT",
+        "Thành tích mới",
+        `${member.name} đã đạt được thành tích: ${data.title}`,
+        {
+          achievementId: achievement.id,
+          memberId: member.id,
+          memberName: member.name,
+          achievementTitle: data.title,
+          category: data.category,
+        }
+      );
+    } catch (error) {
+      console.error("Failed to create NEW_ACHIEVEMENT notification:", error);
+    }
 
     return achievement;
   }

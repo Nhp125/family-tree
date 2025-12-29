@@ -1,5 +1,6 @@
 import prisma from '../utils/prisma';
 import { MemberRequestType, RequestStatus } from '@prisma/client';
+import notificationService from './notification.service';
 
 export class MemberRequestService {
     /**
@@ -86,6 +87,30 @@ export class MemberRequestService {
                 }
             }
         });
+
+        // Generate notification title and message based on request type
+        const requestTypeName = data.type === 'ADD_MEMBER' ? 'thêm' : data.type === 'EDIT_MEMBER' ? 'chỉnh sửa' : 'xóa';
+        const memberName = data.memberData?.name || 'thành viên';
+
+        // Send notification to family admin
+        try {
+            await notificationService.createNotification({
+                userId: family.adminId,
+                senderId: userId,
+                familyId,
+                type: 'MEMBER_REQUEST',
+                title: `Yêu cầu ${requestTypeName} thành viên`,
+                message: `${request.requester.name} đã gửi yêu cầu ${requestTypeName} thành viên ${memberName}`,
+                data: {
+                    requestId: request.id,
+                    requestType: data.type,
+                    personName: memberName,
+                    targetMemberId: data.targetMemberId,
+                },
+            });
+        } catch (error) {
+            console.error('Failed to create MEMBER_REQUEST notification:', error);
+        }
 
         return request;
     }
@@ -185,6 +210,40 @@ export class MemberRequestService {
                 }
             });
 
+            // Get member name for notification
+            let memberName = 'thành viên';
+            const memberData = request.memberData as any;
+            if (request.targetMemberId) {
+                const targetMember = await prisma.familyMember.findUnique({
+                    where: { id: request.targetMemberId },
+                    select: { name: true }
+                });
+                memberName = targetMember?.name || memberName;
+            } else if (memberData?.name) {
+                memberName = memberData.name;
+            }
+            const requestTypeName = request.type === 'ADD_MEMBER' ? 'thêm' : request.type === 'EDIT_MEMBER' ? 'chỉnh sửa' : 'xóa';
+
+            // Send MEMBER_REJECTED notification to requester
+            try {
+                await notificationService.createNotification({
+                    userId: request.requesterId,
+                    senderId: adminId,
+                    familyId,
+                    type: 'MEMBER_REJECTED',
+                    title: 'Yêu cầu thành viên bị từ chối',
+                    message: `Yêu cầu ${requestTypeName} thành viên "${memberName}" đã bị từ chối`,
+                    data: {
+                        requestId: request.id,
+                        requestType: request.type,
+                        personName: memberName,
+                        targetMemberId: request.targetMemberId,
+                    },
+                });
+            } catch (error) {
+                console.error('Failed to create MEMBER_REJECTED notification:', error);
+            }
+
             return {
                 message: 'Member request rejected'
             };
@@ -248,6 +307,25 @@ export class MemberRequestService {
                 })
             ]);
 
+            // Send MEMBER_APPROVED notification to requester
+            try {
+                await notificationService.createNotification({
+                    userId: request.requesterId,
+                    senderId: adminId,
+                    familyId,
+                    type: 'MEMBER_APPROVED',
+                    title: 'Yêu cầu thêm thành viên được chấp nhận',
+                    message: `Yêu cầu thêm thành viên "${memberData.name}" đã được chấp nhận`,
+                    data: {
+                        requestId: request.id,
+                        requestType: 'ADD_MEMBER',
+                        personName: memberData.name,
+                    },
+                });
+            } catch (error) {
+                console.error('Failed to create MEMBER_APPROVED notification:', error);
+            }
+
             return {
                 message: 'Member created successfully'
             };
@@ -287,6 +365,26 @@ export class MemberRequestService {
                 })
             ]);
 
+            // Send MEMBER_APPROVED notification to requester
+            try {
+                await notificationService.createNotification({
+                    userId: request.requesterId,
+                    senderId: adminId,
+                    familyId,
+                    type: 'MEMBER_APPROVED',
+                    title: 'Yêu cầu chỉnh sửa thành viên được chấp nhận',
+                    message: `Yêu cầu chỉnh sửa thông tin thành viên "${memberData.name}" đã được chấp nhận`,
+                    data: {
+                        requestId: request.id,
+                        requestType: 'EDIT_MEMBER',
+                        personName: memberData.name,
+                        targetMemberId: request.targetMemberId,
+                    },
+                });
+            } catch (error) {
+                console.error('Failed to create MEMBER_APPROVED notification:', error);
+            }
+
             return {
                 message: 'Member updated successfully'
             };
@@ -311,6 +409,32 @@ export class MemberRequestService {
                     data: { status: 'APPROVED' }
                 })
             ]);
+
+            // Get deleted member name for notification
+            const deletedMember = await prisma.familyMember.findUnique({
+                where: { id: request.targetMemberId },
+                select: { name: true }
+            });
+
+            // Send MEMBER_APPROVED notification to requester
+            try {
+                await notificationService.createNotification({
+                    userId: request.requesterId,
+                    senderId: adminId,
+                    familyId,
+                    type: 'MEMBER_APPROVED',
+                    title: 'Yêu cầu xóa thành viên được chấp nhận',
+                    message: `Yêu cầu xóa thành viên "${deletedMember?.name || 'thành viên'}" đã được chấp nhận`,
+                    data: {
+                        requestId: request.id,
+                        requestType: 'DELETE_MEMBER',
+                        personName: deletedMember?.name,
+                        targetMemberId: request.targetMemberId,
+                    },
+                });
+            } catch (error) {
+                console.error('Failed to create MEMBER_APPROVED notification:', error);
+            }
 
             return {
                 message: 'Member deleted successfully'
