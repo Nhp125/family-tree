@@ -142,6 +142,48 @@ router.get('/:id/confessions/:confessionId', authenticateToken, (req, res) =>
 /**
  * @swagger
  * /api/families/{id}/confessions/{confessionId}:
+ *   patch:
+ *     summary: Chỉnh sửa tâm sự (tác giả)
+ *     tags: [Confessions]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *       - in: path
+ *         name: confessionId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               content:
+ *                 type: string
+ *                 maxLength: 1000
+ *                 description: Nội dung tâm sự mới
+ *               isAnonymous:
+ *                 type: boolean
+ *                 description: Cập nhật trạng thái ẩn danh
+ *     responses:
+ *       200:
+ *         description: Cập nhật tâm sự thành công
+ *       400:
+ *         description: Dữ liệu không hợp lệ
+ *       401:
+ *         description: Không được phép
+ *       403:
+ *         description: Chỉ tác giả mới được sửa
+ *       404:
+ *         description: Không tìm thấy tâm sự
+ *   delete:
  *   delete:
  *     summary: Xóa tâm sự (admin)
  *     tags: [Confessions]
@@ -168,6 +210,10 @@ router.get('/:id/confessions/:confessionId', authenticateToken, (req, res) =>
  *       404:
  *         description: Không tìm thấy tâm sự
  */
+router.patch('/:id/confessions/:confessionId', authenticateToken, (req, res) =>
+  controller.update(req, res),
+);
+
 router.delete('/:id/confessions/:confessionId', authenticateToken, (req, res) =>
   controller.delete(req, res),
 );

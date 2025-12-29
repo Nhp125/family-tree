@@ -162,12 +162,35 @@ export class ConfessionService {
   async deleteConfession(familyId: string, id: string, userId: string) {
     const family = await this.ensureFamilyMembership(familyId, userId);
 
-    if (family.adminId !== userId) {
-      const error: any = new Error('Chỉ admin mới được xóa tâm sự');
+    const existing = await prisma.confession.findFirst({
+      where: { id, familyId },
+    });
+
+    if (!existing) {
+      const error: any = new Error('Không tìm thấy tâm sự');
+      error.status = 404;
+      error.code = 'NOT_FOUND';
+      throw error;
+    }
+
+    // Cho phép xóa nếu là admin của gia đình hoặc là tác giả của tâm sự
+    if (family.adminId !== userId && existing.authorId !== userId) {
+      const error: any = new Error('Chỉ admin hoặc tác giả mới được xóa tâm sự');
       error.status = 403;
       error.code = 'FORBIDDEN';
       throw error;
     }
+
+    await prisma.confession.delete({ where: { id } });
+  }
+
+  async updateConfession(
+    familyId: string,
+    id: string,
+    userId: string,
+    data: { content?: string; isAnonymous?: boolean },
+  ) {
+    await this.ensureFamilyMembership(familyId, userId);
 
     const existing = await prisma.confession.findFirst({
       where: { id, familyId },
@@ -180,7 +203,42 @@ export class ConfessionService {
       throw error;
     }
 
-    await prisma.confession.delete({ where: { id } });
+    // Chỉ tác giả mới được sửa tâm sự của mình
+    if (existing.authorId !== userId) {
+      const error: any = new Error('Chỉ tác giả mới được sửa tâm sự này');
+      error.status = 403;
+      error.code = 'FORBIDDEN';
+      throw error;
+    }
+
+    const updateData: any = {};
+
+    if (typeof data.content !== 'undefined') {
+      if (!data.content || typeof data.content !== 'string') {
+        throw this.buildValidationError('Dữ liệu không hợp lệ');
+      }
+      const trimmed = data.content.trim();
+      if (trimmed.length === 0 || trimmed.length > 1000) {
+        throw this.buildValidationError('Dữ liệu không hợp lệ');
+      }
+      updateData.content = trimmed;
+    }
+
+    if (typeof data.isAnonymous !== 'undefined') {
+      updateData.isAnonymous = !!data.isAnonymous;
+    }
+
+    if (Object.keys(updateData).length === 0) {
+      throw this.buildValidationError('Không có dữ liệu nào để cập nhật');
+    }
+
+    const updated = await prisma.confession.update({
+      where: { id },
+      data: updateData,
+      include: { author: true },
+    });
+
+    return this.mapConfession(updated);
   }
 
   private mapConfession(confession: any) {

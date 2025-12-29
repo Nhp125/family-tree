@@ -155,4 +155,42 @@ export class ConfessionController {
       });
     }
   }
+
+  async update(req: Request, res: Response) {
+    try {
+      if (!req.user) {
+        return res.status(401).json({
+          error: { code: 'UNAUTHORIZED', message: 'Không được phép' },
+        });
+      }
+
+      const familyId = req.params.id as string;
+      const confessionId = req.params.confessionId as string;
+      const userId = req.user.id as string;
+      const { content, isAnonymous } = req.body;
+
+      const data = await service.updateConfession(familyId, confessionId, userId, {
+        content,
+        isAnonymous,
+      });
+
+      return res.status(200).json({
+        message: 'Cập nhật tâm sự thành công',
+        data,
+      });
+    } catch (err: any) {
+      console.error('Update confession error:', err);
+      const status = err.status || 500;
+      const code =
+        err.code ||
+        (status === 500 ? 'SERVER_ERROR' : 'VALIDATION_ERROR');
+      const message =
+        err.message ||
+        (status === 500 ? 'Lỗi hệ thống' : 'Dữ liệu không hợp lệ');
+
+      return res.status(status).json({
+        error: { code, message },
+      });
+    }
+  }
 }
