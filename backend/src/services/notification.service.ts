@@ -1,5 +1,6 @@
 import prisma from "../utils/prisma";
 import { NotificationType } from "@prisma/client";
+import { getSocketService } from "./socket.service";
 
 // Notification data interface
 interface CreateNotificationData {
@@ -20,7 +21,7 @@ export class NotificationService {
    * Create a single notification
    */
   async createNotification(data: CreateNotificationData) {
-    return await prisma.notification.create({
+    const notification = await prisma.notification.create({
       data: {
         userId: data.userId,
         senderId: data.senderId || null,
@@ -32,14 +33,55 @@ export class NotificationService {
         scheduledFor: data.scheduledFor || null,
         isRead: false,
       },
+      include: {
+        sender: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
+        family: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+      },
     });
+
+    // Format notification for frontend
+    const formattedNotification = {
+      id: notification.id,
+      type: notification.type,
+      title: notification.title,
+      message: notification.message,
+      data: notification.data,
+      read: notification.isRead,
+      createdAt: notification.createdAt.toISOString(),
+      actorName: notification.sender?.name,
+      familyId: notification.familyId,
+      familyName: notification.family?.name,
+      refId: (notification.data as any)?.refId,
+      personName: (notification.data as any)?.personName,
+    };
+
+    // Emit real-time notification
+    try {
+      const socketService = getSocketService();
+      socketService.notifyUser(notification.userId, formattedNotification);
+    } catch (error) {
+      // Socket service not available, skip real-time notification
+    }
+
+    return notification;
   }
 
   /**
    * Create multiple notifications at once (for sending to multiple users)
    */
   async createBulkNotifications(notifications: CreateNotificationData[]) {
-    return await prisma.notification.createMany({
+    const result = await prisma.notification.createMany({
       data: notifications.map((n) => ({
         userId: n.userId,
         senderId: n.senderId || null,
@@ -52,6 +94,35 @@ export class NotificationService {
         isRead: false,
       })),
     });
+
+    // For bulk notifications, also emit real-time to each user
+    try {
+      const socketService = getSocketService();
+      
+      // Get created notifications to emit
+      for (const notifData of notifications) {
+        const formattedNotification = {
+          id: `temp-${Date.now()}-${Math.random()}`, // Temporary ID for real-time
+          type: notifData.type,
+          title: notifData.title,
+          message: notifData.message,
+          data: notifData.data,
+          read: false,
+          createdAt: new Date().toISOString(),
+          actorName: notifData.senderId ? "Unknown" : undefined, // Will be resolved on refresh
+          familyId: notifData.familyId,
+          familyName: undefined, // Will be resolved on refresh
+          refId: (notifData.data as any)?.refId,
+          personName: (notifData.data as any)?.personName,
+        };
+
+        socketService.notifyUser(notifData.userId, formattedNotification);
+      }
+    } catch (error) {
+      // Socket service not available, skip real-time notifications
+    }
+
+    return result;
   }
 
   /**

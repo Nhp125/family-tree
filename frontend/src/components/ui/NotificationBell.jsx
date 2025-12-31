@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import NotificationDropdown from './NotificationDropdown';
 import NotificationDetailModal from './NotificationDetailModal';
+import { useSocket } from '../../contexts/SocketContext';
 import {
   fetchNotifications,
   markNotificationAsRead,
@@ -14,6 +15,9 @@ const NotificationBell = () => {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(false);
   const ref = useRef(null);
+  
+  // Socket context for real-time notifications
+  const { notifications: socketNotifications, removeNotification, isConnected } = useSocket();
 
   // Load notifications
   const loadNotifications = useCallback(async () => {
@@ -27,10 +31,17 @@ const NotificationBell = () => {
 
   useEffect(() => {
     loadNotifications();
-    // Poll for new notifications every 30 seconds
-    const interval = setInterval(loadNotifications, 30000);
+    // Reduce polling frequency since we have real-time updates
+    const interval = setInterval(loadNotifications, 120000); // 2 minutes instead of 30 seconds
     return () => clearInterval(interval);
   }, [loadNotifications]);
+
+  // Merge socket notifications with fetched notifications
+  const allNotifications = React.useMemo(() => {
+    const fetchedIds = new Set(notifications.map(n => n.id));
+    const uniqueSocketNotifications = socketNotifications.filter(n => !fetchedIds.has(n.id));
+    return [...uniqueSocketNotifications, ...notifications];
+  }, [notifications, socketNotifications]);
 
   useEffect(() => {
     const onDocClick = (e) => {
@@ -40,7 +51,7 @@ const NotificationBell = () => {
     return () => document.removeEventListener('mousedown', onDocClick);
   }, []);
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  const unreadCount = allNotifications.filter((n) => !n.read).length;
 
   const [modalNotification, setModalNotification] = useState(null);
   const [busyId, setBusyId] = useState(null);
@@ -50,10 +61,12 @@ const NotificationBell = () => {
     try {
       await markNotificationAsRead(id);
       setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+      // Also remove from socket notifications if it's a real-time one
+      removeNotification(id);
     } catch (error) {
       console.error('Failed to mark as read:', error);
     }
-  }, []);
+  }, [removeNotification]);
 
   // Mark all notifications as read
   const handleMarkAllAsRead = useCallback(async () => {
@@ -167,7 +180,7 @@ const NotificationBell = () => {
 
       {isOpen && (
         <NotificationDropdown
-          notifications={notifications}
+          notifications={allNotifications}
           onClose={() => setIsOpen(false)}
           onMarkAsRead={handleMarkAsRead}
           onMarkAllAsRead={handleMarkAllAsRead}
