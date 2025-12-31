@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Upload, X } from 'lucide-react';
+import SelectWithOther from './SelectWithOther';
 
 const AddAchievementForm = ({ onSubmit, onCancel }) => {
   const [formData, setFormData] = useState({
@@ -61,23 +63,28 @@ const AddAchievementForm = ({ onSubmit, onCancel }) => {
     setNotification(null);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e?.preventDefault();
     if (!formData?.name || !formData?.title || !formData?.category) {
       return;
     }
 
-    // Call onSubmit
-    onSubmit(formData);
+    try {
+      // Call onSubmit
+      await onSubmit(formData);
 
-    // Show success notification
-    showNotification('Thêm thành tích thành công!', 'success');
+      // Show success notification
+      showNotification('Thêm thành tích thành công!', 'success');
 
-    // Close notification and form after 3 seconds
-    setTimeout(() => {
-      closeNotification();
-      onCancel();
-    }, 3000);
+      // Close notification and form after 300ms
+      setTimeout(() => {
+        closeNotification();
+        onCancel();
+      }, 300);
+    } catch (error) {
+      console.error('Error adding achievement:', error);
+      showNotification('Có lỗi xảy ra, vui lòng thử lại', 'error');
+    }
   };
 
   return (
@@ -135,24 +142,15 @@ const AddAchievementForm = ({ onSubmit, onCancel }) => {
             </div>
 
             {/* Category Select */}
-            <div className="space-y-2">
-              <label className="text-accent font-medium text-sm">Loại thành tích *</label>
-              <select
-                required
-                value={formData?.category}
-                onChange={(e) => handleInputChange('category', e?.target?.value)}
-                className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-cosmic-energy focus:border-cosmic-energy focus:bg-white/15 transition-all duration-300"
-              >
-                <option value="" className="bg-gray-800 text-white">
-                  Chọn loại thành tích
-                </option>
-                {categories?.map((category) => (
-                  <option key={category} value={category} className="bg-gray-800 text-white">
-                    {category}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <SelectWithOther
+              label="Loại thành tích"
+              value={formData?.category}
+              onChange={(value) => handleInputChange('category', value)}
+              options={categories}
+              required
+              placeholder="Chọn loại thành tích"
+              otherPlaceholder="Nhập loại thành tích khác..."
+            />
 
             {/* Image Upload */}
             <div className="space-y-4">
@@ -283,44 +281,47 @@ const AddAchievementForm = ({ onSubmit, onCancel }) => {
         </motion.div>
       </motion.div>
 
-      {/* Success Notification - Giống ConfessionPlanet */}
-      <AnimatePresence>
-        {notification && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.8, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.8, y: 20 }}
-            className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-start gap-3 backdrop-blur-xl rounded-xl shadow-2xl p-5 w-full max-w-md"
-            style={{
-              zIndex: 10000000,
-              borderWidth: '2px',
-              borderColor: notification.type === 'success' ? '#10b981' : '#f59e0b',
-              backgroundColor: 'rgba(15, 23, 42, 0.98)'
-            }}
-          >
-            <div className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 ${notification.type === 'success' ? 'bg-green-500/20' : 'bg-yellow-500/20'
-              }`}>
-              {notification.type === 'success' ? (
-                <svg className="w-7 h-7 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-              ) : (
-                <svg className="w-7 h-7 text-yellow-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-              )}
-            </div>
-            <div className="flex-1">
-              <h4 className="font-semibold mb-1" style={{ color: 'rgb(248, 250, 252)' }}>
-                {notification.type === 'success' ? 'Thành công' : 'Đang xử lý'}
-              </h4>
-              <p className="text-sm leading-relaxed" style={{ color: 'rgb(203, 213, 225)' }}>
-                {notification.message}
-              </p>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Success Notification */}
+      {createPortal(
+        <AnimatePresence>
+          {notification && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.8, x: '-50%', y: '-60%' }}
+              animate={{ opacity: 1, scale: 1, x: '-50%', y: '-50%' }}
+              exit={{ opacity: 0, scale: 0.8, x: '-50%', y: '-60%' }}
+              className="fixed left-1/2 top-1/2 flex items-start gap-3 backdrop-blur-xl rounded-xl shadow-2xl p-5 w-full max-w-md"
+              style={{
+                zIndex: 10000000,
+                borderWidth: '2px',
+                borderColor: notification.type === 'success' ? '#10b981' : '#f59e0b',
+                backgroundColor: 'rgba(15, 23, 42, 0.98)'
+              }}
+            >
+              <div className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 ${notification.type === 'success' ? 'bg-green-500/20' : 'bg-yellow-500/20'
+                }`}>
+                {notification.type === 'success' ? (
+                  <svg className="w-7 h-7 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                  </svg>
+                ) : (
+                  <svg className="w-7 h-7 text-yellow-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                )}
+              </div>
+              <div className="flex-1">
+                <h4 className="font-semibold mb-1" style={{ color: 'rgb(248, 250, 252)' }}>
+                  {notification.type === 'success' ? 'Thành công' : 'Đang xử lý'}
+                </h4>
+                <p className="text-sm leading-relaxed" style={{ color: 'rgb(203, 213, 225)' }}>
+                  {notification.message}
+                </p>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
     </>
   );
 };

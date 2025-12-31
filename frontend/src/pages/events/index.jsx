@@ -121,7 +121,7 @@ const CalendarEventsStellarMemory = () => {
   };
 
   return (
-    <div className="h-screen overflow-y-auto no-scrollbar text-foreground relative overflow-x-hidden">
+    <div className="min-h-screen text-foreground relative overflow-x-hidden">
       {/* Header */}
       <Header />
       {/* Main Content */}
