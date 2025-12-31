@@ -135,10 +135,29 @@ export class NotificationService {
 
   // ============ READ NOTIFICATIONS ============
 
-  // Get all notifications for a user
+  // Get all notifications for a user from families they belong to
   async getUserNotifications(userId: string) {
+    // First get all families where user is admin or member
+    const userFamilies = await prisma.family.findMany({
+      where: {
+        OR: [
+          { adminId: userId },
+          { users: { some: { id: userId } } }
+        ]
+      },
+      select: { id: true, name: true }
+    });
+
+    const familyIds = userFamilies.map(f => f.id);
+
     const notifications = await prisma.notification.findMany({
-      where: { userId },
+      where: {
+        userId: userId, // Make sure this filter is applied!
+        OR: [
+          { familyId: null }, // System notifications
+          { familyId: { in: familyIds } } // Family notifications from user's families
+        ]
+      },
       orderBy: { createdAt: "desc" },
       include: {
         sender: {
@@ -157,7 +176,7 @@ export class NotificationService {
       },
     });
 
-        return notifications.map((n: any) => ({
+    return notifications.map((n: any) => ({
       id: n.id,
       type: n.type,
       title: n.title,
@@ -192,23 +211,57 @@ export class NotificationService {
     });
   }
 
-  // Mark all notifications as read for a user
+  // Mark all notifications as read for user's families
   async markAllAsRead(userId: string) {
+    // First get all families where user is admin or member
+    const userFamilies = await prisma.family.findMany({
+      where: {
+        OR: [
+          { adminId: userId },
+          { users: { some: { id: userId } } }
+        ]
+      },
+      select: { id: true }
+    });
+
+    const familyIds = userFamilies.map(f => f.id);
+
     return await prisma.notification.updateMany({
       where: {
         userId,
         isRead: false,
+        OR: [
+          { familyId: null }, // System notifications
+          { familyId: { in: familyIds } } // Family notifications from user's families
+        ]
       },
       data: { isRead: true },
     });
   }
 
-  // Get unread count
+  // Get unread count from families user belongs to
   async getUnreadCount(userId: string) {
+    // First get all families where user is admin or member
+    const userFamilies = await prisma.family.findMany({
+      where: {
+        OR: [
+          { adminId: userId },
+          { users: { some: { id: userId } } }
+        ]
+      },
+      select: { id: true }
+    });
+
+    const familyIds = userFamilies.map(f => f.id);
+
     return await prisma.notification.count({
       where: {
         userId,
         isRead: false,
+        OR: [
+          { familyId: null }, // System notifications
+          { familyId: { in: familyIds } } // Family notifications from user's families
+        ]
       },
     });
   }

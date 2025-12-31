@@ -6,7 +6,8 @@ export class NotificationController {
   // Get all notifications for the authenticated user
   async getUserNotifications(req: Request, res: Response) {
     try {
-      const userId = (req as any).user.userId;
+      const userId = (req as any).user.id;
+
       const notifications = await notificationService.getUserNotifications(
         userId
       );
@@ -21,7 +22,7 @@ export class NotificationController {
   // Mark a notification as read
   async markAsRead(req: Request, res: Response) {
     try {
-      const userId = (req as any).user.userId;
+      const userId = (req as any).user.id;
       const { id } = req.params;
 
       if (!id) {
@@ -42,7 +43,7 @@ export class NotificationController {
   // Mark all notifications as read
   async markAllAsRead(req: Request, res: Response) {
     try {
-      const userId = (req as any).user.userId;
+      const userId = (req as any).user.id;
 
       await notificationService.markAllAsRead(userId);
 
@@ -56,7 +57,7 @@ export class NotificationController {
   // Get unread count
   async getUnreadCount(req: Request, res: Response) {
     try {
-      const userId = (req as any).user.userId;
+      const userId = (req as any).user.id;
       const count = await notificationService.getUnreadCount(userId);
 
       res.json({ count });
