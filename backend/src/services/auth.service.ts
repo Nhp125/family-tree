@@ -1,7 +1,7 @@
-import bcrypt from 'bcryptjs';
-import prisma from '../utils/prisma';
-import { generateToken } from '../middleware/auth';
-import { OAuth2Client } from 'google-auth-library';
+import bcrypt from "bcryptjs";
+import prisma from "../utils/prisma";
+import { generateToken } from "../middleware/auth";
+import { OAuth2Client } from "google-auth-library";
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
@@ -17,11 +17,11 @@ export class AuthService {
     }) {
         // Check if user already exists
         const existingUser = await prisma.user.findUnique({
-            where: { email: data.email }
+            where: { email: data.email },
         });
 
         if (existingUser) {
-            throw new Error('Email already registered');
+            throw new Error("Email already registered");
         }
 
         // Hash password
@@ -42,13 +42,13 @@ export class AuthService {
                 avatar: true,
                 phone: true,
                 createdAt: true,
-            }
+            },
         });
 
         // Generate JWT token
-        const nameParts = user.name.split(' ');
-        const firstName = nameParts[0] || '';
-        const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : '';
+        const nameParts = user.name.split(" ");
+        const firstName = nameParts[0] || "";
+        const lastName = nameParts.length > 1 ? nameParts.slice(1).join(" ") : "";
         const token = generateToken({
             id: user.id,
             email: user.email,
@@ -65,23 +65,23 @@ export class AuthService {
     async login(email: string, password: string) {
         // Find user
         const user = await prisma.user.findUnique({
-            where: { email }
+            where: { email },
         });
 
         if (!user) {
-            throw new Error('Invalid credentials');
+            throw new Error("Invalid credentials");
         }
 
         // Verify password
         const isValidPassword = await bcrypt.compare(password, user.password);
         if (!isValidPassword) {
-            throw new Error('Invalid credentials');
+            throw new Error("Invalid credentials");
         }
 
         // Generate JWT token
-        const nameParts = user.name.split(' ');
-        const firstName = nameParts[0] || '';
-        const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : '';
+        const nameParts = user.name.split(" ");
+        const firstName = nameParts[0] || "";
+        const lastName = nameParts.length > 1 ? nameParts.slice(1).join(" ") : "";
         const token = generateToken({
             id: user.id,
             email: user.email,
@@ -114,27 +114,27 @@ export class AuthService {
                         id: true,
                         name: true,
                         description: true,
-                    }
+                    },
                 },
                 memberOfFamilies: {
                     select: {
                         id: true,
                         name: true,
                         description: true,
-                    }
+                    },
                 },
                 linkedMembers: {
                     select: {
                         id: true,
                         name: true,
                         familyId: true,
-                    }
-                }
-            }
+                    },
+                },
+            },
         });
 
         if (!user) {
-            throw new Error('User not found');
+            throw new Error("User not found");
         }
 
         return user;
@@ -143,11 +143,14 @@ export class AuthService {
     /**
      * Update user profile
      */
-    async updateProfile(userId: string, data: {
-        name?: string;
-        phone?: string;
-        avatar?: string;
-    }) {
+    async updateProfile(
+        userId: string,
+        data: {
+            name?: string;
+            phone?: string;
+            avatar?: string;
+        }
+    ) {
         const user = await prisma.user.update({
             where: { id: userId },
             data,
@@ -158,7 +161,7 @@ export class AuthService {
                 avatar: true,
                 phone: true,
                 updatedAt: true,
-            }
+            },
         });
 
         return user;
@@ -171,7 +174,7 @@ export class AuthService {
         try {
             const clientId = process.env.GOOGLE_CLIENT_ID;
             if (!clientId) {
-                throw new Error('Google Client ID not configured');
+                throw new Error("Google Client ID not configured");
             }
 
             // Verify Google token
@@ -182,34 +185,34 @@ export class AuthService {
 
             const payload = ticket.getPayload();
             if (!payload || !payload.email) {
-                throw new Error('Invalid Google token');
+                throw new Error("Invalid Google token");
             }
 
             const { email, name, picture } = payload;
 
             // Find or create user
             let user = await prisma.user.findUnique({
-                where: { email }
+                where: { email },
             });
 
             if (!user) {
                 // Create new user from Google account
-                const emailParts = email.split('@');
-                const userName = name || emailParts[0] || 'User';
+                const emailParts = email.split("@");
+                const userName = name || emailParts[0] || "User";
                 user = await prisma.user.create({
                     data: {
                         email,
                         name: userName,
                         avatar: picture ?? null,
-                        password: '', // Google users don't have password
-                    }
+                        password: "", // Google users don't have password
+                    },
                 });
             }
 
             // Generate JWT token
-            const nameParts = user.name.split(' ');
-            const firstName = nameParts[0] || '';
-            const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : '';
+            const nameParts = user.name.split(" ");
+            const firstName = nameParts[0] || "";
+            const lastName = nameParts.length > 1 ? nameParts.slice(1).join(" ") : "";
 
             const token = generateToken({
                 id: user.id,
@@ -223,8 +226,8 @@ export class AuthService {
 
             return { user: userWithoutPassword, token };
         } catch (error: any) {
-            console.error('Google login error:', error);
-            throw new Error('Google authentication failed');
+            console.error("Google login error:", error);
+            throw new Error("Google authentication failed");
         }
     }
 }

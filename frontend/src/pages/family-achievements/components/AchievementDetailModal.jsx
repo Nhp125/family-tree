@@ -47,7 +47,7 @@ const AchievementDetailModal = ({ achievement, onClose, onEdit }) => {
   };
 
   // Map icon based on achievement category
-  // Mapping icon theo loại thành tích
+
   const getCategoryIcon = (category) => {
     const icons = {
       'Võ thuật': <Sword size={20} />,
@@ -81,7 +81,6 @@ const AchievementDetailModal = ({ achievement, onClose, onEdit }) => {
   };
 
   // Get border color based on gender
-  // Lấy màu border avatar theo giới tính
   const getGenderAccent = (gender) => {
     const accents = {
       F: '#f9a8d4', // pink-300
@@ -91,10 +90,10 @@ const AchievementDetailModal = ({ achievement, onClose, onEdit }) => {
     return accents?.[gender] || accents.other;
   };
 
-  // Giả lập dữ liệu nếu thiếu
+  // Ensure images array exists
   const images = achievement.images && achievement.images.length > 0
     ? achievement.images
-    : [achievement.image || "https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=1000&auto=format&fit=crop"];
+    : (achievement.image ? [achievement.image] : []);
 
   const displayAvatar = achievement.avatar || "https://i.pravatar.cc/150?u=" + achievement.id;
 
@@ -174,8 +173,7 @@ const AchievementDetailModal = ({ achievement, onClose, onEdit }) => {
                       className="w-full h-full rounded-full object-cover border-2 border-[#0f111a]"
                     />
                   </div>
-                  {/* Online status dot */}
-                  <div className="absolute bottom-1 right-1 w-3 h-3 bg-teal-400 rounded-full border-2 border-[#0f111a]"></div>
+
                 </div>
 
                 <div>
@@ -201,68 +199,70 @@ const AchievementDetailModal = ({ achievement, onClose, onEdit }) => {
             </div>
 
             {/* 3. Main Image Carousel */}
-            <div className="relative w-full rounded-2xl overflow-hidden group bg-black/40">
-              <div className="aspect-video relative">
-                <img
-                  src={images[currentImageIndex]}
-                  alt={`Achievement Evidence ${currentImageIndex + 1}`}
-                  className="w-full h-full object-contain transition-opacity duration-300"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0f111a] via-transparent to-transparent opacity-60"></div>
+            {images.length > 0 && (
+              <div className="relative w-full rounded-2xl overflow-hidden group bg-black/40">
+                <div className="aspect-video relative">
+                  <img
+                    src={images[currentImageIndex]}
+                    alt={`Achievement Evidence ${currentImageIndex + 1}`}
+                    className="w-full h-full object-contain transition-opacity duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0f111a] via-transparent to-transparent opacity-60"></div>
 
-                {/* Navigation Arrows */}
+                  {/* Navigation Arrows */}
+                  {images.length > 1 && (
+                    <>
+                      {/* Left Arrow */}
+                      <button
+                        onClick={() => setCurrentImageIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1))}
+                        className="absolute left-4 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/50 hover:bg-black/70 text-white opacity-0 group-hover:opacity-100 transition-all duration-300 z-10"
+                      >
+                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                        </svg>
+                      </button>
+
+                      {/* Right Arrow */}
+                      <button
+                        onClick={() => setCurrentImageIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1))}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/50 hover:bg-black/70 text-white opacity-0 group-hover:opacity-100 transition-all duration-300 z-10"
+                      >
+                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                        </svg>
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                {/* Navigation Dots */}
                 {images.length > 1 && (
-                  <>
-                    {/* Left Arrow */}
-                    <button
-                      onClick={() => setCurrentImageIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1))}
-                      className="absolute left-4 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/50 hover:bg-black/70 text-white opacity-0 group-hover:opacity-100 transition-all duration-300 z-10"
-                    >
-                      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                      </svg>
-                    </button>
+                  <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-2 z-10">
+                    {images.map((_, index) => (
+                      <button
+                        key={index}
+                        onClick={() => setCurrentImageIndex(index)}
+                        className={`transition-all duration-300 rounded-full ${index === currentImageIndex
+                          ? 'w-2 h-2 bg-white scale-125'
+                          : 'w-2 h-2 bg-white/40 hover:bg-white/60'
+                          }`}
+                        aria-label={`Go to image ${index + 1}`}
+                      />
+                    ))}
+                  </div>
+                )}
 
-                    {/* Right Arrow */}
-                    <button
-                      onClick={() => setCurrentImageIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1))}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/50 hover:bg-black/70 text-white opacity-0 group-hover:opacity-100 transition-all duration-300 z-10"
-                    >
-                      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                      </svg>
-                    </button>
-                  </>
+                {/* Image Counter */}
+                {images.length > 1 && (
+                  <div className="absolute top-4 right-4 px-3 py-1 rounded-full bg-black/60 text-white text-sm z-10">
+                    {currentImageIndex + 1} / {images.length}
+                  </div>
                 )}
               </div>
-
-              {/* Navigation Dots */}
-              {images.length > 1 && (
-                <div className="absolute bottom-4 left-0 right-0 flex justify-center gap-2 z-10">
-                  {images.map((_, index) => (
-                    <button
-                      key={index}
-                      onClick={() => setCurrentImageIndex(index)}
-                      className={`transition-all duration-300 rounded-full ${index === currentImageIndex
-                        ? 'w-2 h-2 bg-white scale-125'
-                        : 'w-2 h-2 bg-white/40 hover:bg-white/60'
-                        }`}
-                      aria-label={`Go to image ${index + 1}`}
-                    />
-                  ))}
-                </div>
-              )}
-
-              {/* Image Counter */}
-              {images.length > 1 && (
-                <div className="absolute top-4 right-4 px-3 py-1 rounded-full bg-black/60 text-white text-sm z-10">
-                  {currentImageIndex + 1} / {images.length}
-                </div>
-              )}
-            </div>
+            )}
 
             {/* 4. Content Body */}
-            <div className="space-y-4">
+            <div className={`space-y-4 ${images.length === 0 ? 'py-8' : ''}`}>
               <div className="flex items-center gap-2 text-sm text-gray-400">
                 <Calendar size={16} />
                 <span>{new Date(achievement.date).toLocaleDateString('vi-VN', { day: 'numeric', month: 'long', year: 'numeric' })}</span>

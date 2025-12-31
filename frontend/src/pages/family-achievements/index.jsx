@@ -47,7 +47,12 @@ const FamilyAchievementsDashboard = () => {
                 description: 'Tốt nghiệp Thủ khoa Đại học Khoa học tự nhiên',
                 date: '2024-06-20',
                 generation: '4',
-                gender: 'F'
+                gender: 'F',
+                images: [
+                    "https://images.unsplash.com/photo-1555597673-b21d5c935865?q=80&w=1000&auto=format&fit=crop",
+                    "https://images.unsplash.com/photo-1517466787929-bc90951d6db0?q=80&w=1000&auto=format&fit=crop",
+                    "https://images.unsplash.com/photo-1599058945522-28d584b6f0ff?q=80&w=1000&auto=format&fit=crop"
+                ]
             },
             {
                 id: 3,
@@ -120,7 +125,7 @@ const FamilyAchievementsDashboard = () => {
         setFilteredAchievements(filtered);
     }, [filters, achievements]);
 
-    // ✅ Handler để thêm achievement mới
+    //  Handler để thêm achievement mới
     const handleAddAchievement = (newAchievement) => {
         const achievement = {
             ...newAchievement,
@@ -128,7 +133,7 @@ const FamilyAchievementsDashboard = () => {
             date: newAchievement?.date || new Date()?.toISOString()?.split('T')?.[0]
         };
         setAchievements(prev => [...prev, achievement]);
-        setShowForm(false);
+        // Modal will be closed by component after notification
     };
 
     // Handler để cập nhật achievement
@@ -168,7 +173,7 @@ const FamilyAchievementsDashboard = () => {
     };
 
     return (
-        <div className="h-screen overflow-y-auto no-scrollbar text-foreground relative overflow-x-hidden">
+        <div className="min-h-screen text-foreground relative overflow-x-hidden">
             {/* Header */}
             <Header />
 

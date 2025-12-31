@@ -206,3 +206,79 @@ export const getUnreadCount = async () => {
     return 0;
   }
 };
+
+// Handle join request (approve/reject)
+export const handleJoinRequest = async (familyId, requestId, action) => {
+  try {
+    const token = getAuthToken();
+    const response = await fetch(`${API_URL}/api/families/${familyId}/join-requests/${requestId}`, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ action }), // 'APPROVE' or 'REJECT'
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to handle join request');
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Error handling join request:', error);
+    throw error;
+  }
+};
+
+// Handle member request (approve/reject)
+export const handleMemberRequest = async (familyId, requestId, action) => {
+  try {
+    const token = getAuthToken();
+    const response = await fetch(
+      `${API_URL}/api/families/${familyId}/member-requests/${requestId}`,
+      {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ action }), // 'APPROVE' or 'REJECT'
+      }
+    );
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to handle member request');
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Error handling member request:', error);
+    throw error;
+  }
+};
+
+// Trigger scheduled reminders manually (for testing)
+export const triggerScheduledReminders = async () => {
+  try {
+    const token = getAuthToken();
+    const response = await fetch(`${API_URL}/api/notifications/trigger-reminders`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to trigger reminders');
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Error triggering reminders:', error);
+    throw error;
+  }
+};

@@ -1,20 +1,47 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import NotificationDropdown from './NotificationDropdown';
 import NotificationDetailModal from './NotificationDetailModal';
-import { fetchNotifications } from '../../services/notificationService';
+import { useSocket } from '../../contexts/SocketContext';
+import {
+  fetchNotifications,
+  markNotificationAsRead,
+  markAllNotificationsAsRead,
+  handleJoinRequest,
+  handleMemberRequest,
+} from '../../services/notificationService';
 
 const NotificationBell = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
+  const [loading, setLoading] = useState(false);
   const ref = useRef(null);
+  
+  // Socket context for real-time notifications
+  const { notifications: socketNotifications, removeNotification, isConnected } = useSocket();
+
+  // Load notifications
+  const loadNotifications = useCallback(async () => {
+    try {
+      const data = await fetchNotifications();
+      setNotifications(data);
+    } catch (error) {
+      console.error('Failed to load notifications:', error);
+    }
+  }, []);
 
   useEffect(() => {
-    let mounted = true;
-    fetchNotifications().then((data) => mounted && setNotifications(data));
-    return () => {
-      mounted = false;
-    };
-  }, []);
+    loadNotifications();
+    // Reduce polling frequency since we have real-time updates
+    const interval = setInterval(loadNotifications, 120000); // 2 minutes instead of 30 seconds
+    return () => clearInterval(interval);
+  }, [loadNotifications]);
+
+  // Merge socket notifications with fetched notifications
+  const allNotifications = React.useMemo(() => {
+    const fetchedIds = new Set(notifications.map(n => n.id));
+    const uniqueSocketNotifications = socketNotifications.filter(n => !fetchedIds.has(n.id));
+    return [...uniqueSocketNotifications, ...notifications];
+  }, [notifications, socketNotifications]);
 
   useEffect(() => {
     const onDocClick = (e) => {
@@ -24,10 +51,101 @@ const NotificationBell = () => {
     return () => document.removeEventListener('mousedown', onDocClick);
   }, []);
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  const unreadCount = allNotifications.filter((n) => !n.read).length;
 
   const [modalNotification, setModalNotification] = useState(null);
   const [busyId, setBusyId] = useState(null);
+
+  // Mark single notification as read
+  const handleMarkAsRead = useCallback(async (id) => {
+    try {
+      await markNotificationAsRead(id);
+      setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+      // Also remove from socket notifications if it's a real-time one
+      removeNotification(id);
+    } catch (error) {
+      console.error('Failed to mark as read:', error);
+    }
+  }, [removeNotification]);
+
+  // Mark all notifications as read
+  const handleMarkAllAsRead = useCallback(async () => {
+    try {
+      await markAllNotificationsAsRead();
+      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    } catch (error) {
+      console.error('Failed to mark all as read:', error);
+    }
+  }, []);
+
+  // Determine if notification needs action (Accept/Reject)
+  const needsAction = (notification) => {
+    return ['JOIN_REQUEST', 'MEMBER_REQUEST'].includes(notification.type);
+  };
+
+  // Handle Accept action
+  const handleAccept = useCallback(async () => {
+    if (!modalNotification) return;
+
+    setBusyId(modalNotification.id);
+    try {
+      const familyId = modalNotification.familyId;
+      const requestId = modalNotification.data?.requestId || modalNotification.refId;
+
+      if (modalNotification.type === 'JOIN_REQUEST') {
+        await handleJoinRequest(familyId, requestId, 'APPROVE');
+      } else if (modalNotification.type === 'MEMBER_REQUEST') {
+        await handleMemberRequest(familyId, requestId, 'APPROVE');
+      }
+
+      // Mark as read and refresh
+      await markNotificationAsRead(modalNotification.id);
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === modalNotification.id ? { ...n, read: true } : n))
+      );
+
+      // Refresh notifications to get updated data
+      await loadNotifications();
+    } catch (error) {
+      console.error('Failed to accept:', error);
+      alert('Không thể chấp nhận yêu cầu: ' + error.message);
+    } finally {
+      setBusyId(null);
+      setModalNotification(null);
+    }
+  }, [modalNotification, loadNotifications]);
+
+  // Handle Reject action
+  const handleReject = useCallback(async () => {
+    if (!modalNotification) return;
+
+    setBusyId(modalNotification.id);
+    try {
+      const familyId = modalNotification.familyId;
+      const requestId = modalNotification.data?.requestId || modalNotification.refId;
+
+      if (modalNotification.type === 'JOIN_REQUEST') {
+        await handleJoinRequest(familyId, requestId, 'REJECT');
+      } else if (modalNotification.type === 'MEMBER_REQUEST') {
+        await handleMemberRequest(familyId, requestId, 'REJECT');
+      }
+
+      // Mark as read and refresh
+      await markNotificationAsRead(modalNotification.id);
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === modalNotification.id ? { ...n, read: true } : n))
+      );
+
+      // Refresh notifications
+      await loadNotifications();
+    } catch (error) {
+      console.error('Failed to reject:', error);
+      alert('Không thể từ chối yêu cầu: ' + error.message);
+    } finally {
+      setBusyId(null);
+      setModalNotification(null);
+    }
+  }, [modalNotification, loadNotifications]);
 
   return (
     <div className="relative mr-4" ref={ref}>
@@ -62,11 +180,10 @@ const NotificationBell = () => {
 
       {isOpen && (
         <NotificationDropdown
-          notifications={notifications}
+          notifications={allNotifications}
           onClose={() => setIsOpen(false)}
-          onMarkAsRead={(id) =>
-            setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)))
-          }
+          onMarkAsRead={handleMarkAsRead}
+          onMarkAllAsRead={handleMarkAllAsRead}
           onOpenDetail={(n) => setModalNotification(n)}
         />
       )}
@@ -76,26 +193,8 @@ const NotificationBell = () => {
           notification={modalNotification}
           busy={busyId === modalNotification.id}
           onClose={() => setModalNotification(null)}
-          onAccept={async () => {
-            setBusyId(modalNotification.id);
-            // TODO: implement accept (API / Firebase)
-            await new Promise((r) => setTimeout(r, 700));
-            setNotifications((prev) =>
-              prev.map((n) => (n.id === modalNotification.id ? { ...n, read: true } : n))
-            );
-            setBusyId(null);
-            setModalNotification(null);
-          }}
-          onReject={async () => {
-            setBusyId(modalNotification.id);
-            // TODO: implement reject
-            await new Promise((r) => setTimeout(r, 700));
-            setNotifications((prev) =>
-              prev.map((n) => (n.id === modalNotification.id ? { ...n, read: true } : n))
-            );
-            setBusyId(null);
-            setModalNotification(null);
-          }}
+          onAccept={needsAction(modalNotification) ? handleAccept : null}
+          onReject={needsAction(modalNotification) ? handleReject : null}
         />
       )}
     </div>
