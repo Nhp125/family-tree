@@ -216,7 +216,7 @@ const NotificationDropdown = ({
                   }}
                   className="text-left w-full group/btn"
                 >
-                  <div className="flex flex-col gap-1">
+                  <div className="flex flex-col gap-1 w-full">
                     <div className="flex items-start justify-between gap-2">
                       <p className="text-sm text-foreground leading-relaxed flex-1 group-hover/btn:text-accent transition-colors">
                         {typeToText(n)}
@@ -228,9 +228,17 @@ const NotificationDropdown = ({
                         />
                       )}
                     </div>
-                    <span className="text-xs text-muted-foreground font-medium">
-                      {timeAgo(n.createdAt)}
-                    </span>
+                    <div className="flex items-center justify-between gap-2 mt-0.5">
+                      <span className="text-xs text-muted-foreground font-medium">
+                        {timeAgo(n.createdAt)}
+                      </span>
+                      {n.familyName && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-2xl text-[10px] font-medium bg-accent/10 text-accent border border-accent/20">
+                          {n.familyName}
+                          <span className="ml-1.5 opacity-60">({n.familyId})</span>
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </button>
               </div>

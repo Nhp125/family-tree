@@ -1,11 +1,13 @@
 import { Request, Response } from "express";
 import notificationService from "../services/notification.service";
+import schedulerService from "../services/scheduler.service";
 
 export class NotificationController {
   // Get all notifications for the authenticated user
   async getUserNotifications(req: Request, res: Response) {
     try {
-      const userId = (req as any).user.userId;
+      const userId = (req as any).user.id;
+
       const notifications = await notificationService.getUserNotifications(
         userId
       );
@@ -20,7 +22,7 @@ export class NotificationController {
   // Mark a notification as read
   async markAsRead(req: Request, res: Response) {
     try {
-      const userId = (req as any).user.userId;
+      const userId = (req as any).user.id;
       const { id } = req.params;
 
       if (!id) {
@@ -41,7 +43,7 @@ export class NotificationController {
   // Mark all notifications as read
   async markAllAsRead(req: Request, res: Response) {
     try {
-      const userId = (req as any).user.userId;
+      const userId = (req as any).user.id;
 
       await notificationService.markAllAsRead(userId);
 
@@ -55,12 +57,29 @@ export class NotificationController {
   // Get unread count
   async getUnreadCount(req: Request, res: Response) {
     try {
-      const userId = (req as any).user.userId;
+      const userId = (req as any).user.id;
       const count = await notificationService.getUnreadCount(userId);
 
       res.json({ count });
     } catch (error: any) {
       console.error("Error getting unread count:", error);
+      res.status(500).json({ error: error.message });
+    }
+  }
+
+  // Manually trigger scheduled reminders (for testing/admin)
+  async triggerScheduledReminders(_req: Request, res: Response) {
+    try {
+      console.log("📅 Manual trigger of scheduled reminders requested");
+
+      await schedulerService.runDailyTasks();
+
+      res.json({
+        message: "Scheduled reminders triggered successfully",
+        timestamp: new Date().toISOString(),
+      });
+    } catch (error: any) {
+      console.error("Error triggering scheduled reminders:", error);
       res.status(500).json({ error: error.message });
     }
   }

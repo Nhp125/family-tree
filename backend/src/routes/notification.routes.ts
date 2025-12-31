@@ -89,4 +89,22 @@ router.post(
   notificationController.markAsRead
 );
 
+/**
+ * @swagger
+ * /api/notifications/trigger-reminders:
+ *   post:
+ *     summary: Manually trigger scheduled reminders (birthday, anniversary, event)
+ *     tags: [Notifications]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Reminders triggered successfully
+ */
+router.post(
+  "/trigger-reminders",
+  authenticateToken,
+  notificationController.triggerScheduledReminders
+);
+
 export default router;
