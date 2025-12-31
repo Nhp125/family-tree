@@ -157,7 +157,7 @@ export class NotificationService {
       },
     });
 
-    return notifications.map((n: any) => ({
+        return notifications.map((n: any) => ({
       id: n.id,
       type: n.type,
       title: n.title,
