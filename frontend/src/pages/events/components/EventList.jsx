@@ -53,23 +53,25 @@ const EventList = ({ events, selectedDate, onClearSelection, onEdit, onDelete })
   const displayEvents = getUpcomingEvents();
 
   const getEventTypeLabel = (type) => {
+    const key = (type || '').toLowerCase();
     const typeLabels = {
       birthday: 'Sinh nhật',
       memorial: 'Giỗ',
       wedding: 'Đám cưới',
       other: 'Khác',
     };
-    return typeLabels?.[type] || 'Khác';
+    return typeLabels?.[key] || 'Khác';
   };
 
   const getEventTypeColor = (type) => {
+    const key = (type || '').toLowerCase();
     const typeColors = {
       birthday: 'bg-accent/20 text-accent border-accent/30',
       memorial: 'bg-secondary/20 text-secondary border-secondary/30',
       wedding: 'bg-cosmic-energy/20 text-cosmic-energy border-cosmic-energy/30',
       other: 'bg-nebula-accent/20 text-nebula-accent border-nebula-accent/30',
     };
-    return typeColors?.[type] || 'bg-muted/20 text-muted-foreground border-muted/30';
+    return typeColors?.[key] || 'bg-muted/20 text-muted-foreground border-muted/30';
   };
 
   const formatDate = (dateStr) => {
