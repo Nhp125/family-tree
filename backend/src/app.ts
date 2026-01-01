@@ -9,6 +9,7 @@ import familyRoutes from "./routes/family.routes";
 import memberRoutes from "./routes/member.routes";
 import memberRequestRoutes from "./routes/member-request.routes";
 import notificationRoutes from "./routes/notification.routes";
+import confessionRoutes from './routes/confession.routes';
 
 const app = express();
 
@@ -89,6 +90,7 @@ app.use("/api/families", familyRoutes);
 app.use("/api/families", memberRoutes); // Member routes nested under families
 app.use("/api/families", memberRequestRoutes); // Member request routes nested under families
 app.use("/api/notifications", notificationRoutes);
+app.use('/api/families', confessionRoutes); // Confession routes nested under families
 
 // TODO: Add more routes as features are implemented
 // app.use('/api/events', eventRoutes);
