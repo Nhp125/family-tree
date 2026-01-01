@@ -3,23 +3,28 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const AddEventForm = ({ onSubmit, onClose }) => {
-  const [formData, setFormData] = useState({
+  const defaultFormData = {
     name: '',
-    type: 'birthday',
+    type: 'BIRTHDAY',
     date: '',
     time: '12:00',
     reminder: '1',
     description: '',
-  });
+  };
+
+  const [formData, setFormData] = useState(defaultFormData);
 
   const [errors, setErrors] = useState({});
   const [notification, setNotification] = useState(null);
 
+  // NOTE: The `value` field MUST match backend's expected eventType values
+  // to avoid everything falling back to "Khác".
+  // Adjust these strings if backend enum/contract changes.
   const eventTypes = [
-    { value: 'birthday', label: 'Sinh nhật' },
-    { value: 'memorial', label: 'Giỗ' },
-    { value: 'wedding', label: 'Đám cưới' },
-    { value: 'other', label: 'Khác' },
+    { value: 'BIRTHDAY', label: 'Sinh nhật' },
+    { value: 'MEMORIAL', label: 'Giỗ' },
+    { value: 'WEDDING', label: 'Đám cưới' },
+    { value: 'OTHER', label: 'Khác' },
   ];
 
   const reminderOptions = [
@@ -71,35 +76,31 @@ const AddEventForm = ({ onSubmit, onClose }) => {
   };
 
   // Handle form submission
-  const handleSubmit = async (e) => {
+  const handleSubmit = async async (e) => {
     e?.preventDefault();
 
     if (validateForm()) {
       try {
-        // Send form data to parent handler
-        await onSubmit(formData);
+        // onSubmit should return true/false (or truthy) based on API success
+        const result = await onSubmit(formData);
 
-        // Show success notification
-        showNotification('Thêm sự kiện thành công!', 'success');
+        if (result !== false) {
+          // Show success notification
+          showNotification('Thêm sự kiện thành công!', 'success');
 
-        // Reset form data after successful submission
-        setFormData({
-          name: '',
-          type: 'birthday',
-          date: '',
-          time: '12:00',
-          reminder: '1',
-          description: '',
-        });
+          setFormData(defaultFormData);
 
-        // Close notification and modal after 300ms
-        setTimeout(() => {
-          closeNotification();
-          onClose();
-        }, 300);
-      } catch (error) {
-        console.error('Error adding event:', error);
-        showNotification('Có lỗi xảy ra, vui lòng thử lại', 'error');
+          // Close modal after 0.5s
+          setTimeout(() => {
+            closeNotification();
+            onClose();
+          }, 500);
+        } else {
+          showNotification('Tạo sự kiện thất bại. Vui lòng thử lại.', 'warning');
+        }
+      } catch (err) {
+        console.error('Add event failed in form:', err);
+        showNotification('Tạo sự kiện thất bại. Vui lòng thử lại.', 'warning');
       }
     }
   };

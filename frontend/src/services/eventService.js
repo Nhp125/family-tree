@@ -29,29 +29,25 @@ export const fetchEvents = async (familyId, { eventType = 'all', dateFrom = '', 
 const buildEventPayload = (formData) => {
   const { name, type, date, time, reminder, description } = formData;
 
-  // Combine date + time to ISO string (backend expects full datetime)
-  const eventDate = time
-    ? new Date(`${date}T${time}:00`).toISOString()
-    : new Date(`${date}T12:00:00`).toISOString();
 
-  // UI `reminder` is in days (string); backend stores minutes as string
-  // Conversion: days * 24 * 60
-  let reminderMinutes = null;
+  const payload = {
+    name,
+    type,
+    date,
+    time,
+  };
+
+  if (description && description.trim()) {
+    payload.description = description.trim();
+  }
+  
+  
   if (reminder !== undefined && reminder !== null && reminder !== '') {
     const days = Number(reminder);
     if (!Number.isNaN(days)) {
-      reminderMinutes = String(days * 24 * 60);
+      payload.reminderDays = days;
     }
   }
-
-  const payload = {
-    title: name,
-    type,
-    eventDate,
-  };
-
-  if (description) payload.description = description;
-  if (reminderMinutes !== null) payload.reminder = reminderMinutes;
 
   return payload;
 };

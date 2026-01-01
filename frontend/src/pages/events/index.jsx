@@ -10,6 +10,7 @@ import { Plus } from 'lucide-react';
 import Footer from '../../components/ui/Footer';
 import { useAuth } from '../../contexts/AuthContext';
 import { fetchEvents, createEvent, updateEvent, deleteEvent } from '../../services/eventService';
+import { getCurrentFamilyId, initializeFamilyId } from '../../services/familyService';
 
 const CalendarEventsStellarMemory = () => {
   const { currentUser } = useAuth();
@@ -25,39 +26,50 @@ const CalendarEventsStellarMemory = () => {
     dateFrom: '',
     dateTo: '',
   });
+  const [activeFamilyId, setActiveFamilyId] = useState(null);
 
-  // NOTE: We derive active family from the current user.
-  // Backend currently does not embed families directly in AuthController responses,
-  // so the user object stored in localStorage should be extended on the frontend
-  // after user chooses/join a family. Here we support two common shapes:
-  // 1) currentUser.familyId
-  // 2) currentUser.family.id
-  const activeFamilyId = useMemo(() => {
-    if (!currentUser) return null;
-    // Adjust this mapping if user object stores family differently (e.g. currentUser.family.id)
-    return currentUser.familyId || currentUser.family?.id || null;
+  // Initialize active family using familyService (localStorage + /families API)
+  useEffect(() => {
+    const setupFamily = async () => {
+      // If there's already a family selected, use it
+      let id = getCurrentFamilyId();
+
+      // If not, try to initialize from API (pick first family)
+      if (!id && currentUser) {
+        id = await initializeFamilyId();
+      }
+
+      if (id) {
+        setActiveFamilyId(id);
+      }
+    };
+
+    setupFamily();
   }, [currentUser]);
 
   const mapApiEventToUiEvent = (apiEvent) => {
-    // Backend fields: id, title, type, eventDate, reminder (minutes as string), description
+    // Backend fields: id, title, eventType (or type), eventDate, reminder (minutes as string), description
     const eventDate = apiEvent.eventDate ? new Date(apiEvent.eventDate) : null;
     const dateStr = eventDate ? eventDate.toISOString().split('T')[0] : '';
     const timeStr = eventDate
       ? eventDate.toTimeString().slice(0, 5) // HH:MM
       : '12:00';
 
-    let reminderDays = '1';
+  let reminderDays = '1';
     if (apiEvent.reminder != null) {
       const minutes = Number(apiEvent.reminder);
       if (!Number.isNaN(minutes)) {
         reminderDays = String(Math.round(minutes / (24 * 60)));
       }
     }
+    // Normalize event type to lowercase for consistent UI & filtering
+    const rawType = apiEvent.eventType || apiEvent.type || 'OTHER';
+    const normalizedType = rawType.toString().toLowerCase();
 
     return {
       id: apiEvent.id,
       name: apiEvent.title,
-      type: apiEvent.type,
+      type: normalizedType,
       date: dateStr,
       time: timeStr,
       reminder: reminderDays,
@@ -70,11 +82,12 @@ const CalendarEventsStellarMemory = () => {
     try {
       setLoading(true);
       setError(null);
-      const apiEvents = await fetchEvents(activeFamilyId, {
+      const res = await fetchEvents(activeFamilyId, {
         eventType: filters.eventType,
         dateFrom: filters.dateFrom,
         dateTo: filters.dateTo,
       });
+      const apiEvents = res.data ?? res;
       const uiEvents = apiEvents.map(mapApiEventToUiEvent);
       setEvents(uiEvents);
     } catch (error) {
@@ -126,19 +139,25 @@ const CalendarEventsStellarMemory = () => {
   const handleAddEvent = async (newEvent) => {
     if (!activeFamilyId) return;
     try {
-      const created = await createEvent(activeFamilyId, newEvent);
+      const res = await createEvent(activeFamilyId, newEvent);
+      const created = res.data ?? res;
       const uiEvent = mapApiEventToUiEvent(created);
       setEvents((prev) => [...prev, uiEvent]);
-      // Modal will be closed by component after notification inside AddEventForm
+      // Return true so AddEventForm can show success state
+      return true;
     } catch (error) {
       console.error('Failed to create event', error);
+      setError('Tạo sự kiện thất bại.');
+      // Signal failure so AddEventForm can show error state
+      return false;
     }
   };
 
   const handleUpdateEvent = async (updatedEvent) => {
     if (!activeFamilyId) return;
     try {
-      const updated = await updateEvent(activeFamilyId, updatedEvent.id, updatedEvent);
+      const res = await updateEvent(activeFamilyId, updatedEvent.id, updatedEvent);
+      const updated = res.data ?? res;
       const uiEvent = mapApiEventToUiEvent(updated);
       setEvents((prev) => prev.map((event) => (event.id === uiEvent.id ? uiEvent : event)));
       // Modal will be closed by component after notification inside EditEvent
