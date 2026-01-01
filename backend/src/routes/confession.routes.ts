@@ -183,7 +183,14 @@ router.get('/:id/confessions/:confessionId', authenticateToken, (req, res) =>
  *         description: Chỉ tác giả mới được sửa
  *       404:
  *         description: Không tìm thấy tâm sự
- *   delete:
+ */
+router.patch('/:id/confessions/:confessionId', authenticateToken, (req, res) =>
+  controller.update(req, res),
+);
+
+/**
+ * @swagger
+ * /api/families/{id}/confessions/{confessionId}:
  *   delete:
  *     summary: Xóa tâm sự (admin)
  *     tags: [Confessions]
@@ -195,11 +202,13 @@ router.get('/:id/confessions/:confessionId', authenticateToken, (req, res) =>
  *         required: true
  *         schema:
  *           type: string
+ *         description: Family ID
  *       - in: path
  *         name: confessionId
  *         required: true
  *         schema:
  *           type: string
+ *         description: Confession ID
  *     responses:
  *       200:
  *         description: Xóa tâm sự thành công
@@ -210,10 +219,6 @@ router.get('/:id/confessions/:confessionId', authenticateToken, (req, res) =>
  *       404:
  *         description: Không tìm thấy tâm sự
  */
-router.patch('/:id/confessions/:confessionId', authenticateToken, (req, res) =>
-  controller.update(req, res),
-);
-
 router.delete('/:id/confessions/:confessionId', authenticateToken, (req, res) =>
   controller.delete(req, res),
 );
