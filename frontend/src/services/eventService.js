@@ -27,7 +27,7 @@ export const fetchEvents = async (familyId, { eventType = 'all', dateFrom = '', 
 
 // Map UI form data -> backend payload
 const buildEventPayload = (formData) => {
-  const { name, type, date, time, reminder, description } = formData;
+  const { name, type, date, time, reminder, description, timeZone } = formData;
 
 
   const payload = {
@@ -36,6 +36,11 @@ const buildEventPayload = (formData) => {
     date,
     time,
   };
+
+  // Always send client timezone when available so backend can convert local time to UTC
+  if (timeZone) {
+    payload.timeZone = timeZone;
+  }
 
   if (description && description.trim()) {
     payload.description = description.trim();

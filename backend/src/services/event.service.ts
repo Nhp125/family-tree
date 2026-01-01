@@ -7,6 +7,7 @@ export interface CreateEventInput {
   type: string;
   date: string; // yyyy-MM-dd
   time: string; // HH:mm
+  timeZone?: string; // IANA timezone from client (e.g. "Asia/Ho_Chi_Minh")
   reminderDays?: number | null;
   description?: string | null;
 }
@@ -19,6 +20,7 @@ export interface UpdateEventInput {
   type?: string;
   date?: string;
   time?: string;
+  timeZone?: string;
   reminderDays?: number | null;
   description?: string | null;
 }
@@ -58,9 +60,74 @@ export class EventService {
     return family;
   }
 
-  private parseDateTime(date: string, time: string) {
+  private parseDateTime(date: string, time: string, timeZone?: string) {
     if (!date || !time) {
       throw this.buildValidationError('Ngày và giờ sự kiện không hợp lệ');
+    }
+
+    const [yearStr, monthStr, dayStr] = date.split('-');
+    const [hourStr, minuteStr] = time.split(':');
+    const year = Number(yearStr);
+    const month = Number(monthStr) - 1; // 0-based
+    const day = Number(dayStr);
+    const hour = Number(hourStr);
+    const minute = Number(minuteStr);
+
+    if (
+      !Number.isFinite(year) ||
+      !Number.isFinite(month) ||
+      !Number.isFinite(day) ||
+      !Number.isFinite(hour) ||
+      !Number.isFinite(minute)
+    ) {
+      throw this.buildValidationError('Ngày và giờ sự kiện không hợp lệ');
+    }
+
+    if (timeZone) {
+      try {
+        const utcGuess = Date.UTC(year, month, day, hour, minute, 0);
+
+        const dtf = new Intl.DateTimeFormat('en-US', {
+          timeZone,
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false,
+        });
+
+        const parts = dtf.formatToParts(new Date(utcGuess));
+        const get = (t: string) => parts.find((p) => p.type === t)?.value;
+
+        const tzYear = Number(get('year'));
+        const tzMonth = Number(get('month')) - 1;
+        const tzDay = Number(get('day'));
+        const tzHour = Number(get('hour'));
+        const tzMinute = Number(get('minute'));
+        const tzSecond = Number(get('second'));
+
+        const desiredLocal = Date.UTC(year, month, day, hour, minute, 0);
+        const actualLocal = Date.UTC(tzYear, tzMonth, tzDay, tzHour, tzMinute, tzSecond);
+        //Calculate the offset between desired UTC for db and actual local time
+        const offsetMillis = desiredLocal - actualLocal;
+        const finalUtcMillis = utcGuess + offsetMillis;
+        const finalUtc = new Date(finalUtcMillis);
+
+        if (isNaN(finalUtc.getTime())) {
+          throw new Error('Invalid date after timezone conversion');
+        }
+
+        return finalUtc;
+      } catch (e) {
+        console.error('EventService.parseDateTime timezone error, falling back to UTC parse:', {
+          error: e,
+          date,
+          time,
+          timeZone,
+        });
+      }
     }
 
     const iso = `${date}T${time}:00.000Z`;
@@ -81,7 +148,7 @@ export class EventService {
   }
 
   async createEvent(input: CreateEventInput) {
-    const { familyId, userId, name, type, date, time, reminderDays, description } = input;
+    const { familyId, userId, name, type, date, time, timeZone, reminderDays, description } = input;
 
     if (!name || typeof name !== 'string' || !name.trim()) {
       throw this.buildValidationError('Tên sự kiện là bắt buộc');
@@ -90,9 +157,9 @@ export class EventService {
       throw this.buildValidationError('Loại sự kiện là bắt buộc');
     }
 
-    await this.ensureFamilyMembership(familyId, userId);
+  await this.ensureFamilyMembership(familyId, userId);
 
-    const eventDate = this.parseDateTime(date, time);
+  const eventDate = this.parseDateTime(date, time, timeZone);
     const reminder = this.normalizeReminder(reminderDays);
 
     const event = await prisma.event.create({
@@ -163,7 +230,7 @@ export class EventService {
   }
 
   async updateEvent(input: UpdateEventInput) {
-    const { familyId, userId, eventId, name, type, date, time, reminderDays, description } = input;
+    const { familyId, userId, eventId, name, type, date, time, timeZone, reminderDays, description } = input;
 
     await this.ensureFamilyMembership(familyId, userId);
 
@@ -204,7 +271,7 @@ export class EventService {
     if (typeof date !== 'undefined' || typeof time !== 'undefined') {
       const currentDateStr = date ?? existing.eventDate.toISOString().slice(0, 10);
       const currentTimeStr = time ?? existing.eventDate.toISOString().slice(11, 16);
-      data.eventDate = this.parseDateTime(currentDateStr, currentTimeStr);
+      data.eventDate = this.parseDateTime(currentDateStr, currentTimeStr, timeZone);
     }
 
     if (typeof reminderDays !== 'undefined') {

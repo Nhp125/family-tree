@@ -10,6 +10,7 @@ const AddEventForm = ({ onSubmit, onClose }) => {
     time: '12:00',
     reminder: '1',
     description: '',
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
   };
 
   const [formData, setFormData] = useState(defaultFormData);

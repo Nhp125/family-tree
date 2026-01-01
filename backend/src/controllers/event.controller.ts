@@ -16,7 +16,7 @@ export class EventController {
 
       const familyId = req.params.familyId as string;
       const userId = req.user.id as string;
-      const { name, type, date, time, reminderDays, description } = req.body;
+      const { name, type, date, time, reminderDays, description, timeZone } = req.body;
 
       const input: CreateEventInput = {
         familyId,
@@ -25,6 +25,7 @@ export class EventController {
         type,
         date,
         time,
+        timeZone,
         reminderDays,
         description,
       };
@@ -117,7 +118,7 @@ export class EventController {
       const familyId = req.params.familyId as string;
       const eventId = req.params.eventId as string;
       const userId = req.user.id as string;
-      const { name, type, date, time, reminderDays, description } = req.body;
+      const { name, type, date, time, reminderDays, description, timeZone } = req.body;
 
       const input: UpdateEventInput = {
         familyId,
@@ -127,6 +128,7 @@ export class EventController {
         type,
         date,
         time,
+        timeZone,
         reminderDays,
         description,
       };
