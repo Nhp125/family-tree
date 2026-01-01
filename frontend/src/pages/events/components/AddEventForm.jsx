@@ -77,7 +77,7 @@ const AddEventForm = ({ onSubmit, onClose }) => {
   };
 
   // Handle form submission
-  const handleSubmit = async async (e) => {
+  const handleSubmit = async (e) => {
     e?.preventDefault();
 
     if (validateForm()) {
