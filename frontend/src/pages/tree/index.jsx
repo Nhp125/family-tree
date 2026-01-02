@@ -2,13 +2,13 @@ import React, { useEffect } from "react";
 import Header from "../../components/ui/Header";
 import Footer from "../../components/ui/Footer";
 import TreeViewer from "./components/treeViewer";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { getCurrentFamilyId, setCurrentFamilyId } from "../../services/familyService";
-import { useParams } from "react-router-dom";
 
 const TreePage = ({ hideActions = false }) => {
   const [currentFamilyId, setCurrentFamilyIdState] = React.useState(null);
   const location = useLocation();
+  const navigate = useNavigate();
   const params = useParams();
 
   useEffect(() => {
@@ -20,8 +20,14 @@ const TreePage = ({ hideActions = false }) => {
     } else {
       const id = getCurrentFamilyId();
       setCurrentFamilyIdState(id);
+      
+      // Auto-redirect: Nếu đang ở trang explore (/explore) và đã có family được chọn,
+      // tự động chuyển đến trang cây gia phả của family đó
+      if (!hideActions && id) {
+        navigate(`/family-tree/${id}`, { replace: true });
+      }
     }
-  }, [params.id]);
+  }, [params.id, hideActions, navigate]);
 
   return (
     <div className="min-h-screen flex flex-col">
