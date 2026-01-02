@@ -282,3 +282,68 @@ export const triggerScheduledReminders = async () => {
     throw error;
   }
 };
+
+// Get link suggestions for join request (autoMatch and possibleMatches)
+export const getJoinRequestSuggestions = async (familyId, requestId) => {
+  try {
+    const token = getAuthToken();
+    const response = await fetch(
+      `${API_URL}/api/families/${familyId}/join-requests/${requestId}/suggestions`,
+      {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      }
+    );
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to get suggestions');
+    }
+
+    const result = await response.json();
+    return result.data;
+  } catch (error) {
+    console.error('Error getting join request suggestions:', error);
+    throw error;
+  }
+};
+
+// Approve join request with link option (AUTO/MANUAL/NEW)
+export const approveJoinRequestWithLink = async (familyId, requestId, linkOption, memberId = null) => {
+  try {
+    const token = getAuthToken();
+    const body = {
+      action: 'APPROVE',
+      linkOption,
+    };
+    
+    if (linkOption === 'MANUAL' && memberId) {
+      body.memberId = memberId;
+    }
+
+    const response = await fetch(
+      `${API_URL}/api/families/${familyId}/join-requests/${requestId}/approve`,
+      {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(body),
+      }
+    );
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to approve with link');
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Error approving join request with link:', error);
+    throw error;
+  }
+};
