@@ -541,6 +541,7 @@ export const transformMemberForList = (member) => {
     spouseId: member.spouseId || null,
     fatherId: member.fatherId || null,
     motherId: member.motherId || null,
+    linkedUserId: member.linkedUserId || null,
   };
 };
 

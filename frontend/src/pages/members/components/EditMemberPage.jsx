@@ -26,7 +26,11 @@ const EditMemberPage = () => {
   useEffect(() => {
     const fetchMemberData = async () => {
       try {
-        const data = await getMemberById(id);
+        const familyId = getCurrentFamilyId();
+        if (!familyId) {
+          throw new Error('Chưa chọn gia đình');
+        }
+        const data = await getMemberById(familyId, id);
         setMemberData(data);
       } catch (err) {
         setError(err.message);
@@ -41,7 +45,11 @@ const EditMemberPage = () => {
   const handleUpdateMember = async (updatedData) => {
     setLoading(true);
     try {
-      await updateMember(id, updatedData);
+      const familyId = getCurrentFamilyId();
+      if (!familyId) {
+        throw new Error('Chưa chọn gia đình');
+      }
+      await updateMember(familyId, id, updatedData);
       navigate(`/members/${id}`);
     } catch (err) {
       setError(err.message);

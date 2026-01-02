@@ -40,6 +40,9 @@ const FamilyMembersDashboard = () => {
     toYear: '',
   });
 
+  // Get current logged-in user ID
+  const currentUserId = JSON.parse(localStorage.getItem('user') || '{}').id;
+
   // Fetch members from backend with filters
   const fetchMembers = useCallback(async (currentFamilyId, backendFilters = {}) => {
     if (!currentFamilyId) {
@@ -475,7 +478,10 @@ const FamilyMembersDashboard = () => {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.6, delay: index * 0.1 }}
                 >
-                  <AchievementCard member={member} />
+                <AchievementCard 
+                  member={member} 
+                  isCurrentUser={currentUserId && member?.linkedUserId === currentUserId}
+                />
                 </motion.div>
               ))}
             </motion.div>
