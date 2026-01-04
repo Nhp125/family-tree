@@ -8,17 +8,25 @@ const ConfessionForm = ({ onSubmit }) => {
     isAnonymous: false,
   });
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e?.preventDefault();
     if (!formData?.content?.trim()) return;
 
-    onSubmit?.({
-      name: formData?.isAnonymous ? 'Ẩn danh' : formData?.name || 'Ẩn danh',
-      content: formData?.content,
-      isAnonymous: formData?.isAnonymous,
-    });
+    try {
+      const result = await onSubmit?.({
+        name: formData?.isAnonymous ? 'Ẩn danh' : formData?.name || 'Ẩn danh',
+        content: formData?.content,
+        isAnonymous: formData?.isAnonymous,
+      });
 
-    setFormData({ name: '', content: '', isAnonymous: false });
+      if (result === false) {
+        return;
+      }
+
+      setFormData({ name: '', content: '', isAnonymous: false });
+    } catch (error) {
+      console.error('Submit confession failed:', error);
+    }
   };
 
   const handleToggle = () => {

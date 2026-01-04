@@ -7,6 +7,7 @@ import EditConfession from './components/EditConfession';
 import Header from 'components/ui/Header';
 import Footer from 'components/ui/Footer';
 import Button from 'components/ui/Button';
+import confessionService from 'services/confessionService';
 
 const ConfessionEmotionalPlanets = () => {
   const [confessions, setConfessions] = useState([]);
@@ -40,40 +41,23 @@ const ConfessionEmotionalPlanets = () => {
     if (!familyId) return;
     setLoading(true);
     try {
-      const params = new URLSearchParams();
-      if (filters.display === 'public' || filters.display === 'anonymous') {
-        params.set('display', filters.display);
-      }
-      params.set('sort', filters.sort === 'oldest' ? 'asc' : 'desc');
-      params.set('page', String(page));
-      params.set('limit', String(limit));
+      const sortOrder = filters.sort === 'oldest' ? 'asc' : 'desc';
+      const response = await confessionService.getConfessions(familyId, {
+        display: filters.display,
+        sort: sortOrder,
+        page,
+        limit,
+      });
 
-      const res = await fetch(
-        `${import.meta.env.VITE_API_URL || 'http://localhost:3001'}/api/families/${familyId}/confessions?${params.toString()}`,
-        {
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${localStorage.getItem('token') || ''}`,
-          },
-        }
-      );
-
-      const json = await res.json();
-
-      if (!res.ok) {
-        console.error('Fetch confessions error:', json);
-        setConfessions([]);
-        setTotalPages(1);
-        return;
-      }
-
-      setConfessions(json.data || json.data === undefined ? json.data : json.data);
-      // json is { data, page, limit, totalItems, totalPages }
-      setConfessions(json.data || []);
-      setTotalPages(json.totalPages || 1);
+      // response is { data, page, limit, totalItems, totalPages }
+      const items = response?.data || [];
+      setConfessions(items);
+      setFilteredConfessions(items);
+      setTotalPages(response?.totalPages || 1);
     } catch (e) {
       console.error('Fetch confessions failed:', e);
       setConfessions([]);
+      setFilteredConfessions([]);
       setTotalPages(1);
     } finally {
       setLoading(false);
@@ -85,27 +69,60 @@ const ConfessionEmotionalPlanets = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [familyId, filters.display, filters.sort, page]);
 
-  const handleAddConfession = (newConfession) => {
-    const confession = {
-      id: Date.now(),
-      ...newConfession,
-      date: new Date()?.toISOString()?.split('T')?.[0],
-      timestamp: Date.now(),
-    };
-    setConfessions((prev) => [confession, ...prev]);
+  const handleAddConfession = async (newConfession) => {
+    if (!familyId) return false;
+    try {
+      await confessionService.createConfession(familyId, {
+        content: newConfession.content,
+        isAnonymous: newConfession.isAnonymous,
+        name: newConfession.name,
+      });
+
+      await fetchConfessions();
+      return true;
+    } catch (error) {
+      console.error('Create confession failed:', error);
+      return false;
+    }
   };
 
-  const handleDeleteConfession = (id) => {
-    setConfessions((prev) => prev.filter((item) => item.id !== id));
+  const handleDeleteConfession = async (id) => {
+    if (!familyId || !id) return;
+    try {
+      await confessionService.deleteConfession(familyId, id);
+      setConfessions((prev) => prev.filter((item) => item.id !== id));
+      setFilteredConfessions((prev) => prev.filter((item) => item.id !== id));
+    } catch (error) {
+      console.error('Delete confession failed:', error);
+    }
   };
 
-  const handleUpdateConfession = (updatedConfession) => {
-    setConfessions((prev) =>
-      prev.map((item) =>
-        item.id === updatedConfession.id ? { ...item, ...updatedConfession } : item
-      )
-    );
-    // Modal will be closed by component after notification
+  const handleUpdateConfession = async (updatedConfession) => {
+    if (!familyId || !updatedConfession?.id) return;
+
+    try {
+      const response = await confessionService.updateConfession(
+        familyId,
+        updatedConfession.id,
+        {
+          content: updatedConfession.content,
+          isAnonymous: updatedConfession.isAnonymous,
+          name: updatedConfession.name,
+        }
+      );
+
+      const updated = response?.data || updatedConfession;
+
+      setConfessions((prev) =>
+        prev.map((item) => (item.id === updated.id ? { ...item, ...updated } : item))
+      );
+      setFilteredConfessions((prev) =>
+        prev.map((item) => (item.id === updated.id ? { ...item, ...updated } : item))
+      );
+    } catch (error) {
+      console.error('Update confession failed:', error);
+      throw error;
+    }
   };
 
   return (
