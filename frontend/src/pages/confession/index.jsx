@@ -1,124 +1,238 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import ConfessionForm from './components/ConfessionForm';
+import ConfessionFilters from './components/ConfessionFilters';
+import ConfessionPlanet from './components/ConfessionPlanet';
+import EditConfession from './components/EditConfession';
 import Header from 'components/ui/Header';
 import Footer from 'components/ui/Footer';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { getFamilies } from 'services/familyService';
-import ConfessionEmotionalPlanets from './components/ConfessionEmotionalPlanets';
+import Button from 'components/ui/Button';
+import confessionService from 'services/confessionService';
 
-const ConfessionPage = () => {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const [families, setFamilies] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+const ConfessionEmotionalPlanets = () => {
+  const [confessions, setConfessions] = useState([]);
+  const [filteredConfessions, setFilteredConfessions] = useState([]);
+  const [editingConfession, setEditingConfession] = useState(null);
+  const [filters, setFilters] = useState({
+    display: 'all', // all, public, anonymous
+    sort: 'newest', // newest, oldest
+  });
+  const [page, setPage] = useState(1);
+  const [limit] = useState(20);
+  const [totalPages, setTotalPages] = useState(1);
+  const [loading, setLoading] = useState(false);
 
-  const searchParams = useMemo(
-    () => new URLSearchParams(location.search),
-    [location.search]
-  );
-
-  const familyIdFromQuery = searchParams.get('familyId');
+  // You need to provide currentFamilyId from context/route.
+  // For now assume it's available via URL search or some state.
+  const [familyId, setFamilyId] = useState(null);
 
   useEffect(() => {
-    const fetchFamilies = async () => {
-      setLoading(true);
-      try {
-        const data = await getFamilies();
-        setFamilies(Array.isArray(data) ? data : []);
-        setError(null);
-      } catch (err) {
-        console.error('Failed to load families for confession:', err);
-        setFamilies([]);
-        setError('Không thể tải danh sách cây gia phả.');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchFamilies();
+    document.title = 'RiO Universe - Confession Tâm Sự';
   }, []);
 
-  const handleSelectFamily = (id) => {
-    navigate(`/confessions?familyId=${id}`);
+  // Load familyId from location or context (example: query ?familyId=xxxx)
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const fid = url.searchParams.get('familyId');
+    if (fid) setFamilyId(fid);
+  }, []);
+
+  const fetchConfessions = async () => {
+    if (!familyId) return;
+    setLoading(true);
+    try {
+      const sortOrder = filters.sort === 'oldest' ? 'asc' : 'desc';
+      const response = await confessionService.getConfessions(familyId, {
+        display: filters.display,
+        sort: sortOrder,
+        page,
+        limit,
+      });
+
+      // response is { data, page, limit, totalItems, totalPages }
+      const items = response?.data || [];
+      setConfessions(items);
+      setFilteredConfessions(items);
+      setTotalPages(response?.totalPages || 1);
+    } catch (e) {
+      console.error('Fetch confessions failed:', e);
+      setConfessions([]);
+      setFilteredConfessions([]);
+      setTotalPages(1);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const renderContent = () => {
-    if (loading) {
-      return (
-        <div className="flex items-center justify-center py-16">
-          <p className="text-muted-foreground">Đang tải danh sách cây gia phả...</p>
-        </div>
+  useEffect(() => {
+    fetchConfessions();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [familyId, filters.display, filters.sort, page]);
+
+  const handleAddConfession = async (newConfession) => {
+    if (!familyId) return false;
+    try {
+      await confessionService.createConfession(familyId, {
+        content: newConfession.content,
+        isAnonymous: newConfession.isAnonymous,
+        name: newConfession.name,
+      });
+
+      await fetchConfessions();
+      return true;
+    } catch (error) {
+      console.error('Create confession failed:', error);
+      return false;
+    }
+  };
+
+  const handleDeleteConfession = async (id) => {
+    if (!familyId || !id) return;
+    try {
+      await confessionService.deleteConfession(familyId, id);
+      setConfessions((prev) => prev.filter((item) => item.id !== id));
+      setFilteredConfessions((prev) => prev.filter((item) => item.id !== id));
+    } catch (error) {
+      console.error('Delete confession failed:', error);
+    }
+  };
+
+  const handleUpdateConfession = async (updatedConfession) => {
+    if (!familyId || !updatedConfession?.id) return;
+
+    try {
+      const response = await confessionService.updateConfession(
+        familyId,
+        updatedConfession.id,
+        {
+          content: updatedConfession.content,
+          isAnonymous: updatedConfession.isAnonymous,
+          name: updatedConfession.name,
+        }
       );
-    }
 
-    if (error) {
-      return (
-        <div className="flex flex-col items-center justify-center py-16 gap-4">
-          <p className="text-red-400 text-sm">{error}</p>
-        </div>
+      const updated = response?.data || updatedConfession;
+
+      setConfessions((prev) =>
+        prev.map((item) => (item.id === updated.id ? { ...item, ...updated } : item))
       );
-    }
-
-    if (!families.length) {
-      return (
-        <div className="flex flex-col items-center justify-center py-16 gap-4">
-          <p className="text-lg text-muted-foreground text-center">
-            Bạn chưa tham gia cây gia phả nào.
-          </p>
-          <p className="text-sm text-muted-foreground/80 text-center max-w-md">
-            Hãy tạo hoặc tham gia một cây gia phả để sử dụng chức năng tâm sự này.
-          </p>
-        </div>
+      setFilteredConfessions((prev) =>
+        prev.map((item) => (item.id === updated.id ? { ...item, ...updated } : item))
       );
+    } catch (error) {
+      console.error('Update confession failed:', error);
+      throw error;
     }
-
-    // Nếu có familyId trên URL và nằm trong danh sách, render luôn planets
-    if (familyIdFromQuery) {
-      const exist = families.find((f) => String(f.id) === String(familyIdFromQuery));
-      if (exist) {
-        return <ConfessionEmotionalPlanets familyId={familyIdFromQuery} />;
-      }
-    }
-
-    // Không có familyId hoặc familyId không hợp lệ => hiển thị danh sách chọn family
-    return (
-      <div className="flex items-center justify-center px-6 py-16">
-        <div className="max-w-3xl w-full text-center">
-          <h1 className="text-xl md:text-2xl font-semibold text-foreground mb-2">
-            Danh sách các cây đang tham gia
-          </h1>
-          <p className="text-sm text-muted-foreground mb-6">
-            Chọn một cây gia phả để xem và gửi những hành tinh cảm xúc.
-          </p>
-
-          <div className="flex flex-wrap justify-center gap-4">
-            {families.map((family) => (
-              <button
-                key={family.id}
-                onClick={() => handleSelectFamily(family.id)}
-                className="px-6 py-3 rounded-2xl border border-accent/40 bg-background/40 hover:bg-accent/10 hover:border-accent/80 transition-colors flex flex-col items-center min-w-[120px]"
-              >
-                <span className="text-sm font-medium text-foreground mb-1">
-                  {family.name || 'Chưa đặt tên'}
-                </span>
-                {family.code && (
-                  <span className="text-xs text-muted-foreground">#{family.code}</span>
-                )}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-    );
   };
 
   return (
-    <div className="min-h-screen text-foreground relative overflow-x-hidden flex flex-col">
+    <div className="min-h-screen text-foreground relative overflow-x-hidden">
+      {/* Header */}
       <Header />
-      <main className="flex-1 relative z-10 flex flex-col">{renderContent()}</main>
+      {/* Main Content */}
+      <main className="relative z-10 px-6 py-12">
+        <div className="max-w-7xl mx-auto">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.3 }}
+          >
+            {/* Page Title */}
+            <motion.div
+              className="text-4xl md:text-5xl lg:text-6xl font-bold text-cosmic-glow font-accent text-center mb-8 mt-4"
+              initial={{ opacity: 0, y: 0.8 }}
+              animate={{ opacity: 1, y: 1 }}
+              transition={{ duration: 1.5, delay: 0.3, ease: 'easeOut' }}
+            >
+              <span className="bg-gradient-to-r from-secondary via-accent to-secondary bg-clip-text text-transparent">
+                Những hành tinh cảm xúc
+              </span>
+              <div className="w-48 h-px bg-gradient-to-r from-transparent via-accent to-transparent mx-auto mt-2"></div>
+            </motion.div>
+            {/* Subtitle */}
+            <motion.p
+              className="text-lg md:text-xl text-primary-foreground font-light opacity-80 text-center mb-8"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 0.8 }}
+              transition={{ duration: 0.8, delay: 0.4 }}
+            >
+              Nơi lưu giữ những lời tâm sự thầm kín giữa vũ trụ bao la.
+            </motion.p>
+
+            {/* Confession Form */}
+            <motion.div
+              className="mb-12"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.2 }}
+            >
+              <ConfessionForm onSubmit={handleAddConfession} />
+            </motion.div>
+
+            {/* Filters */}
+            <motion.div
+              className="mb-8"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.4 }}
+            >
+              <ConfessionFilters filters={filters} onFiltersChange={setFilters} />
+            </motion.div>
+
+            {/* Confession Planets Grid */}
+            <motion.div
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-12"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.8, delay: 0.6 }}
+            >
+              {filteredConfessions?.map((confession, index) => (
+                <motion.div
+                  key={confession?.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6, delay: index * 0.1 }}
+                >
+                  <ConfessionPlanet
+                    confession={confession}
+                    onDelete={handleDeleteConfession}
+                    onEdit={() => setEditingConfession(confession)}
+                  />
+                </motion.div>
+              ))}
+            </motion.div>
+
+            {/* No Results Message */}
+            {filteredConfessions?.length === 0 && (
+              <motion.div
+                className="text-center py-12"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.8 }}
+              >
+                <p className="text-muted-foreground text-lg">
+                  Chưa có hành tinh cảm xúc nào trong không gian này...
+                </p>
+              </motion.div>
+            )}
+          </motion.div>
+        </div>
+      </main>
+
+      <AnimatePresence>
+        {editingConfession && (
+          <EditConfession
+            confession={editingConfession}
+            onUpdate={handleUpdateConfession}
+            onBack={() => setEditingConfession(null)}
+          />
+        )}
+      </AnimatePresence>
+      {/* Footer */}
       <Footer />
     </div>
   );
 };
 
-export default ConfessionPage;
+export default ConfessionEmotionalPlanets;
