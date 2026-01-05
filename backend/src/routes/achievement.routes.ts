@@ -2,6 +2,7 @@ import { Router } from 'express';
 import achievementController from '../controllers/achievement.controller';
 import { authenticateToken } from '../middleware/auth';
 import { validate, achievementSchema } from '../middleware/validation';
+import { uploadMultiple, handleAchievementImagesUpload } from '../middleware/upload';
 
 const router = Router();
 
@@ -38,6 +39,18 @@ const router = Router();
  *         name: category
  *         schema:
  *           type: string
+ *       - in: query
+ *         name: name
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: fromYear
+ *         schema:
+ *           type: integer
+ *       - in: query
+ *         name: toYear
+ *         schema:
+ *           type: integer
  *       - in: query
  *         name: sortBy
  *         schema:
@@ -223,6 +236,44 @@ router.delete('/achievements/:id', authenticateToken, (req, res) =>
  */
 router.post('/achievements/:id/like', authenticateToken, (req, res) =>
   achievementController.toggleLike(req, res),
+);
+
+/**
+ * @swagger
+ * /api/achievements/{id}/images:
+ *   post:
+ *     summary: Tải lên nhiều hình ảnh cho thành tích
+ *     tags: [Achievements]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               images:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                   format: binary
+ *     responses:
+ *       200:
+ *         description: Thêm hình ảnh vào thành tích thành công
+ */
+router.post(
+  '/achievements/:id/images',
+  authenticateToken,
+  uploadMultiple('images', 10),
+  handleAchievementImagesUpload,
+  (req, res) => achievementController.appendImages(req, res),
 );
 
 export default router;

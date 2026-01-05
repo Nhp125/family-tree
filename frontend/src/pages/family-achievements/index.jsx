@@ -8,6 +8,8 @@ import AddAchievementForm from './components/AddAchievementForm';
 import EditAchievementForm from './components/EditAchievementForm';
 import Footer from 'components/ui/Footer';
 import Header from 'components/ui/Header';
+import { getMembers } from 'services/memberService';
+import achievementService from 'services/achievementService';
 
 const FamilyAchievementsDashboard = () => {
     const [achievements, setAchievements] = useState([]);
@@ -23,67 +25,48 @@ const FamilyAchievementsDashboard = () => {
         toYear: ''
     });
 
-    // Mock data for achievements
+    // Load achievements from backend and build generation mapping on client
     useEffect(() => {
-        const mockAchievements = [
-            {
-                id: 1,
-                name: 'Nguyễn Minh Hoàng',
-                category: 'Võ thuật',
-                description: 'Đạt đai đen Taekwondo cấp độ 3',
-                date: '2024-03-15',
-                generation: '3',
-                gender: 'M',
-                images: [
-                    "https://images.unsplash.com/photo-1555597673-b21d5c935865?q=80&w=1000&auto=format&fit=crop",
-                    "https://images.unsplash.com/photo-1517466787929-bc90951d6db0?q=80&w=1000&auto=format&fit=crop",
-                    "https://images.unsplash.com/photo-1599058945522-28d584b6f0ff?q=80&w=1000&auto=format&fit=crop"
-                ]
-            },
-            {
-                id: 2,
-                name: 'Trần Thùy Linh',
-                category: 'Học tập',
-                description: 'Tốt nghiệp Thủ khoa Đại học Khoa học tự nhiên',
-                date: '2024-06-20',
-                generation: '4',
-                gender: 'F',
-                images: [
-                    "https://images.unsplash.com/photo-1555597673-b21d5c935865?q=80&w=1000&auto=format&fit=crop",
-                    "https://images.unsplash.com/photo-1517466787929-bc90951d6db0?q=80&w=1000&auto=format&fit=crop",
-                    "https://images.unsplash.com/photo-1599058945522-28d584b6f0ff?q=80&w=1000&auto=format&fit=crop"
-                ]
-            },
-            {
-                id: 3,
-                name: 'Lê Văn Minh',
-                category: 'Nghệ thuật',
-                description: 'Giải nhất cuộc thi vẽ tranh toàn quốc',
-                date: '2024-01-10',
-                generation: '3',
-                gender: 'M'
-            },
-            {
-                id: 4,
-                name: 'Phạm Thị Mai',
-                category: 'Khoa học',
-                description: 'Công bố nghiên cứu trên tạp chí quốc tế',
-                date: '2024-08-05',
-                generation: '2',
-                gender: 'F'
-            },
-            {
-                id: 5,
-                name: 'Hoàng Đức Tùng',
-                category: 'Thể thao',
-                description: 'Huy chương vàng bơi lội SEA Games',
-                date: '2024-02-28',
-                generation: '4',
-                gender: 'M'
+        const fetchData = async () => {
+            try {
+                const [achievementsData, members] = await Promise.all([
+                    achievementService.getFamilyAchievements({
+                        name: filters.name,
+                        category: filters.category,
+                        fromYear: filters.fromYear,
+                        toYear: filters.toYear,
+                    }),
+                    // Load members once to resolve generation for achievements by name
+                    getMembers(localStorage.getItem('currentFamilyId') || '', {}),
+                ]);
+
+                const nameToGeneration = new Map();
+                members?.forEach((m) => {
+                    if (m.name && m.generation != null) {
+                        nameToGeneration.set(m.name, String(m.generation));
+                    }
+                });
+
+                const mapped = (achievementsData || []).map((a) => ({
+                    id: a.id,
+                    name: a.achievedBy,
+                    title: a.title,
+                    description: a.description,
+                    category: a.category,
+                    date: a.achievedAt?.split('T')?.[0] || '',
+                    generation: nameToGeneration.get(a.achievedBy) || '',
+                    images: a.images || [],
+                  }));
+
+                setAchievements(mapped);
+                setFilteredAchievements(mapped);
+            } catch (error) {
+                console.error('Failed to load achievements:', error);
             }
-        ];
-        setAchievements(mockAchievements);
-        setFilteredAchievements(mockAchievements);
+        };
+
+        fetchData();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     // Set page title
@@ -91,21 +74,9 @@ const FamilyAchievementsDashboard = () => {
         document.title = 'RiO Universe - Thành tích dòng họ';
     }, []);
 
-    // Filter achievements based on criteria
+    // Filter achievements based on criteria (generation stays client-side)
     useEffect(() => {
         let filtered = achievements;
-
-        if (filters?.name) {
-            filtered = filtered?.filter(achievement =>
-                achievement?.name?.toLowerCase()?.includes(filters?.name?.toLowerCase())
-            );
-        }
-
-        if (filters?.category) {
-            filtered = filtered?.filter(achievement =>
-                achievement?.category === filters?.category
-            );
-        }
 
         if (filters?.generation) {
             filtered = filtered?.filter(achievement =>
@@ -113,44 +84,114 @@ const FamilyAchievementsDashboard = () => {
             );
         }
 
-        if (filters?.fromYear || filters?.toYear) {
-            filtered = filtered?.filter(achievement => {
-                const year = parseInt(achievement?.date?.split('-')?.[0]);
-                const from = filters?.fromYear ? parseInt(filters?.fromYear) : 0;
-                const to = filters?.toYear ? parseInt(filters?.toYear) : 9999;
-                return year >= from && year <= to;
-            });
-        }
-
         setFilteredAchievements(filtered);
     }, [filters, achievements]);
 
     //  Handler để thêm achievement mới
-    const handleAddAchievement = (newAchievement) => {
-        const achievement = {
-            ...newAchievement,
-            id: Date.now(),
-            date: newAchievement?.date || new Date()?.toISOString()?.split('T')?.[0]
+    const handleAddAchievement = async (newAchievement) => {
+        const { images, ...rest } = newAchievement || {};
+
+        const payload = {
+            title: rest.title,
+            description: rest.description || undefined,
+            category: rest.category,
+            achievedBy: rest.name,
+            achievedAt: rest.date,
         };
-        setAchievements(prev => [...prev, achievement]);
-        // Modal will be closed by component after notification
+
+        try {
+            // Step 1: create achievement with JSON payload
+            let created = await achievementService.createFamilyAchievement(payload);
+
+            // Step 2: if there are image files, upload them via /achievements/:id/images
+            if (Array.isArray(images) && images.length > 0 && created?.id) {
+                const formData = new FormData();
+                images.forEach((file) => {
+                    if (file instanceof File) {
+                        formData.append('images', file);
+                    }
+                });
+
+                if ([...formData.keys()].length > 0) {
+                    created = await achievementService.appendImages(created.id, formData);
+                }
+            }
+
+            const mapped = {
+                id: created.id,
+                name: created.achievedBy,
+                title: created.title,
+                description: created.description,
+                category: created.category,
+                date: created.achievedAt?.split('T')?.[0] || '',
+                generation: rest.generation || '',
+                images: created.images || [],
+            };
+            setAchievements(prev => [...prev, mapped]);
+        } catch (error) {
+            console.error('Error creating achievement:', error);
+        }
     };
 
     // Handler để cập nhật achievement
-    const handleEditAchievement = (updatedData) => {
-        setAchievements(prev =>
-            prev.map(achievement =>
-                achievement.id === updatedData.id ? updatedData : achievement
-            )
-        );
-        // Modal will be closed by component after notification
+    const handleEditAchievement = async (updatedData) => {
+        const { images, id, ...rest } = updatedData || {};
+
+        const payload = {
+            title: rest.title,
+            description: rest.description || undefined,
+            category: rest.category,
+            achievedBy: rest.name,
+            achievedAt: rest.date,
+        };
+
+        try {
+            // Step 1: update base fields via JSON
+            let updated = await achievementService.updateFamilyAchievement(id, payload);
+
+            // Step 2: upload any new image files (keep existing URLs untouched)
+            const newFiles = Array.isArray(images)
+                ? images.filter((file) => file instanceof File)
+                : [];
+
+            if (newFiles.length > 0 && updated?.id) {
+                const formData = new FormData();
+                newFiles.forEach((file) => {
+                    formData.append('images', file);
+                });
+                updated = await achievementService.appendImages(updated.id, formData);
+            }
+
+            const mapped = {
+                id: updated.id,
+                name: updated.achievedBy,
+                title: updated.title,
+                description: updated.description,
+                category: updated.category,
+                date: updated.achievedAt?.split('T')?.[0] || '',
+                generation: rest.generation || '',
+                images: updated.images || [],
+            };
+            setAchievements(prev =>
+                prev.map(achievement =>
+                    achievement.id === mapped.id ? mapped : achievement
+                )
+            );
+        } catch (error) {
+            console.error('Error updating achievement:', error);
+        }
     };
 
     // Handler để xóa achievement
-    const handleDeleteAchievement = (id) => {
-        setAchievements(prev => prev.filter(a => a.id !== id));
-        if (selectedAchievement?.id === id) {
-            setSelectedAchievement(null);
+    const handleDeleteAchievement = async (id) => {
+        try {
+            await achievementService.deleteFamilyAchievement(id);
+            setAchievements(prev => prev.filter(a => a.id !== id));
+            if (selectedAchievement?.id === id) {
+                setSelectedAchievement(null);
+            }
+        } catch (error) {
+            console.error('Error deleting achievement:', error);
         }
     };
 

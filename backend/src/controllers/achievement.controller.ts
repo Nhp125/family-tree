@@ -56,7 +56,7 @@ export class AchievementController {
 
       const familyId = req.params.familyId as string;
       const userId = req.user.id as string;
-      const { page, limit, category, sortBy, sortOrder } = req.query as any;
+      const { page, limit, category, sortBy, sortOrder, name, fromYear, toYear } = req.query as any;
 
       const input: ListAchievementsInput = {
         familyId,
@@ -66,6 +66,9 @@ export class AchievementController {
         category: category as any,
         sortBy: (sortBy as any) || 'achievedAt',
         sortOrder: (sortOrder as any) || 'desc',
+        name: name as string | undefined,
+        fromYear: fromYear ? Number(fromYear) : undefined,
+        toYear: toYear ? Number(toYear) : undefined,
       };
 
       const result = await achievementService.list(input);
@@ -182,11 +185,36 @@ export class AchievementController {
       const id = req.params.id as string;
       const userId = req.user.id as string;
 
-      const updated = await achievementService.toggleLike(id, userId);
+      const result = await achievementService.toggleLike(id, userId);
+
+      return res.status(200).json({ data: result });
+    } catch (err: any) {
+      console.error('Toggle like achievement error:', err);
+      const status = err.status || 500;
+      const code = err.code || (status === 500 ? 'SERVER_ERROR' : 'VALIDATION_ERROR');
+      const message = err.message || (status === 500 ? 'Lỗi hệ thống' : 'Dữ liệu không hợp lệ');
+
+      return res.status(status).json({ error: { code, message } });
+    }
+  }
+
+  async appendImages(req: Request, res: Response) {
+    try {
+      if (!req.user) {
+        return res.status(401).json({
+          error: { code: 'UNAUTHORIZED', message: 'Không được phép' },
+        });
+      }
+
+      const id = req.params.id as string;
+      const userId = req.user.id as string;
+      const imageUrls = (req.body.imageUrls || []) as string[];
+
+      const updated = await achievementService.appendImages(id, userId, imageUrls);
 
       return res.status(200).json({ data: updated });
     } catch (err: any) {
-      console.error('Toggle like achievement error:', err);
+      console.error('Append images to achievement error:', err);
       const status = err.status || 500;
       const code = err.code || (status === 500 ? 'SERVER_ERROR' : 'VALIDATION_ERROR');
       const message = err.message || (status === 500 ? 'Lỗi hệ thống' : 'Dữ liệu không hợp lệ');

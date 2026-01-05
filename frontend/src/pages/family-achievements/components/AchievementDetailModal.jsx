@@ -14,10 +14,11 @@ import {
   Pencil
 } from 'lucide-react';
 import EditAchievementForm from './EditAchievementForm';
+import achievementService from 'services/achievementService';
 
 const AchievementDetailModal = ({ achievement, onClose, onEdit }) => {
-  const [isLiked, setIsLiked] = useState(false);
-  const [likeCount, setLikeCount] = useState(0);
+  const [isLiked, setIsLiked] = useState(!!achievement?.hasLiked);
+  const [likeCount, setLikeCount] = useState(achievement?.likesCount || 0);
   const [showEditModal, setShowEditModal] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
@@ -97,10 +98,15 @@ const AchievementDetailModal = ({ achievement, onClose, onEdit }) => {
 
   const displayAvatar = achievement.avatar || "https://i.pravatar.cc/150?u=" + achievement.id;
 
-  // Tính số lượt like
-  const handleLike = () => {
-    setIsLiked(!isLiked);
-    setLikeCount(isLiked ? likeCount - 1 : likeCount + 1);
+  // Tính số lượt like - gọi API backend
+  const handleLike = async () => {
+    try {
+      const result = await achievementService.toggleAchievementLike(achievement.id);
+      setIsLiked(result.hasLiked);
+      setLikeCount(result.likesCount);
+    } catch (error) {
+      console.error('Toggle like failed', error);
+    }
   };
 
   return (

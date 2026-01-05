@@ -30,6 +30,9 @@ export interface ListAchievementsInput {
   page?: number;
   limit?: number;
   category?: string;
+  name?: string;
+  fromYear?: number;
+  toYear?: number;
   sortBy?: 'achievedAt' | 'createdAt';
   sortOrder?: 'asc' | 'desc';
 }
@@ -178,6 +181,9 @@ export class AchievementService {
       page = 1,
       limit = 10,
       category,
+      name,
+      fromYear,
+      toYear,
       sortBy = 'achievedAt',
       sortOrder = 'desc',
     } = input;
@@ -190,6 +196,32 @@ export class AchievementService {
     const where: any = { familyId };
     if (category && category !== 'all') {
       where.category = category;
+    }
+
+    if (name && name.trim()) {
+      const search = name.trim();
+      where.OR = [
+        { achievedBy: { contains: search, mode: 'insensitive' } },
+        { title: { contains: search, mode: 'insensitive' } },
+        { description: { contains: search, mode: 'insensitive' } },
+      ];
+    }
+
+    if (fromYear || toYear) {
+      const yearFrom = fromYear ? Number(fromYear) : undefined;
+      const yearTo = toYear ? Number(toYear) : undefined;
+      const achievedAt: any = {};
+
+      if (yearFrom && !Number.isNaN(yearFrom)) {
+        achievedAt.gte = new Date(yearFrom, 0, 1);
+      }
+      if (yearTo && !Number.isNaN(yearTo)) {
+        achievedAt.lte = new Date(yearTo, 11, 31, 23, 59, 59, 999);
+      }
+
+      if (Object.keys(achievedAt).length > 0) {
+        where.achievedAt = achievedAt;
+      }
     }
 
     const achievements = await prisma.achievement.findMany({
@@ -318,6 +350,39 @@ export class AchievementService {
     await prisma.achievement.delete({ where: { id } });
 
     return { success: true };
+  }
+
+  async appendImages(id: string, userId: string, imageUrls: string[]) {
+    const existing = await prisma.achievement.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        familyId: true,
+        createdBy: true,
+        achievedBy: true,
+        images: true,
+      },
+    });
+
+    if (!existing) {
+      throw this.buildError('Không tìm thấy thành tích', 404, 'NOT_FOUND');
+    }
+
+    // Chỉ cho phép admin/creator/owner thêm hình ảnh (advanced auth)
+    await this.canModifyAchievement(userId, existing, { advancedAuth: true });
+
+    const currentImages = existing.images || [];
+    const newImages = [
+      ...currentImages,
+      ...this.normalizeImages(imageUrls),
+    ];
+
+    const updated = await prisma.achievement.update({
+      where: { id },
+      data: { images: newImages },
+    });
+
+    return updated;
   }
 
   async toggleLike(id: string, userId: string) {

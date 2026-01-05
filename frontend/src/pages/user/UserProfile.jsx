@@ -1,7 +1,9 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { User, Award, Settings, ArrowLeft, Camera, Lock, LogOut, Save, Mail, Upload, AlertCircle } from 'lucide-react';
 // Import hook Auth thật của bạn (sửa đường dẫn nếu cần)
 import { useAuth } from '../../contexts/AuthContext'; 
+import { getDefaultFamilyId } from '../../services/memberService';
+import AchievementManager from '../members/components/AchievementManager';
 
 export default function UserProfile() {
   
@@ -11,6 +13,8 @@ export default function UserProfile() {
   const fileInputRef = useRef(null);
   const [passwordForm, setPasswordForm] = useState({ current: '', new: '', confirm: '' });
   const [isLoading, setIsLoading] = useState(false);
+  const [memberIdForProfile, setMemberIdForProfile] = useState(null);
+  const [resolvingMember, setResolvingMember] = useState(false);
 
 
   const safeUser = {
@@ -65,6 +69,26 @@ export default function UserProfile() {
       logout && logout();
     }
   };
+
+  // Resolve memberId to use for AchievementManager without changing auth payload
+  useEffect(() => {
+    if (tab !== 'achievement') return;
+
+    const resolveMember = async () => {
+      // Nếu payload user đã có memberId thì dùng luôn
+      if (user?.memberId) {
+        setMemberIdForProfile(user.memberId);
+        return;
+      }
+
+      // Nếu chưa có, tạm thời không gọi API map phức tạp để tránh thay đổi backend
+      // Tab thành tựu sẽ chỉ hiển thị khi có memberId khả dụng.
+      setMemberIdForProfile(null);
+    };
+
+    setResolvingMember(true);
+    Promise.resolve(resolveMember()).finally(() => setResolvingMember(false));
+  }, [tab, user?.memberId]);
 
   return (
     <div className="min-h-screen bg-[#07060D] text-white p-6 flex justify-center">
@@ -129,6 +153,30 @@ export default function UserProfile() {
                 <InfoRow label="Địa chỉ" value={safeUser.personalInfo.address} />
               </div>
             </div>
+          </div>
+        )}
+
+        {tab === 'achievement' && (
+          <div className="mt-8 space-y-4 animate-fade-in">
+            <h2 className="text-lg font-semibold text-[#F9A9D4] mb-2">Thành tựu cá nhân</h2>
+
+            {resolvingMember && (
+              <p className="text-white/60 text-sm">Đang tải dữ liệu...</p>
+            )}
+
+            {!resolvingMember && !memberIdForProfile && (
+              <p className="text-white/60 text-sm">
+                Không tìm thấy thành viên gắn với tài khoản hiện tại. Vui lòng liên hệ quản trị viên
+                để liên kết tài khoản với một thành viên trong cây gia phả.
+              </p>
+            )}
+
+            {!resolvingMember && memberIdForProfile && (
+              <AchievementManager
+                familyId={getDefaultFamilyId?.() || ''}
+                memberId={memberIdForProfile}
+              />
+            )}
           </div>
         )}
 
