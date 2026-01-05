@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { User, Award, Settings, ArrowLeft, Camera, Lock, LogOut, Save, Mail, Upload, AlertCircle } from 'lucide-react';
 // Import hook Auth thật của bạn (sửa đường dẫn nếu cần)
 import { useAuth } from '../../contexts/AuthContext'; 
-import { getDefaultFamilyId } from '../../services/memberService';
+import { getCurrentFamilyId } from '../../services/familyService';
 import AchievementManager from '../members/components/AchievementManager';
 
 export default function UserProfile() {
@@ -173,7 +173,7 @@ export default function UserProfile() {
 
             {!resolvingMember && memberIdForProfile && (
               <AchievementManager
-                familyId={getDefaultFamilyId?.() || ''}
+                familyId={getCurrentFamilyId?.() || ''}
                 memberId={memberIdForProfile}
               />
             )}

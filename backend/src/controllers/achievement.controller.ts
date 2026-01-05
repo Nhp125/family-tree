@@ -58,18 +58,37 @@ export class AchievementController {
       const userId = req.user.id as string;
       const { page, limit, category, sortBy, sortOrder, name, fromYear, toYear } = req.query as any;
 
+      // Build ListAchievementsInput safely under exactOptionalPropertyTypes
       const input: ListAchievementsInput = {
         familyId,
         userId,
         page: page ? Number(page) : 1,
         limit: limit ? Number(limit) : 10,
-        category: category as any,
         sortBy: (sortBy as any) || 'achievedAt',
         sortOrder: (sortOrder as any) || 'desc',
-        name: name as string | undefined,
-        fromYear: fromYear ? Number(fromYear) : undefined,
-        toYear: toYear ? Number(toYear) : undefined,
       };
+
+      if (typeof category === 'string' && category.trim() && category !== 'all') {
+        input.category = category;
+      }
+
+      if (typeof name === 'string' && name.trim()) {
+        input.name = name;
+      }
+
+      if (typeof fromYear !== 'undefined') {
+        const n = Number(fromYear);
+        if (!Number.isNaN(n)) {
+          input.fromYear = n;
+        }
+      }
+
+      if (typeof toYear !== 'undefined') {
+        const n = Number(toYear);
+        if (!Number.isNaN(n)) {
+          input.toYear = n;
+        }
+      }
 
       const result = await achievementService.list(input);
 

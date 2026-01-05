@@ -103,7 +103,9 @@
 //     return 0;
 //   }
 // };
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+// VITE_API_URL is expected to already include the `/api` prefix
+// e.g. VITE_API_URL=http://localhost:5000/api
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
 
 // Helper to get auth token from localStorage
 const getAuthToken = () => {
@@ -118,7 +120,7 @@ const getAuthToken = () => {
 export const fetchNotifications = async () => {
   try {
     const token = getAuthToken();
-    const response = await fetch(`${API_URL}/api/notifications`, {
+  const response = await fetch(`${API_URL}/notifications`, {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -141,7 +143,7 @@ export const fetchNotifications = async () => {
 export const markNotificationAsRead = async (notificationId) => {
   try {
     const token = getAuthToken();
-    const response = await fetch(`${API_URL}/api/notifications/${notificationId}/mark-read`, {
+  const response = await fetch(`${API_URL}/notifications/${notificationId}/mark-read`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -164,7 +166,7 @@ export const markNotificationAsRead = async (notificationId) => {
 export const markAllNotificationsAsRead = async () => {
   try {
     const token = getAuthToken();
-    const response = await fetch(`${API_URL}/api/notifications/mark-all-read`, {
+  const response = await fetch(`${API_URL}/notifications/mark-all-read`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -187,7 +189,7 @@ export const markAllNotificationsAsRead = async () => {
 export const getUnreadCount = async () => {
   try {
     const token = getAuthToken();
-    const response = await fetch(`${API_URL}/api/notifications/unread-count`, {
+  const response = await fetch(`${API_URL}/notifications/unread-count`, {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -211,7 +213,7 @@ export const getUnreadCount = async () => {
 export const handleJoinRequest = async (familyId, requestId, action) => {
   try {
     const token = getAuthToken();
-    const response = await fetch(`${API_URL}/api/families/${familyId}/join-requests/${requestId}`, {
+  const response = await fetch(`${API_URL}/families/${familyId}/join-requests/${requestId}`, {
       method: 'PUT',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -237,7 +239,7 @@ export const handleMemberRequest = async (familyId, requestId, action) => {
   try {
     const token = getAuthToken();
     const response = await fetch(
-      `${API_URL}/api/families/${familyId}/member-requests/${requestId}`,
+  `${API_URL}/families/${familyId}/member-requests/${requestId}`,
       {
         method: 'PUT',
         headers: {
