@@ -141,6 +141,75 @@ export const eventSchema = {
     }
 };
 
+export const achievementSchema = {
+    validate: (data: any) => {
+        const errors: any[] = [];
+
+        if (!data.title || data.title.trim().length < 1) {
+            errors.push({
+                path: ['title'],
+                message: 'Title is required'
+            });
+        }
+
+        if (!data.category || data.category.trim().length < 1) {
+            errors.push({
+                path: ['category'],
+                message: 'Category is required'
+            });
+        }
+
+        if (!data.achievedBy || data.achievedBy.trim().length < 1) {
+            errors.push({
+                path: ['achievedBy'],
+                message: 'AchievedBy is required'
+            });
+        }
+
+        if (!data.achievedAt || !isValidDate(data.achievedAt)) {
+            errors.push({
+                path: ['achievedAt'],
+                message: 'Valid achievedAt datetime is required'
+            });
+        }
+
+        return {
+            error: errors.length > 0 ? { details: errors } : null
+        };
+    }
+};
+
+export const memberAchievementSchema = {
+    validate: (data: any) => {
+        const errors: any[] = [];
+
+        if (!data.title || data.title.trim().length < 1) {
+            errors.push({
+                path: ['title'],
+                message: 'Title is required'
+            });
+        }
+
+        if (!data.category || data.category.trim().length < 1) {
+            errors.push({
+                path: ['category'],
+                message: 'Category is required'
+            });
+        }
+
+        if (!data.achievedAt || !isValidDate(data.achievedAt)) {
+            errors.push({
+                path: ['achievedAt'],
+                message: 'Valid achievedAt datetime is required'
+            });
+        }
+
+        return {
+            error: errors.length > 0 ? { details: errors } : null
+        };
+    }
+};
+
 // Helper functions
 const isValidEmail = (email: string): boolean => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
