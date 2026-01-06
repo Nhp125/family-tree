@@ -42,6 +42,9 @@ export class AuthService {
                 avatar: true,
                 phone: true,
                 createdAt: true,
+                gender: true,
+                birthDate: true,
+                bio: true,
             },
         });
 
@@ -89,10 +92,22 @@ export class AuthService {
             lastName,
         });
 
-        // Return user without password
-        const { password: _, ...userWithoutPassword } = user;
+        const freshUser = await prisma.user.findUnique({
+            where: { id: user.id },
+            select: {
+                id: true,
+                email: true,
+                name: true,
+                avatar: true,
+                phone: true,
+                gender: true,
+                birthDate: true,
+                bio: true,
+                createdAt: true,
+            },
+        });
 
-        return { user: userWithoutPassword, token };
+        return { user: freshUser, token };
     }
 
     /**
@@ -149,23 +164,33 @@ export class AuthService {
             name?: string;
             phone?: string;
             avatar?: string;
+            gender?: string;
+            birthDate?: string | Date | null;
+            bio?: string;
         }
     ) {
+        const updateData: any = {
+            name: data.name,
+            phone: data.phone,
+            avatar: data.avatar,
+            gender: data.gender,
+            bio: data.bio,
+        };
+
+        if (data.birthDate !== undefined) {
+            updateData.birthDate = data.birthDate
+                ? new Date(data.birthDate)
+                : null;
+        }
+
         const user = await prisma.user.update({
             where: { id: userId },
-            data,
-            select: {
-                id: true,
-                email: true,
-                name: true,
-                avatar: true,
-                phone: true,
-                updatedAt: true,
-            },
+            data: updateData,
         });
 
         return user;
     }
+
 
     /**
      * Google OAuth login
@@ -221,10 +246,23 @@ export class AuthService {
                 lastName,
             });
 
-            // Return user without password
-            const { password: _, ...userWithoutPassword } = user;
+            const freshUser = await prisma.user.findUnique({
+                where: { id: user.id },
+                select: {
+                    id: true,
+                    email: true,
+                    name: true,
+                    avatar: true,
+                    phone: true,
+                    gender: true,
+                    birthDate: true,
+                    bio: true,
+                    createdAt: true,
+                },
+            });
 
-            return { user: userWithoutPassword, token };
+            return { user: freshUser, token };
+
         } catch (error: any) {
             console.error("Google login error:", error);
             throw new Error("Google authentication failed");
