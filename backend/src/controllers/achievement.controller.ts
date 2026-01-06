@@ -16,7 +16,20 @@ export class AchievementController {
 
       const familyId = req.params.familyId as string;
       const userId = req.user.id as string;
-      const { title, description, category, customCategory, achievedBy, achievedAt, images } = req.body;
+
+      // Images can come from JSON body (images) or from upload middleware (images/imageUrls)
+      const {
+        title,
+        description,
+        category,
+        customCategory,
+        achievedBy,
+        achievedAt,
+        images: rawImages,
+        imageUrls,
+      } = req.body as any;
+
+  const images: string[] = ((imageUrls as string[] | undefined) || (rawImages as string[] | undefined)) ?? [];
 
       const input: CreateAchievementInput = {
         familyId,
@@ -137,9 +150,21 @@ export class AchievementController {
 
       const id = req.params.id as string;
       const userId = req.user.id as string;
-      const { title, description, category, customCategory, achievedBy, achievedAt, images } = req.body;
 
-      const input: UpdateAchievementInput = {
+      const {
+        title,
+        description,
+        category,
+        customCategory,
+        achievedBy,
+        achievedAt,
+        images: rawImages,
+        imageUrls,
+      } = req.body as any;
+
+  const images = (imageUrls as string[] | undefined) ?? (rawImages as string[] | undefined);
+
+      const updateInput: UpdateAchievementInput = {
         id,
         userId,
         title,
@@ -148,10 +173,13 @@ export class AchievementController {
         customCategory,
         achievedBy,
         achievedAt,
-        images,
       };
 
-      const updated = await achievementService.update(input, { advancedAuth: true });
+      if (typeof images !== 'undefined') {
+        updateInput.images = images;
+      }
+
+  const updated = await achievementService.update(updateInput, { advancedAuth: true });
 
       return res.status(200).json({
         message: 'Cập nhật thành tích thành công',

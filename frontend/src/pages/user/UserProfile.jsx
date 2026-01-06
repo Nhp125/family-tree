@@ -3,6 +3,7 @@ import { User, Award, Settings, ArrowLeft, Camera, Lock, LogOut, Save, Mail, Upl
 // Import hook Auth thật của bạn (sửa đường dẫn nếu cần)
 import { useAuth } from '../../contexts/AuthContext'; 
 import { getCurrentFamilyId } from '../../services/familyService';
+import { getLinkedMemberForFamily } from '../../services/userProfileService';
 import AchievementManager from '../members/components/AchievementManager';
 
 export default function UserProfile() {
@@ -80,10 +81,19 @@ export default function UserProfile() {
         setMemberIdForProfile(user.memberId);
         return;
       }
+      const familyId = getCurrentFamilyId?.();
+      if (!familyId) {
+        setMemberIdForProfile(null);
+        return;
+      }
 
-      // Nếu chưa có, tạm thời không gọi API map phức tạp để tránh thay đổi backend
-      // Tab thành tựu sẽ chỉ hiển thị khi có memberId khả dụng.
-      setMemberIdForProfile(null);
+      // Thử resolve member thông qua API mới nếu user chưa có memberId trong payload
+      const member = await getLinkedMemberForFamily(familyId);
+      if (member?.id) {
+        setMemberIdForProfile(member.id);
+      } else {
+        setMemberIdForProfile(null);
+      }
     };
 
     setResolvingMember(true);

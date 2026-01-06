@@ -4,7 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 
 // Supabase client setup
 const supabaseUrl = process.env.SUPABASE_URL;
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE ||process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 let supabase: any = null;
 
@@ -127,11 +127,16 @@ export const handleAchievementImagesUpload = async (
             uploadToSupabase(file, 'achievements', 'images')
         );
 
-        const results = await Promise.all(uploadPromises);
+    const results = await Promise.all(uploadPromises);
 
-        // Add URLs to request body
-        req.body.imageUrls = results.map(r => r.url);
-        req.body.imagePaths = results.map(r => r.path);
+    // Add URLs to request body. For achievements, the main service expects `images`,
+    // so we populate both `images` and `imageUrls` to stay backward compatible.
+    const urls = results.map((r) => r.url);
+    const paths = results.map((r) => r.path);
+
+    req.body.images = urls;
+    req.body.imageUrls = urls;
+    req.body.imagePaths = paths;
 
         next();
     } catch (error) {

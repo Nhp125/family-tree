@@ -156,19 +156,53 @@ export class AchievementService {
     const achievedAtDate = this.parseAchievedAt(achievedAt);
     const normalizedImages = this.normalizeImages(images);
 
-    const achievement = await prisma.achievement.create({
-      data: {
-        familyId,
-        createdBy: userId,
-        title: title.trim(),
-        description: description?.trim() || null,
-        category,
-        customCategory: customCategory?.trim() || null,
-        achievedBy: achievedBy.trim(),
-        achievedAt: achievedAtDate,
-        images: normalizedImages,
-        likes: [],
-      },
+    // Create family achievement and best-effort sync a corresponding MemberAchievement
+    const achievement = await prisma.$transaction(async (tx) => {
+      const created = await tx.achievement.create({
+        data: {
+          familyId,
+          createdBy: userId,
+          title: title.trim(),
+          description: description?.trim() || null,
+          category,
+          customCategory: customCategory?.trim() || null,
+          achievedBy: achievedBy.trim(),
+          achievedAt: achievedAtDate,
+          images: normalizedImages,
+          likes: [],
+        },
+      });
+
+      // Best-effort: if we can resolve a unique member by name, create a member achievement
+      try {
+        const member = await tx.familyMember.findFirst({
+          where: {
+            familyId,
+            name: created.achievedBy,
+            isDeleted: false,
+          },
+          select: { id: true },
+        });
+
+        if (member) {
+          await (tx as any).memberAchievement.create({
+            data: {
+              memberId: member.id,
+              title: created.title,
+              description: created.description || null,
+              category: created.category,
+              customCategory: created.customCategory || null,
+              achievedAt: created.achievedAt,
+              images: created.images || [],
+            },
+          });
+        }
+      } catch (err) {
+        // Sync failure should not block family achievement creation
+        console.error('Failed to sync member achievement on create:', err);
+      }
+
+      return created;
     });
 
     return achievement;
@@ -280,6 +314,12 @@ export class AchievementService {
         familyId: true,
         createdBy: true,
         achievedBy: true,
+        title: true,
+        achievedAt: true,
+        category: true,
+        customCategory: true,
+        description: true,
+        images: true,
       },
     });
 
@@ -289,7 +329,7 @@ export class AchievementService {
 
     await this.canModifyAchievement(userId, existing, options);
 
-    const data: any = {};
+  const data: any = {};
 
     if (typeof title !== 'undefined') {
       if (!title || !title.trim()) {
@@ -322,9 +362,53 @@ export class AchievementService {
       data.images = this.normalizeImages(images);
     }
 
-    const updated = await prisma.achievement.update({
-      where: { id },
-      data,
+    const updated = await prisma.$transaction(async (tx) => {
+      const ach = await tx.achievement.update({
+        where: { id },
+        data,
+      });
+
+      // Best-effort sync: try to find and update corresponding member achievement
+      try {
+        const finalName = ach.achievedBy;
+
+        const member = await tx.familyMember.findFirst({
+          where: {
+            familyId: existing.familyId,
+            name: finalName,
+            isDeleted: false,
+          },
+          select: { id: true },
+        });
+
+        if (member) {
+          const candidate = await (tx as any).memberAchievement.findFirst({
+            where: {
+              memberId: member.id,
+              title: existing.title,
+              achievedAt: existing.achievedAt,
+            },
+          });
+
+          if (candidate) {
+            await (tx as any).memberAchievement.update({
+              where: { id: candidate.id },
+              data: {
+                title: ach.title,
+                description: ach.description || null,
+                category: ach.category,
+                customCategory: ach.customCategory || null,
+                achievedAt: ach.achievedAt,
+                images: ach.images || [],
+              },
+            });
+          }
+        }
+      } catch (err) {
+        console.error('Failed to sync member achievement on update:', err);
+      }
+
+      return ach;
     });
 
     return updated;
@@ -338,6 +422,8 @@ export class AchievementService {
         familyId: true,
         createdBy: true,
         achievedBy: true,
+        title: true,
+        achievedAt: true,
       },
     });
 
@@ -347,7 +433,39 @@ export class AchievementService {
 
     await this.canModifyAchievement(userId, existing, options);
 
-    await prisma.achievement.delete({ where: { id } });
+    await prisma.$transaction(async (tx) => {
+      // Best-effort: try to delete corresponding member achievement
+      try {
+        const member = await tx.familyMember.findFirst({
+          where: {
+            familyId: existing.familyId,
+            name: existing.achievedBy,
+            isDeleted: false,
+          },
+          select: { id: true },
+        });
+
+        if (member) {
+          const candidate = await (tx as any).memberAchievement.findFirst({
+            where: {
+              memberId: member.id,
+              title: existing.title,
+              achievedAt: existing.achievedAt,
+            },
+          });
+
+          if (candidate) {
+            await (tx as any).memberAchievement.delete({
+              where: { id: candidate.id },
+            });
+          }
+        }
+      } catch (err) {
+        console.error('Failed to sync member achievement on delete:', err);
+      }
+
+      await tx.achievement.delete({ where: { id } });
+    });
 
     return { success: true };
   }

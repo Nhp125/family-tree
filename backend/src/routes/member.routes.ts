@@ -440,6 +440,11 @@ router.get("/:id/yearly-report", authenticateToken, (req, res) =>
   memberController.getYearlyReport(req, res)
 );
 
+// Resolve the member linked to the current user within a family
+router.get("/:id/members/me", authenticateToken, (req, res) =>
+  memberController.getMyMemberProfile(req, res)
+);
+
 /**
  * @swagger
  * /api/families/{id}/members/{memberId}/achievements:

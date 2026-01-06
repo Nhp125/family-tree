@@ -432,6 +432,45 @@ export class MemberController {
   }
 
   /**
+   * GET /api/families/:id/members/me
+   * Resolve the member profile linked to the current authenticated user within a family
+   */
+  async getMyMemberProfile(req: Request, res: Response) {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const { id } = req.params; // familyId
+
+      if (!id) {
+        return res.status(400).json({ error: "Family ID is required" });
+      }
+
+      const member = await memberService.findMemberByLinkedUser(
+        id,
+        req.user.id
+      );
+
+      if (!member) {
+        return res.status(404).json({ error: "Member not found" });
+      }
+
+      return res.status(200).json({ data: member });
+    } catch (error: any) {
+      console.error("Get my member profile error:", error);
+
+      if (error.message.includes("not found") || error.message.includes("access denied")) {
+        return res.status(404).json({ error: error.message });
+      }
+
+      return res.status(400).json({
+        error: error.message || "Failed to get my member profile",
+      });
+    }
+  }
+
+  /**
    * GET /api/families/:id/members/:memberId/achievements
    * Get all achievements for a member
    */

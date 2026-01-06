@@ -119,6 +119,9 @@ router.get('/families/:familyId/achievements', authenticateToken, (req, res) =>
 router.post(
   '/families/:familyId/achievements',
   authenticateToken,
+  // Nếu gửi kèm file ảnh, client nên dùng multipart/form-data với field "files"
+  uploadMultiple('files', 10),
+  handleAchievementImagesUpload,
   validate(achievementSchema),
   (req, res) => achievementController.create(req, res),
 );

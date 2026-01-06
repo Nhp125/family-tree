@@ -159,4 +159,32 @@ export class AuthController {
             });
         }
     }
+
+    /**
+     * GET /api/auth/families/:familyId/linked-member
+     * Resolve the primary linked member for current user within a family
+     */
+    async getLinkedMemberForFamily(req: Request, res: Response) {
+        try {
+            if (!req.user) {
+                return res.status(401).json({ error: 'Unauthorized' });
+            }
+
+            const familyId = req.params.familyId as string;
+            const member = await authService.getLinkedMemberForFamily(req.user.id, familyId);
+
+            if (!member) {
+                return res.status(404).json({
+                    error: 'No linked member found for this family',
+                });
+            }
+
+            return res.status(200).json({ data: member });
+        } catch (error: any) {
+            console.error('Get linked member for family error:', error);
+            return res.status(400).json({
+                error: error.message || 'Failed to resolve linked member',
+            });
+        }
+    }
 }

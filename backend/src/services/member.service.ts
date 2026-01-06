@@ -1136,6 +1136,43 @@ export class MemberService {
   }
 
   /**
+   * Resolve the member linked to the current user within a family
+   * Used by UserProfile to find memberId from familyId + userId
+   */
+  async findMemberByLinkedUser(
+    familyId: string,
+    userId: string
+  ) {
+    // Ensure the user belongs to the family (admin or member)
+    const family = await prisma.family.findFirst({
+      where: {
+        id: familyId,
+        OR: [{ adminId: userId }, { users: { some: { id: userId } } }],
+      },
+    });
+
+    if (!family) {
+      throw new Error("Family not found or access denied");
+    }
+
+    const member = await prisma.familyMember.findFirst({
+      where: {
+        familyId,
+        linkedUserId: userId,
+        isDeleted: false,
+      },
+      select: {
+        id: true,
+        name: true,
+        gender: true,
+        generation: true,
+      },
+    });
+
+    return member;
+  }
+
+  /**
    * Create member achievement (admin only)
    */
   async createMemberAchievement(

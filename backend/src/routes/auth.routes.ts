@@ -218,4 +218,11 @@ router.get('/profile', authenticateToken, (req, res) => authController.getProfil
  */
 router.put('/profile', authenticateToken, (req, res) => authController.updateProfile(req, res));
 
+// Resolve the primary linked member for the current user within a specific family
+router.get(
+	'/families/:familyId/linked-member',
+	authenticateToken,
+	(req, res) => authController.getLinkedMemberForFamily(req, res),
+);
+
 export default router;

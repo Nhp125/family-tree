@@ -141,6 +141,32 @@ export class AuthService {
     }
 
     /**
+     * Resolve primary linked member for a user within a given family
+     */
+    async getLinkedMemberForFamily(userId: string, familyId: string) {
+        const user = await prisma.user.findUnique({
+            where: { id: userId },
+            select: {
+                linkedMembers: {
+                    where: { familyId },
+                    select: {
+                        id: true,
+                        name: true,
+                        familyId: true,
+                    },
+                },
+            },
+        });
+
+        if (!user || !user.linkedMembers || user.linkedMembers.length === 0) {
+            return null;
+        }
+
+        // In case many linked members exist, pick the first as primary for now
+        return user.linkedMembers[0];
+    }
+
+    /**
      * Update user profile
      */
     async updateProfile(
