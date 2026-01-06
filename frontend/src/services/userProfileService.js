@@ -1,20 +1,45 @@
 import api from './api';
+import {
+  getCurrentUserFromStorage,
+  getCurrentFamilyIdFromStorage,
+  resolveMemberIdLocally,
+} from './userLocalService';
 
-// Resolve linked member for current user within a family
-export const getLinkedMemberForFamily = async (familyId) => {
+
+export const getLinkedMemberForFamily = async (familyIdFromCaller) => {
+  const familyId = familyIdFromCaller || getCurrentFamilyIdFromStorage();
   if (!familyId) return null;
 
-  try {
-    const response = await api.get(`/families/${familyId}/members/me`, {
-      // Không cần tự gắn header Authorization vì api interceptor đã lo;
-      // chỉ forward request đơn giản.
-    });
+  const localMemberId = resolveMemberIdLocally();
+  if (localMemberId) {
+    return { id: localMemberId };
+  }
 
+
+  try {
+    const response = await api.get(`/families/${familyId}/members/me`);
     return response.data?.data || null;
   } catch (error) {
-    // 4xx/5xx: coi như không có member liên kết, log lại để debug
     const payload = error?.response?.data || error?.message;
     console.error('getLinkedMemberForFamily error:', payload);
     return null;
   }
 };
+
+export const getUserProfileContext = async () => {
+  const user = getCurrentUserFromStorage();
+  const familyId = getCurrentFamilyIdFromStorage();
+  const linkedMember = await getLinkedMemberForFamily(familyId);
+
+  return {
+    user,
+    familyId,
+    memberId: linkedMember?.id || null,
+  };
+};
+
+export default {
+  getLinkedMemberForFamily,
+  getUserProfileContext,
+};
+
