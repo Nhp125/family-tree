@@ -10,6 +10,7 @@ const EditConfession = ({ confession, onUpdate, onBack }) => {
     });
 
     const [notification, setNotification] = useState(null);
+    const [loading, setLoading] = useState(false);
 
     // Load confession data when component mounts or changes
     useEffect(() => {
@@ -30,13 +31,12 @@ const EditConfession = ({ confession, onUpdate, onBack }) => {
         setNotification(null);
     };
 
-
-
     // Handle form submission
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!formData.content.trim()) return;
 
+        setLoading(true);
         try {
             // Call update handler
             await onUpdate({
@@ -56,6 +56,8 @@ const EditConfession = ({ confession, onUpdate, onBack }) => {
         } catch (error) {
             console.error('Error updating confession:', error);
             showNotification('Có lỗi xảy ra, vui lòng thử lại', 'error');
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -163,11 +165,11 @@ const EditConfession = ({ confession, onUpdate, onBack }) => {
                             <motion.button
                                 type="submit"
                                 className="flex-1 cosmic-button px-6 py-3 rounded-xl font-medium text-white shadow-lg disabled:opacity-50 disabled:cursor-not-allowed bg-gradient-to-r from-accent to-cosmic-energy"
-                                disabled={!formData.content.trim()}
-                                whileHover={{ scale: 1.02 }}
-                                whileTap={{ scale: 0.98 }}
+                                disabled={!formData.content.trim() || loading}
+                                whileHover={{ scale: loading ? 1 : 1.02 }}
+                                whileTap={{ scale: loading ? 1 : 0.98 }}
                             >
-                                Lưu thay đổi
+                                {loading ? 'Đang lưu...' : 'Lưu thay đổi'}
                             </motion.button>
                         </div>
                     </div>

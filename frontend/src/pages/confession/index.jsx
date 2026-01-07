@@ -7,6 +7,8 @@ import EditConfession from './components/EditConfession';
 import Header from 'components/ui/Header';
 import Footer from 'components/ui/Footer';
 import Button from 'components/ui/Button';
+import { createConfession, updateConfession, deleteConfession, getConfessions } from 'services/confessionService';
+import { getCurrentFamilyId, initializeFamilyId } from '../../services/familyService';
 
 const ConfessionEmotionalPlanets = () => {
   const [confessions, setConfessions] = useState([]);
@@ -21,56 +23,46 @@ const ConfessionEmotionalPlanets = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(false);
 
-  // You need to provide currentFamilyId from context/route.
-  // For now assume it's available via URL search or some state.
   const [familyId, setFamilyId] = useState(null);
 
   useEffect(() => {
     document.title = 'RiO Universe - Confession Tâm Sự';
   }, []);
 
-  // Load familyId from location or context (example: query ?familyId=xxxx)
+  // Load familyId from familyService (same as other pages)
   useEffect(() => {
-    const url = new URL(window.location.href);
-    const fid = url.searchParams.get('familyId');
-    if (fid) setFamilyId(fid);
+    const loadFamilyId = async () => {
+      let id = getCurrentFamilyId();
+      if (!id) {
+        try {
+          id = await initializeFamilyId();
+        } catch (error) {
+          console.error('Failed to initialize family ID:', error);
+        }
+      }
+      if (id) {
+        setFamilyId(id);
+      }
+    };
+    loadFamilyId();
   }, []);
 
   const fetchConfessions = async () => {
     if (!familyId) return;
     setLoading(true);
     try {
-      const params = new URLSearchParams();
+      const params = {
+        sort: filters.sort === 'oldest' ? 'asc' : 'desc',
+        page: page,
+        limit: limit,
+      };
       if (filters.display === 'public' || filters.display === 'anonymous') {
-        params.set('display', filters.display);
-      }
-      params.set('sort', filters.sort === 'oldest' ? 'asc' : 'desc');
-      params.set('page', String(page));
-      params.set('limit', String(limit));
-
-      const res = await fetch(
-        `${import.meta.env.VITE_API_URL || 'http://localhost:3001'}/api/families/${familyId}/confessions?${params.toString()}`,
-        {
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${localStorage.getItem('token') || ''}`,
-          },
-        }
-      );
-
-      const json = await res.json();
-
-      if (!res.ok) {
-        console.error('Fetch confessions error:', json);
-        setConfessions([]);
-        setTotalPages(1);
-        return;
+        params.display = filters.display;
       }
 
-      setConfessions(json.data || json.data === undefined ? json.data : json.data);
-      // json is { data, page, limit, totalItems, totalPages }
-      setConfessions(json.data || []);
-      setTotalPages(json.totalPages || 1);
+      const result = await getConfessions(familyId, params);
+      setConfessions(result.data || []);
+      setTotalPages(result.totalPages || 1);
     } catch (e) {
       console.error('Fetch confessions failed:', e);
       setConfessions([]);
@@ -85,27 +77,61 @@ const ConfessionEmotionalPlanets = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [familyId, filters.display, filters.sort, page]);
 
-  const handleAddConfession = (newConfession) => {
-    const confession = {
-      id: Date.now(),
-      ...newConfession,
-      date: new Date()?.toISOString()?.split('T')?.[0],
-      timestamp: Date.now(),
-    };
-    setConfessions((prev) => [confession, ...prev]);
+  // Sync filteredConfessions when confessions changes
+  useEffect(() => {
+    setFilteredConfessions(confessions);
+  }, [confessions]);
+
+  const handleAddConfession = async (newConfession) => {
+    if (!familyId) {
+      console.error('No familyId available');
+      return;
+    }
+    try {
+      await createConfession(familyId, {
+        content: newConfession.content,
+        isAnonymous: newConfession.isAnonymous,
+      });
+      // Refresh the list after successful creation
+      await fetchConfessions();
+    } catch (error) {
+      console.error('Create confession error:', error);
+      throw error; // Re-throw to let the form handle the error
+    }
   };
 
-  const handleDeleteConfession = (id) => {
-    setConfessions((prev) => prev.filter((item) => item.id !== id));
+  const handleDeleteConfession = async (id) => {
+    if (!familyId) {
+      console.error('No familyId available');
+      return;
+    }
+    try {
+      await deleteConfession(familyId, id);
+      // Refresh the list after successful deletion
+      await fetchConfessions();
+    } catch (error) {
+      console.error('Delete confession error:', error);
+      // Still try to update local state in case of error
+      setConfessions((prev) => prev.filter((item) => item.id !== id));
+    }
   };
 
-  const handleUpdateConfession = (updatedConfession) => {
-    setConfessions((prev) =>
-      prev.map((item) =>
-        item.id === updatedConfession.id ? { ...item, ...updatedConfession } : item
-      )
-    );
-    // Modal will be closed by component after notification
+  const handleUpdateConfession = async (updatedConfession) => {
+    if (!familyId) {
+      console.error('No familyId available');
+      return;
+    }
+    try {
+      await updateConfession(familyId, updatedConfession.id, {
+        content: updatedConfession.content,
+        isAnonymous: updatedConfession.isAnonymous,
+      });
+      // Refresh the list after successful update
+      await fetchConfessions();
+    } catch (error) {
+      console.error('Update confession error:', error);
+      throw error; // Re-throw to let the form handle the error
+    }
   };
 
   return (

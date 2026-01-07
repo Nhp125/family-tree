@@ -50,27 +50,38 @@ const ConfessionPlanet = ({ confession, onEdit, onDelete }) => {
     setShowDeleteConfirm(true);
   };
 
-  const handleConfirmDelete = () => {
-    console.log('1. handleConfirmDelete called');
+  const handleConfirmDelete = async () => {
     setShowDeleteConfirm(false);
 
-    // Show pending/success notification
+    // Show pending notification
     setShowNotification({
-      type: 'success',
-      message: 'Xóa tâm sự thành công!',
+      type: 'pending',
+      message: 'Đang xóa tâm sự...',
     });
-    console.log('2. setShowNotification called');
 
-    if (onDelete) {
-      const result = onDelete(confession?.id);
-      console.log('3. Delete result:', result);
+    try {
+      if (onDelete) {
+        await onDelete(confession?.id);
+      }
+
+      // Show success notification
+      setShowNotification({
+        type: 'success',
+        message: 'Xóa tâm sự thành công!',
+      });
+    } catch (error) {
+      console.error('Delete confession error:', error);
+      // Show error notification
+      setShowNotification({
+        type: 'error',
+        message: 'Có lỗi xảy ra khi xóa tâm sự!',
+      });
     }
 
-    // Auto hide notification after 0.5s
+    // Auto hide notification after 1.5s
     setTimeout(() => {
-      console.log('4. Hiding notification');
       setShowNotification(null);
-    }, 1000);
+    }, 1500);
   };
 
   const handleCancelDelete = () => {
@@ -292,14 +303,14 @@ const ConfessionPlanet = ({ confession, onEdit, onDelete }) => {
             style={{
               zIndex: 10000000,
               borderWidth: '2px',
-              borderColor: showNotification.type === 'success' ? '#10b981' : '#f59e0b',
+              borderColor: showNotification.type === 'success' ? '#10b981' : showNotification.type === 'error' ? '#ef4444' : '#f59e0b',
               backgroundColor: 'rgba(15, 23, 42, 0.98)',
             }}
           >
             <div
-              className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 ${
-                showNotification.type === 'success' ? 'bg-green-500/20' : 'bg-yellow-500/20'
-              }`}
+              className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 ${showNotification.type === 'success' ? 'bg-green-500/20' :
+                  showNotification.type === 'error' ? 'bg-red-500/20' : 'bg-yellow-500/20'
+                }`}
             >
               {showNotification.type === 'success' ? (
                 <svg
@@ -313,6 +324,20 @@ const ConfessionPlanet = ({ confession, onEdit, onDelete }) => {
                     strokeLinejoin="round"
                     strokeWidth={2}
                     d="M5 13l4 4L19 7"
+                  />
+                </svg>
+              ) : showNotification.type === 'error' ? (
+                <svg
+                  className="w-7 h-7 text-red-400"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
                   />
                 </svg>
               ) : (
@@ -333,7 +358,8 @@ const ConfessionPlanet = ({ confession, onEdit, onDelete }) => {
             </div>
             <div className="flex-1">
               <h4 className="font-semibold mb-1" style={{ color: 'rgb(248, 250, 252)' }}>
-                {showNotification.type === 'success' ? 'Thành công' : 'Đang xử lý'}
+                {showNotification.type === 'success' ? 'Thành công' :
+                  showNotification.type === 'error' ? 'Lỗi' : 'Đang xử lý'}
               </h4>
               <p className="text-sm leading-relaxed" style={{ color: 'rgb(203, 213, 225)' }}>
                 {showNotification.message}
