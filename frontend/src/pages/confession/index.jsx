@@ -6,7 +6,6 @@ import ConfessionPlanet from './components/ConfessionPlanet';
 import EditConfession from './components/EditConfession';
 import Header from 'components/ui/Header';
 import Footer from 'components/ui/Footer';
-import Button from 'components/ui/Button';
 import { createConfession, updateConfession, deleteConfession, getConfessions } from 'services/confessionService';
 import { getCurrentFamilyId, initializeFamilyId } from '../../services/familyService';
 
@@ -18,18 +17,18 @@ const ConfessionEmotionalPlanets = () => {
     display: 'all', // all, public, anonymous
     sort: 'newest', // newest, oldest
   });
+  const [familyId, setFamilyId] = useState(null);
   const [page, setPage] = useState(1);
   const [limit] = useState(20);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(false);
 
-  const [familyId, setFamilyId] = useState(null);
-
+  // Set page title
   useEffect(() => {
     document.title = 'RiO Universe - Confession Tâm Sự';
   }, []);
 
-  // Load familyId from familyService (same as other pages)
+  // Load familyId from familyService
   useEffect(() => {
     const loadFamilyId = async () => {
       let id = getCurrentFamilyId();
@@ -62,10 +61,12 @@ const ConfessionEmotionalPlanets = () => {
 
       const result = await getConfessions(familyId, params);
       setConfessions(result.data || []);
+      setFilteredConfessions(result.data || []);
       setTotalPages(result.totalPages || 1);
     } catch (e) {
       console.error('Fetch confessions failed:', e);
       setConfessions([]);
+      setFilteredConfessions([]);
       setTotalPages(1);
     } finally {
       setLoading(false);
@@ -77,11 +78,6 @@ const ConfessionEmotionalPlanets = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [familyId, filters.display, filters.sort, page]);
 
-  // Sync filteredConfessions when confessions changes
-  useEffect(() => {
-    setFilteredConfessions(confessions);
-  }, [confessions]);
-
   const handleAddConfession = async (newConfession) => {
     if (!familyId) {
       console.error('No familyId available');
@@ -92,11 +88,10 @@ const ConfessionEmotionalPlanets = () => {
         content: newConfession.content,
         isAnonymous: newConfession.isAnonymous,
       });
-      // Refresh the list after successful creation
       await fetchConfessions();
     } catch (error) {
       console.error('Create confession error:', error);
-      throw error; // Re-throw to let the form handle the error
+      throw error;
     }
   };
 
@@ -107,11 +102,9 @@ const ConfessionEmotionalPlanets = () => {
     }
     try {
       await deleteConfession(familyId, id);
-      // Refresh the list after successful deletion
       await fetchConfessions();
     } catch (error) {
       console.error('Delete confession error:', error);
-      // Still try to update local state in case of error
       setConfessions((prev) => prev.filter((item) => item.id !== id));
     }
   };
@@ -126,11 +119,10 @@ const ConfessionEmotionalPlanets = () => {
         content: updatedConfession.content,
         isAnonymous: updatedConfession.isAnonymous,
       });
-      // Refresh the list after successful update
       await fetchConfessions();
     } catch (error) {
       console.error('Update confession error:', error);
-      throw error; // Re-throw to let the form handle the error
+      throw error;
     }
   };
 
@@ -141,6 +133,7 @@ const ConfessionEmotionalPlanets = () => {
       {/* Main Content */}
       <main className="relative z-10 px-6 py-12">
         <div className="max-w-7xl mx-auto">
+
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -226,6 +219,7 @@ const ConfessionEmotionalPlanets = () => {
               </motion.div>
             )}
           </motion.div>
+
         </div>
       </main>
 
