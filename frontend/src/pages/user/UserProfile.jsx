@@ -78,6 +78,7 @@ export default function UserProfile() {
   const [editValue, setEditValue] = useState("");
   const [toast, setToast] = useState(null);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [passwordErrors, setPasswordErrors] = useState([]);
 
   // Accent color by gender (MALE/FEMALE/OTHER)
   const genderKey = (userData?.gender || "OTHER").toString().toUpperCase();
@@ -169,12 +170,39 @@ export default function UserProfile() {
     }
   };
 
+  const validatePassword = (password) => {
+    const errors = [];
+    if (password.length < 8) {
+      errors.push('Ít nhất 8 ký tự');
+    }
+    if (!/[A-Z]/.test(password)) {
+      errors.push('Ít nhất một chữ cái viết hoa');
+    }
+    if (!/[a-z]/.test(password)) {
+      errors.push('Ít nhất một chữ cái viết thường');
+    }
+    if (!/[!@#$%^&*(),.?\":{}|<>]/.test(password)) {
+      errors.push('Ít nhất một ký tự đặc biệt (!@#$%^&*...)');
+    }
+    return errors;
+  };
+
   const handlePasswordSubmit = async (e) => {
     e.preventDefault();
+    
+    // Validate new password
+    const errors = validatePassword(passwordForm.new);
+    if (errors.length > 0) {
+      setPasswordErrors(errors);
+      return showToast('Mật khẩu mới không đáp ứng yêu cầu!', 'error');
+    }
+    
     if (passwordForm.new !== passwordForm.confirm) {
+        setPasswordErrors([]);
         return showToast('Mật khẩu nhập lại không khớp!', 'error');
     }
     
+    setPasswordErrors([]);
     setIsLoading(true);
     try {
       await changePasswordAPI({
@@ -379,6 +407,16 @@ export default function UserProfile() {
                 <form onSubmit={handlePasswordSubmit} className="space-y-4">
                   <FormInput label="Mật khẩu hiện tại" type="password" value={passwordForm.current} onChange={(e) => setPasswordForm({...passwordForm, current: e.target.value})} />
                   <FormInput label="Mật khẩu mới" type="password" value={passwordForm.new} onChange={(e) => setPasswordForm({...passwordForm, new: e.target.value})} />
+                                    {passwordErrors.length > 0 && (
+                                      <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30">
+                                        <p className="text-red-400 text-xs font-medium mb-2">Mật khẩu cần có:</p>
+                                        <ul className="space-y-1 text-xs text-red-300">
+                                          {passwordErrors.map((error, idx) => (
+                                            <li key={idx}>• {error}</li>
+                                          ))}
+                                        </ul>
+                                      </div>
+                                    )}
                   <FormInput label="Nhập lại mật khẩu" type="password" value={passwordForm.confirm} onChange={(e) => setPasswordForm({...passwordForm, confirm: e.target.value})} />
                   <div className="pt-2 flex justify-end">
                     <button type="submit" disabled={isLoading} className="flex items-center gap-2 text-black font-medium px-4 py-2 rounded-lg text-sm transition hover:opacity-90" style={{ backgroundColor: accentColor }}>
