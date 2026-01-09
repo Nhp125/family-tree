@@ -188,32 +188,32 @@ export class AuthController {
 
             if (!oldPassword || !newPassword) {
                 return res.status(400).json({
-                    error: 'Old password and new password are required'
+                    error: 'Bạn cần nhập đầy đủ thông tin để thay đổi mật khẩu'
                 });
             }
 
             if (oldPassword === newPassword) {
                  return res.status(400).json({
-                    error: 'New password must be different from old password'
+                    error: 'Mật khẩu mới không được trùng với mật khẩu cũ'
                 });
             }
 
             await authService.changePassword(req.user.id, { oldPassword, newPassword });
 
             return res.status(200).json({
-                message: 'Password updated successfully'
+                message: 'Cập nhật mật khẩu thành công'
             });
         } catch (error: any) {
-            console.error('Change password error:', error);
+            console.error('Lỗi cập nhật mật khẩu:', error);
 
-            if (error.message === 'Invalid old password') {
+            if (error.message === 'Mật khẩu cũ không đúng') {
                 return res.status(400).json({
                     error: error.message
                 });
             }
 
             return res.status(400).json({
-                error: error.message || 'Failed to update password'
+                error: error.message || 'Không thể cập nhật mật khẩu'
             });
         }
     }
@@ -232,7 +232,7 @@ export class AuthController {
             const avatarUrl = req.body.avatarUrl;
 
             if (!avatarUrl) {
-                return res.status(400).json({ error: 'No avatar uploaded' });
+                return res.status(400).json({ error: 'Không thể tải lên ảnh đại diện' });
             }
 
             // Update user avatar in database
@@ -241,7 +241,7 @@ export class AuthController {
             });
 
             return res.status(200).json({
-                message: 'Avatar uploaded successfully',
+                message: 'Cập nhật ảnh đại diện thành công',
                 data: {
                     avatar: user.avatar,
                     user: {
@@ -258,9 +258,9 @@ export class AuthController {
                 },
             });
         } catch (error: any) {
-            console.error('Upload avatar error:', error);
+            console.error('Đăng tải lên ảnh đại diện lỗi:', error);
             return res.status(400).json({
-                error: error.message || 'Avatar upload failed'
+                error: error.message || 'Không thể tải lên ảnh đại diện'
             });
         }
     }
