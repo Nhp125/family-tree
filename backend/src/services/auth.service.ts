@@ -1,9 +1,12 @@
 import bcrypt from "bcryptjs";
+import crypto from "crypto";
 import prisma from "../utils/prisma";
 import { generateToken } from "../middleware/auth";
 import { OAuth2Client } from "google-auth-library";
+import { EmailService } from "./email.service";
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+const emailService = new EmailService();
 
 export class AuthService {
   /**
@@ -123,7 +126,7 @@ export class AuthService {
             description: true,
           },
         },
-        linkedMember: {
+        linkedMembers: {
           select: {
             id: true,
             name: true,
@@ -229,5 +232,130 @@ export class AuthService {
       console.error("Google login error:", error);
       throw new Error("Google authentication failed");
     }
+  }
+
+  /**
+   * Change user password
+   */
+  async changePassword(
+    userId: string,
+    data: { oldPassword: string; newPassword: string }
+  ) {
+    // Find user
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Check if the user has a password
+    if (!user.password) {
+      throw new Error(
+        "Account uses external login (Google). Please set a password first."
+      );
+    }
+
+    // Verify old password
+    const isValidPassword = await bcrypt.compare(
+      data.oldPassword,
+      user.password
+    );
+    if (!isValidPassword) {
+      throw new Error("Invalid old password");
+    }
+
+    // Hash new password
+    const hashedPassword = await bcrypt.hash(data.newPassword, 10);
+
+    // Update password
+    await prisma.user.update({
+      where: { id: userId },
+      data: {
+        password: hashedPassword,
+      },
+    });
+
+    return { message: "Password updated successfully" };
+  }
+
+  async requestPasswordReset(email: string) {
+    const user = await prisma.user.findUnique({ where: { email } });
+    if (!user) {
+      throw new Error(
+        "Email này chưa được đăng ký tài khoản\nVui lòng thử lại"
+      );
+    }
+    const resetCode = crypto.randomInt(100000, 999999).toString();
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+    const hashedResetCode = await bcrypt.hash(resetCode, 10);
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        resetPasswordToken: hashedResetCode,
+        resetPasswordExpires: expiresAt,
+      },
+    });
+    try {
+      await emailService.sendPasswordResetEmail(
+        user.email,
+        resetCode,
+        user.name
+      );
+    } catch (error) {
+      console.error("Failed to send reset email:", error);
+      if (process.env.NODE_ENV === "development") {
+        console.log("🔐 DEV MODE: Reset code:", resetCode);
+        return {
+          success: true,
+          message: "Reset code sent to your email",
+          resetCode,
+        };
+      }
+      throw new Error("Failed to send reset email");
+    }
+    return {
+      success: true,
+      message: "Reset code sent to your email",
+      ...(process.env.NODE_ENV === "development" && { resetCode }),
+    };
+  }
+
+  async verifyResetCode(email: string, code: string) {
+    const user = await prisma.user.findUnique({ where: { email } });
+    if (!user || !user.resetPasswordToken || !user.resetPasswordExpires) {
+      throw new Error("Invalid or expired reset code");
+    }
+    if (new Date() > user.resetPasswordExpires) {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { resetPasswordToken: null, resetPasswordExpires: null },
+      });
+      throw new Error("Reset code has expired");
+    }
+    const isValidCode = await bcrypt.compare(code, user.resetPasswordToken);
+    if (!isValidCode) {
+      throw new Error("Invalid reset code");
+    }
+    return { success: true, message: "Reset code verified" };
+  }
+
+  async resetPassword(email: string, code: string, newPassword: string) {
+    await this.verifyResetCode(email, code);
+    const user = await prisma.user.findUnique({ where: { email } });
+    if (!user) {
+      throw new Error("User not found");
+    }
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        password: hashedPassword,
+        resetPasswordToken: null,
+        resetPasswordExpires: null,
+      },
+    });
+    return { success: true, message: "Password reset successfully" };
   }
 }

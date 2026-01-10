@@ -284,14 +284,23 @@ const TreeViewer = ({ treeId, showActions = true }) => {
 
     if (action === "add_spouse") {
       // Thêm vợ/chồng: mở form, khi submit sẽ cập nhật spouseId cho cả hai
+      const genderLower = (member.data.gender || '').toLowerCase();
+      const isMALE = genderLower === "male" || genderLower === "m";
+      const isFEMALE = genderLower === "female" || genderLower === "f";
+      
       setFormInitialData({
-        oldMemberName: member.data.name,
-        relation: member.data.gender === "M" ? "Vợ" : member.data.gender === "F" ? "Chồng" : "Vợ/Chồng",
+        oldMemberId: member.id,
+        relation: isMALE ? "Vợ" : isFEMALE ? "Chồng" : "Vợ/Chồng",
         spouseOfId: member.id, // dùng để cập nhật spouseId sau khi tạo
+        // Auto-fill fields
+        generation: member.data.generation?.toString() || '',
+        status: 'Đã kết hôn',
+        gender: isMALE ? 'Nữ' : isFEMALE ? 'Nam' : '',
       });
       setShowAddForm(true);
       return;
     }
+
 
     if (action === "add_child") {
       // Thêm con: tự động set fatherId/motherId dựa vào giới tính của member và spouse nếu có
@@ -317,15 +326,29 @@ const TreeViewer = ({ treeId, showActions = true }) => {
           }
         }
       }
+      
+      // Calculate child generation (parent's generation + 1)
+      const childGeneration = (member.data.generation || 0) + 1;
+      
+      // Count existing children to auto-fill childOrder
+      const existingChildren = treeData.filter(m => 
+        m.data.fatherId === member.id || m.data.motherId === member.id
+      );
+      const nextChildOrder = existingChildren.length + 1;
+      
       setFormInitialData({
-        oldMemberName: member.data.name,
+        oldMemberId: member.id,
         relation: "Con",
         fatherId,
         motherId,
+        // Auto-fill fields
+        generation: childGeneration.toString(),
+        childOrder: nextChildOrder.toString(),
       });
       setShowAddForm(true);
       return;
     }
+
   };
 
 
@@ -427,8 +450,13 @@ const TreeViewer = ({ treeId, showActions = true }) => {
 
   const handleDeleteMember = async (id) => {
     if (!window.confirm("Xoá thành viên này?")) return;
-    await deleteMember(treeId, id);
-    fetchTree();
+    try {
+      await deleteMember(treeId, id);
+      fetchTree();
+    } catch (error) {
+      console.error('Delete member error:', error);
+      alert(error.message || 'Failed to delete member');
+    }
   };
 
   // ===== SMART LINK =====
@@ -716,6 +744,7 @@ const TreeViewer = ({ treeId, showActions = true }) => {
       {showAddForm && (
         <AddMemberForm
           initialData={formInitialData}
+          existingMembers={treeData ? treeData.map(m => ({ id: m.id, name: m.data.name, gender: m.data.gender, generation: m.data.generation, spouseId: m.data.spouseId })) : []}
           onSubmit={handleAddMemberSubmit}
           onCancel={() => setShowAddForm(false)}
         />

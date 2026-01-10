@@ -699,6 +699,7 @@ export class MemberService {
       motherId: member.motherId,
       childrenAsFather: childrenWithFather.map((c) => c.id),
       childrenAsMother: childrenWithMother.map((c) => c.id),
+      linkedUserId: member.linkedUserId, // Store for restore
     };
 
     // Remove spouse relationship if exists
@@ -725,6 +726,19 @@ export class MemberService {
       });
     }
 
+    // If member has linkedUserId, remove that user from family members list
+    // This revokes their access - they'll need to re-request to join
+    if (member.linkedUserId) {
+      await prisma.family.update({
+        where: { id: familyId },
+        data: {
+          users: {
+            disconnect: { id: member.linkedUserId }
+          }
+        }
+      });
+    }
+
     // Soft delete with stored data
     await (prisma.familyMember.update as any)({
       where: { id: memberId },
@@ -733,6 +747,7 @@ export class MemberService {
         deletedAt: new Date(),
         deletedBy: userId,
         spouseId: null,
+        linkedUserId: null, // Also clear the link
         deletedData: deletedData,
       },
     });
@@ -800,6 +815,7 @@ export class MemberService {
       motherId?: string;
       childrenAsFather?: string[];
       childrenAsMother?: string[];
+      linkedUserId?: string; // User ID that was linked
     } | null;
 
     // Restore the member first
@@ -874,6 +890,25 @@ export class MemberService {
           });
         }
       }
+    }
+
+    // Restore linkedUserId and reconnect user to family
+    if (deletedData?.linkedUserId) {
+      // Update member with linkedUserId
+      await prisma.familyMember.update({
+        where: { id: memberId },
+        data: { linkedUserId: deletedData.linkedUserId },
+      });
+
+      // Reconnect user to family
+      await prisma.family.update({
+        where: { id: familyId },
+        data: {
+          users: {
+            connect: { id: deletedData.linkedUserId }
+          }
+        }
+      });
     }
 
     return { message: "Member restored successfully" };

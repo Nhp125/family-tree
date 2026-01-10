@@ -218,4 +218,46 @@ router.get('/profile', authenticateToken, (req, res) => authController.getProfil
  */
 router.put('/profile', authenticateToken, (req, res) => authController.updateProfile(req, res));
 
+/**
+ * @swagger
+ * /api/auth/change-password:
+ *   put:
+ *     summary: Change user password
+ *     tags: [Authentication]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - oldPassword
+ *               - newPassword
+ *             properties:
+ *               oldPassword:
+ *                 type: string
+ *                 format: password
+ *                 example: oldPassword123
+ *               newPassword:
+ *                 type: string
+ *                 format: password
+ *                 example: newPassword123
+ *     responses:
+ *       200:
+ *         description: Password updated successfully
+ *       400:
+ *         description: Invalid input or old password incorrect
+ *       401:
+ *         description: Unauthorized
+ */
+router.put('/change-password', authenticateToken, (req, res) => authController.changePassword(req, res));
+
+// Forgot Password Routes
+router.post('/forgot-password', (req, res) => authController.forgotPassword(req, res));
+router.post('/verify-reset-code', (req, res) => authController.verifyResetCode(req, res));
+router.post('/reset-password', (req, res) => authController.resetPassword(req, res));
+
 export default router;
+

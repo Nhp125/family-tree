@@ -25,6 +25,7 @@
     "family-chart": "^0.9.0",
     "firebase": "^12.6.0",
     "framer-motion": "^10.16.4",
+    "i": "^0.3.7",
     "lucide-react": "^0.484.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
