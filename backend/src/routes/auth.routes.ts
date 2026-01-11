@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { AuthController } from '../controllers/auth.controller';
 import { authenticateToken } from '../middleware/auth';
+import { uploadSingleAvatar, processAvatarUpload, handleUploadError } from '../middleware/local-upload';
 
 const router = Router();
 const authController = new AuthController();
@@ -258,6 +259,43 @@ router.put('/change-password', authenticateToken, (req, res) => authController.c
 router.post('/forgot-password', (req, res) => authController.forgotPassword(req, res));
 router.post('/verify-reset-code', (req, res) => authController.verifyResetCode(req, res));
 router.post('/reset-password', (req, res) => authController.resetPassword(req, res));
+
+/**
+ * @swagger
+ * /api/auth/upload-avatar:
+ *   post:
+ *     summary: Upload user avatar
+ *     tags: [Authentication]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - file
+ *             properties:
+ *               file:
+ *                 type: string
+ *                 format: binary
+ *     responses:
+ *       200:
+ *         description: Avatar uploaded successfully
+ *       400:
+ *         description: No file uploaded or invalid file
+ *       401:
+ *         description: Unauthorized
+ */
+router.post(
+    '/upload-avatar',
+    authenticateToken,
+    uploadSingleAvatar,
+    processAvatarUpload,
+    handleUploadError,
+    (req: any, res: any) => authController.uploadAvatar(req, res)
+);
 
 export default router;
 
