@@ -6,7 +6,6 @@ import ConfessionPlanet from './components/ConfessionPlanet';
 import EditConfession from './components/EditConfession';
 import Header from 'components/ui/Header';
 import Footer from 'components/ui/Footer';
-import Button from 'components/ui/Button';
 
 const ConfessionEmotionalPlanets = () => {
   const [confessions, setConfessions] = useState([]);
@@ -16,74 +15,66 @@ const ConfessionEmotionalPlanets = () => {
     display: 'all', // all, public, anonymous
     sort: 'newest', // newest, oldest
   });
-  const [page, setPage] = useState(1);
-  const [limit] = useState(20);
-  const [totalPages, setTotalPages] = useState(1);
-  const [loading, setLoading] = useState(false);
 
-  // You need to provide currentFamilyId from context/route.
-  // For now assume it's available via URL search or some state.
-  const [familyId, setFamilyId] = useState(null);
+  // Mock initial data
+  useEffect(() => {
+    const mockConfessions = [
+      {
+        id: 1,
+        name: 'Minh Anh',
+        content:
+          'Ba mẹ luôn là bến đỗ bình yên trong tâm hồn mình. Cảm ơn ba mẹ đã luôn ủng hộ và yêu thương con vô điều kiện.',
+        isAnonymous: false,
+        date: '2025-10-09',
+        timestamp: Date.now() - 3600000,
+      },
+      {
+        id: 2,
+        name: 'Ẩn danh',
+        content:
+          'Ba mẹ không hiểu mình, nhưng mình vẫn yêu thương và trân trọng những gì ba mẹ đã làm cho mình.',
+        isAnonymous: true,
+        date: '2025-10-08',
+        timestamp: Date.now() - 86400000,
+      },
+      {
+        id: 3,
+        name: 'Thu Hà',
+        content: 'Những ngày qua thật khó khăn, nhưng tôi tin rằng sau cơn mưa sẽ có cầu vồng.',
+        isAnonymous: false,
+        date: '2025-10-07',
+        timestamp: Date.now() - 172800000,
+      },
+    ];
+    setConfessions(mockConfessions);
+    setFilteredConfessions(mockConfessions);
+  }, []);
 
+  // Set page title
   useEffect(() => {
     document.title = 'RiO Universe - Confession Tâm Sự';
   }, []);
 
-  // Load familyId from location or context (example: query ?familyId=xxxx)
+  // Filter confessions
   useEffect(() => {
-    const url = new URL(window.location.href);
-    const fid = url.searchParams.get('familyId');
-    if (fid) setFamilyId(fid);
-  }, []);
+    let filtered = [...confessions];
 
-  const fetchConfessions = async () => {
-    if (!familyId) return;
-    setLoading(true);
-    try {
-      const params = new URLSearchParams();
-      if (filters.display === 'public' || filters.display === 'anonymous') {
-        params.set('display', filters.display);
-      }
-      params.set('sort', filters.sort === 'oldest' ? 'asc' : 'desc');
-      params.set('page', String(page));
-      params.set('limit', String(limit));
-
-      const res = await fetch(
-        `${import.meta.env.VITE_API_URL || 'http://localhost:3001'}/api/families/${familyId}/confessions?${params.toString()}`,
-        {
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${localStorage.getItem('token') || ''}`,
-          },
-        }
-      );
-
-      const json = await res.json();
-
-      if (!res.ok) {
-        console.error('Fetch confessions error:', json);
-        setConfessions([]);
-        setTotalPages(1);
-        return;
-      }
-
-      setConfessions(json.data || json.data === undefined ? json.data : json.data);
-      // json is { data, page, limit, totalItems, totalPages }
-      setConfessions(json.data || []);
-      setTotalPages(json.totalPages || 1);
-    } catch (e) {
-      console.error('Fetch confessions failed:', e);
-      setConfessions([]);
-      setTotalPages(1);
-    } finally {
-      setLoading(false);
+    // Apply display filter
+    if (filters?.display === 'public') {
+      filtered = filtered?.filter((confession) => !confession?.isAnonymous);
+    } else if (filters?.display === 'anonymous') {
+      filtered = filtered?.filter((confession) => confession?.isAnonymous);
     }
-  };
 
-  useEffect(() => {
-    fetchConfessions();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [familyId, filters.display, filters.sort, page]);
+    // Apply sort filter
+    if (filters?.sort === 'newest') {
+      filtered?.sort((a, b) => b?.timestamp - a?.timestamp);
+    } else if (filters?.sort === 'oldest') {
+      filtered?.sort((a, b) => a?.timestamp - b?.timestamp);
+    }
+
+    setFilteredConfessions(filtered);
+  }, [filters, confessions]);
 
   const handleAddConfession = (newConfession) => {
     const confession = {
@@ -115,6 +106,7 @@ const ConfessionEmotionalPlanets = () => {
       {/* Main Content */}
       <main className="relative z-10 px-6 py-12">
         <div className="max-w-7xl mx-auto">
+
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -200,6 +192,7 @@ const ConfessionEmotionalPlanets = () => {
               </motion.div>
             )}
           </motion.div>
+
         </div>
       </main>
 

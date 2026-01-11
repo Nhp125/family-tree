@@ -18,14 +18,11 @@ model User {
   name      String  
   avatar    String?
   phone     String?
-  
-  // New fields
-  gender               String?
-  bio                  String?
-  birthDate            DateTime?
+  gender    String?
+  bio       String?
+  birthDate DateTime?
   resetPasswordToken   String?
   resetPasswordExpires DateTime?
-  
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -193,6 +190,9 @@ model FamilyMember {
   
   // Member-specific achievements
   memberAchievements MemberAchievement[]
+  
+  // Family achievements where this member is the achiever
+  achievements Achievement[] @relation("AchievementMember")
 
   @@unique([familyId, email], map: "family_email_unique")
   @@index([email], map: "member_email_index")
@@ -246,7 +246,8 @@ model Achievement {
   description String?  // Simple description
   category    String   // Hardcoded (10 options + "Khác")
   customCategory String? // When category = "Khác"
-  achievedBy  String   // Family member name or organization
+  achievedBy  String   // Family member name (for display)
+  achievedById String? // Family member ID (for linking)
   achievedAt  DateTime
   images      String[] // Multiple images
   likes       String[] // Array of user IDs who liked (simple reaction)
@@ -257,6 +258,7 @@ model Achievement {
   // Relations
   family  Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
   creator User   @relation(fields: [createdBy], references: [id])
+  achievedByMember FamilyMember? @relation("AchievementMember", fields: [achievedById], references: [id], onDelete: SetNull)
 
   @@map("achievements")
 }
