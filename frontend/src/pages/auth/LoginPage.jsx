@@ -1,12 +1,15 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import Button from '../../components/ui/Button';
 import { useAuth } from '../../contexts/AuthContext';
 import { GoogleLogin } from '@react-oauth/google';
+
 const LoginPage = () => {
+  const location = useLocation();
+  const emailFromReset = location.state?.email || '';
   const [formData, setFormData] = useState({
-    email: '',
+    email: emailFromReset,
     password: ''
   });
   const [isLoading, setIsLoading] = useState(false);
@@ -14,6 +17,8 @@ const LoginPage = () => {
 
   const { login, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
+
+
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -95,6 +100,9 @@ const LoginPage = () => {
               Đăng nhập để khám phá vũ trụ gia đình của bạn
             </p>
           </motion.div>
+
+
+
           {error && (
             <motion.div
               initial={{ opacity: 0 }} animate={{ opacity: 1 }}

@@ -255,6 +255,11 @@ router.put('/profile', authenticateToken, (req, res) => authController.updatePro
  */
 router.put('/change-password', authenticateToken, (req, res) => authController.changePassword(req, res));
 
+// Forgot Password Routes
+router.post('/forgot-password', (req, res) => authController.forgotPassword(req, res));
+router.post('/verify-reset-code', (req, res) => authController.verifyResetCode(req, res));
+router.post('/reset-password', (req, res) => authController.resetPassword(req, res));
+
 /**
  * @swagger
  * /api/auth/upload-avatar:
@@ -293,3 +298,4 @@ router.post(
 );
 
 export default router;
+

@@ -116,13 +116,13 @@ export class AuthController {
                 return res.status(401).json({ error: 'Unauthorized' });
             }
 
-            const { 
-                name, 
-                phone, 
-                avatar, 
-                gender, 
-                birthDate, 
-                bio 
+            const {
+                name,
+                phone,
+                avatar,
+                gender,
+                birthDate,
+                bio
             } = req.body;
 
             const user = await authService.updateProfile(req.user.id, {
@@ -193,7 +193,7 @@ export class AuthController {
             }
 
             if (oldPassword === newPassword) {
-                 return res.status(400).json({
+                return res.status(400).json({
                     error: 'Mật khẩu mới không được trùng với mật khẩu cũ'
                 });
             }
@@ -262,6 +262,51 @@ export class AuthController {
             return res.status(400).json({
                 error: error.message || 'Không thể tải lên ảnh đại diện'
             });
+        }
+    }
+
+    async forgotPassword(req: Request, res: Response) {
+        try {
+            const { email } = req.body;
+            if (!email) {
+                return res.status(400).json({ error: 'Email is required' });
+            }
+            const result = await authService.requestPasswordReset(email);
+            return res.status(200).json(result);
+        } catch (error: any) {
+            console.error('Forgot password error:', error);
+            return res.status(400).json({ error: error.message });
+        }
+    }
+
+    async verifyResetCode(req: Request, res: Response) {
+        try {
+            const { email, code } = req.body;
+            if (!email || !code) {
+                return res.status(400).json({ error: 'Email and code are required' });
+            }
+            const result = await authService.verifyResetCode(email, code);
+            return res.status(200).json(result);
+        } catch (error: any) {
+            console.error('Verify reset code error:', error);
+            return res.status(400).json({ error: error.message });
+        }
+    }
+
+    async resetPassword(req: Request, res: Response) {
+        try {
+            const { email, code, newPassword } = req.body;
+            if (!email || !code || !newPassword) {
+                return res.status(400).json({ error: 'Email, code, and new password are required' });
+            }
+            if (newPassword.length < 6) {
+                return res.status(400).json({ error: 'Password must be at least 6 characters long' });
+            }
+            const result = await authService.resetPassword(email, code, newPassword);
+            return res.status(200).json(result);
+        } catch (error: any) {
+            console.error('Reset password error:', error);
+            return res.status(400).json({ error: error.message });
         }
     }
 }
