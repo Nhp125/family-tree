@@ -55,7 +55,9 @@ const EditConfession = ({ confession, onUpdate, onBack }) => {
             }, 300);
         } catch (error) {
             console.error('Error updating confession:', error);
-            showNotification('Có lỗi xảy ra, vui lòng thử lại', 'error');
+            // Extract error message from backend response
+            const errorMessage = error?.response?.data?.error?.message || error?.message || 'Có lỗi xảy ra, vui lòng thử lại';
+            showNotification(errorMessage, 'error');
         } finally {
             setLoading(false);
         }
@@ -194,15 +196,21 @@ const EditConfession = ({ confession, onUpdate, onBack }) => {
                             className="fixed left-1/2 top-1/2 flex items-start gap-3 backdrop-blur-xl rounded-xl shadow-2xl p-5 w-full max-w-sm z-[10000000]"
                             style={{
                                 borderWidth: '2px',
-                                borderColor: notification.type === 'success' ? '#10b981' : '#f59e0b',
+                                borderColor: notification.type === 'success' ? '#10b981' : notification.type === 'error' ? '#ef4444' : '#f59e0b',
                                 backgroundColor: 'rgba(15, 23, 42, 0.98)'
                             }}
                         >
-                            <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${notification.type === 'success' ? 'bg-green-500/20' : 'bg-yellow-500/20'
+                            <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${
+                                notification.type === 'success' ? 'bg-green-500/20' : 
+                                notification.type === 'error' ? 'bg-red-500/20' : 'bg-yellow-500/20'
                                 }`}>
                                 {notification.type === 'success' ? (
                                     <svg className="w-6 h-6 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                                    </svg>
+                                ) : notification.type === 'error' ? (
+                                    <svg className="w-6 h-6 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                                     </svg>
                                 ) : (
                                     <svg className="w-6 h-6 text-yellow-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -212,7 +220,7 @@ const EditConfession = ({ confession, onUpdate, onBack }) => {
                             </div>
                             <div className="flex-1">
                                 <h4 className="font-semibold mb-1 text-sm" style={{ color: 'rgb(248, 250, 252)' }}>
-                                    {notification.type === 'success' ? 'Thành công' : 'Đang xử lý'}
+                                    {notification.type === 'success' ? 'Thành công' : notification.type === 'error' ? 'Lỗi' : 'Đang xử lý'}
                                 </h4>
                                 <p className="text-sm leading-relaxed" style={{ color: 'rgb(203, 213, 225)' }}>
                                     {notification.message}

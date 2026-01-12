@@ -30,7 +30,9 @@ const ConfessionForm = ({ onSubmit }) => {
       setTimeout(() => setSuccess(false), 3000);
     } catch (err) {
       console.error('Submit confession error:', err);
-      setError('Có lỗi xảy ra, vui lòng thử lại');
+      // Extract error message from backend response
+      const errorMessage = err?.response?.data?.error?.message || err?.message || 'Có lỗi xảy ra, vui lòng thử lại';
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }

@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useAuth } from '../../../contexts/AuthContext';
 
-const ConfessionPlanet = ({ confession, onEdit, onDelete }) => {
+const ConfessionPlanet = ({ confession, onEdit, onDelete, familyAdmin }) => {
+  const { currentUser } = useAuth();
   const [contextMenu, setContextMenu] = useState(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showNotification, setShowNotification] = useState(null);
@@ -34,6 +36,13 @@ const ConfessionPlanet = ({ confession, onEdit, onDelete }) => {
 
   const gradientIndex = getGradientIndex(confession?.id);
   const gradient = gradients[gradientIndex];
+
+  // Permission checks
+  const isAuthor = currentUser?.id === confession?.authorId;
+  const isAdmin = currentUser?.id === familyAdmin;
+  const canEdit = isAuthor; // Only author can edit
+  const canDelete = isAuthor || isAdmin; // Author or admin can delete
+
 
   const handleContextMenu = (e) => {
     e.preventDefault();
@@ -80,10 +89,12 @@ const ConfessionPlanet = ({ confession, onEdit, onDelete }) => {
       });
     } catch (error) {
       console.error('Delete confession error:', error);
+      // Extract error message from backend response
+      const errorMessage = error?.response?.data?.error?.message || error?.message || 'Có lỗi xảy ra khi xóa tâm sự!';
       // Show error notification
       setShowNotification({
         type: 'error',
-        message: 'Có lỗi xảy ra khi xóa tâm sự!',
+        message: errorMessage,
       });
     }
 
@@ -174,7 +185,7 @@ const ConfessionPlanet = ({ confession, onEdit, onDelete }) => {
 
       {/* Context Menu */}
       <AnimatePresence>
-        {contextMenu && (
+        {contextMenu && (canEdit || canDelete) && (
           <motion.div
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -188,27 +199,32 @@ const ConfessionPlanet = ({ confession, onEdit, onDelete }) => {
             }}
           >
             <div className="bg-background/95 backdrop-blur-xl border border-accent/30 rounded-xl shadow-2xl shadow-accent/20 overflow-hidden min-w-[160px]">
-              <button
-                onClick={handleEdit}
-                className="w-full px-4 py-3 text-left text-sm text-foreground hover:bg-accent/20 transition-colors flex items-center gap-3 group"
-              >
-                <svg className="w-4 h-4 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                </svg>
-                <span className="group-hover:text-accent transition-colors">Chỉnh sửa</span>
-              </button>
+              {canEdit && (
+                <>
+                  <button
+                    onClick={handleEdit}
+                    className="w-full px-4 py-3 text-left text-sm text-foreground hover:bg-accent/20 transition-colors flex items-center gap-3 group"
+                  >
+                    <svg className="w-4 h-4 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                    <span className="group-hover:text-accent transition-colors">Chỉnh sửa</span>
+                  </button>
+                  {canDelete && <div className="h-px bg-accent/20"></div>}
+                </>
+              )}
 
-              <div className="h-px bg-accent/20"></div>
-
-              <button
-                onClick={handleDeleteClick}
-                className="w-full px-4 py-3 text-left text-sm text-foreground hover:bg-red-500/20 transition-colors flex items-center gap-3 group"
-              >
-                <svg className="w-4 h-4 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
-                <span className="group-hover:text-red-400 transition-colors">Xóa</span>
-              </button>
+              {canDelete && (
+                <button
+                  onClick={handleDeleteClick}
+                  className="w-full px-4 py-3 text-left text-sm text-foreground hover:bg-red-500/20 transition-colors flex items-center gap-3 group"
+                >
+                  <svg className="w-4 h-4 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                  <span className="group-hover:text-red-400 transition-colors">Xóa</span>
+                </button>
+              )}
             </div>
           </motion.div>
         )}

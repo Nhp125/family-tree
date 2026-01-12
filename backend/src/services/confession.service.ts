@@ -255,6 +255,7 @@ export class ConfessionService {
         date,
         timestamp,
         avatar: undefined,
+        authorId: confession.authorId, // Always return authorId for permission checking
       };
     }
 

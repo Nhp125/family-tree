@@ -7,7 +7,7 @@ import EditConfession from './components/EditConfession';
 import Header from 'components/ui/Header';
 import Footer from 'components/ui/Footer';
 import { createConfession, updateConfession, deleteConfession, getConfessions } from 'services/confessionService';
-import { getCurrentFamilyId, initializeFamilyId } from '../../services/familyService';
+import { getCurrentFamilyId, initializeFamilyId, getFamilyById } from '../../services/familyService';
 
 const ConfessionEmotionalPlanets = () => {
   const [confessions, setConfessions] = useState([]);
@@ -18,6 +18,7 @@ const ConfessionEmotionalPlanets = () => {
     sort: 'newest', // newest, oldest
   });
   const [familyId, setFamilyId] = useState(null);
+  const [familyAdmin, setFamilyAdmin] = useState(null);
   const [page, setPage] = useState(1);
   const [limit] = useState(20);
   const [totalPages, setTotalPages] = useState(1);
@@ -45,6 +46,20 @@ const ConfessionEmotionalPlanets = () => {
     };
     loadFamilyId();
   }, []);
+
+  // Load family admin when familyId is set
+  useEffect(() => {
+    const loadFamilyAdmin = async () => {
+      if (!familyId) return;
+      try {
+        const family = await getFamilyById(familyId);
+        setFamilyAdmin(family.adminId);
+      } catch (error) {
+        console.error('Failed to load family admin:', error);
+      }
+    };
+    loadFamilyAdmin();
+  }, [familyId]);
 
   const fetchConfessions = async () => {
     if (!familyId) return;
@@ -97,15 +112,17 @@ const ConfessionEmotionalPlanets = () => {
 
   const handleDeleteConfession = async (id) => {
     if (!familyId) {
+      const error = new Error('Bạn chưa tham gia cây gia đình nào');
       console.error('No familyId available');
-      return;
+      throw error;
     }
     try {
       await deleteConfession(familyId, id);
       await fetchConfessions();
     } catch (error) {
       console.error('Delete confession error:', error);
-      setConfessions((prev) => prev.filter((item) => item.id !== id));
+      // Re-throw error to let ConfessionPlanet handle it
+      throw error;
     }
   };
 
@@ -200,6 +217,7 @@ const ConfessionEmotionalPlanets = () => {
                     confession={confession}
                     onDelete={handleDeleteConfession}
                     onEdit={() => setEditingConfession(confession)}
+                    familyAdmin={familyAdmin}
                   />
                 </motion.div>
               ))}
