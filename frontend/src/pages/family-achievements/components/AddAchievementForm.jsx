@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Upload, X } from 'lucide-react';
 import SelectWithOther from './SelectWithOther';
 
-const AddAchievementForm = ({ onSubmit, onCancel }) => {
+const AddAchievementForm = ({ onSubmit, onCancel, members = [] }) => {
   const [formData, setFormData] = useState({
     name: '',
     title: '',
@@ -13,6 +13,8 @@ const AddAchievementForm = ({ onSubmit, onCancel }) => {
     date: new Date()?.toISOString()?.split('T')?.[0],
     generation: '',
     images: [],
+    achievedById: null,
+    achievedByTextForFamily: '',
   });
 
   const [notification, setNotification] = useState(null);
@@ -39,6 +41,31 @@ const AddAchievementForm = ({ onSubmit, onCancel }) => {
         return {
           ...prev,
           images: [...prev.images, ...newImages],
+        };
+      }
+
+      if (field === 'name') {
+        const newName = value;
+
+        // Mặc định: coi như text tự do
+        let achievedById = null;
+        let achievedByTextForFamily = newName;
+
+        // Nếu trùng chính xác tên một member trong danh sách thì auto-map sang achievedById
+        const exactMatch = members.find(
+          (m) => m?.name?.trim().toLowerCase() === newName.trim().toLowerCase()
+        );
+
+        if (exactMatch) {
+          achievedById = exactMatch.id;
+          achievedByTextForFamily = '';
+        }
+
+        return {
+          ...prev,
+          name: newName,
+          achievedById,
+          achievedByTextForFamily,
         };
       }
       return {
@@ -124,8 +151,15 @@ const AddAchievementForm = ({ onSubmit, onCancel }) => {
                 value={formData?.name}
                 onChange={(e) => handleInputChange('name', e?.target?.value)}
                 className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-cosmic-energy focus:border-cosmic-energy focus:bg-white/15 transition-all duration-300"
-                placeholder="Nhập họ tên đầy đủ"
+                placeholder="Nhập họ tên đầy đủ hoặc chọn từ danh sách"
+                list="achievement-member-options"
               />
+              {/* Datalist hỗ trợ chọn nhanh từ danh sách member */}
+              <datalist id="achievement-member-options">
+                {members?.map((member) => (
+                  <option key={member.id} value={member.name} />
+                ))}
+              </datalist>
             </div>
 
             {/* Title Input */}
