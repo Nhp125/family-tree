@@ -986,15 +986,15 @@ export class MemberService {
     // Build date filters
     const dateFilter: { gte?: Date; lte?: Date } | null = year
       ? {
-          gte: new Date(`${year}-01-01`),
-          lte: new Date(`${year}-12-31`),
-        }
+        gte: new Date(`${year}-01-01`),
+        lte: new Date(`${year}-12-31`),
+      }
       : startYear && endYear
-      ? {
+        ? {
           gte: new Date(`${startYear}-01-01`),
           lte: new Date(`${endYear}-12-31`),
         }
-      : null;
+        : null;
 
     // Count births in period
     const birthsCount = await prisma.familyMember.count({
@@ -1109,8 +1109,8 @@ export class MemberService {
       period: year
         ? { year }
         : startYear && endYear
-        ? { startYear, endYear }
-        : { all: true },
+          ? { startYear, endYear }
+          : { all: true },
       summary: {
         totalMembers,
         livingMembers,
@@ -1209,16 +1209,39 @@ export class MemberService {
       throw new Error("Member not found");
     }
 
-    const achievement = await (prisma as any).memberAchievement.create({
-      data: {
-        memberId,
-        title: data.title,
-        description: data.description || null,
-        category: data.category,
-        customCategory: data.customCategory || null,
-        achievedAt: data.achievedAt,
-        images: data.images || [],
-      },
+    // Use transaction to create both MemberAchievement and Achievement
+    const result = await prisma.$transaction(async (tx) => {
+      // Create MemberAchievement
+      const memberAchievement = await (tx as any).memberAchievement.create({
+        data: {
+          memberId,
+          title: data.title,
+          description: data.description || null,
+          category: data.category,
+          customCategory: data.customCategory || null,
+          achievedAt: data.achievedAt,
+          images: data.images || [],
+        },
+      });
+
+      // Sync: Create corresponding Achievement
+      await tx.achievement.create({
+        data: {
+          familyId,
+          createdBy: userId,
+          title: data.title,
+          description: data.description || null,
+          category: data.category,
+          customCategory: data.customCategory || null,
+          achievedBy: member.name,
+          achievedById: memberId,
+          achievedAt: data.achievedAt,
+          images: data.images || [],
+          likes: [],
+        },
+      });
+
+      return memberAchievement;
     });
 
     // Send NEW_ACHIEVEMENT notification to all family members
@@ -1230,7 +1253,7 @@ export class MemberService {
         "Thành tích mới",
         `${member.name} đã đạt được thành tích: ${data.title}`,
         {
-          achievementId: achievement.id,
+          achievementId: result.id,
           memberId: member.id,
           memberName: member.name,
           achievementTitle: data.title,
@@ -1241,7 +1264,7 @@ export class MemberService {
       console.error("Failed to create NEW_ACHIEVEMENT notification:", error);
     }
 
-    return achievement;
+    return result;
   }
 
   /**
@@ -1284,9 +1307,44 @@ export class MemberService {
       throw new Error("Achievement not found");
     }
 
-    const updated = await (prisma as any).memberAchievement.update({
-      where: { id: achievementId },
-      data,
+    // Get member info for Achievement sync
+    const member = await prisma.familyMember.findFirst({
+      where: { id: memberId, familyId, isDeleted: false },
+    });
+
+    if (!member) {
+      throw new Error("Member not found");
+    }
+
+    // Use transaction to update both MemberAchievement and Achievement
+    const updated = await prisma.$transaction(async (tx) => {
+      // Update MemberAchievement
+      const updatedMemberAchievement = await (tx as any).memberAchievement.update({
+        where: { id: achievementId },
+        data,
+      });
+
+      // Sync: Update corresponding Achievement
+      // Find Achievement by memberId and matching title (or other criteria)
+      await tx.achievement.updateMany({
+        where: {
+          familyId,
+          achievedById: memberId,
+          // Match by title to find the corresponding achievement
+          title: achievement.title,
+        },
+        data: {
+          title: data.title ?? achievement.title,
+          description: data.description !== undefined ? data.description : achievement.description,
+          category: data.category ?? achievement.category,
+          customCategory: data.customCategory !== undefined ? data.customCategory : achievement.customCategory,
+          achievedAt: data.achievedAt ?? achievement.achievedAt,
+          images: data.images ?? achievement.images,
+          achievedBy: member.name, // Update name in case member name changed
+        },
+      });
+
+      return updatedMemberAchievement;
     });
 
     return updated;
@@ -1326,8 +1384,22 @@ export class MemberService {
       throw new Error("Achievement not found");
     }
 
-    await (prisma as any).memberAchievement.delete({
-      where: { id: achievementId },
+    // Use transaction to delete both MemberAchievement and Achievement
+    await prisma.$transaction(async (tx) => {
+      // Delete MemberAchievement
+      await (tx as any).memberAchievement.delete({
+        where: { id: achievementId },
+      });
+
+      // Sync: Delete corresponding Achievement
+      // Find and delete Achievement by memberId and matching title
+      await tx.achievement.deleteMany({
+        where: {
+          familyId,
+          achievedById: memberId,
+          title: achievementToDelete.title,
+        },
+      });
     });
 
     return { message: "Achievement deleted successfully" };
