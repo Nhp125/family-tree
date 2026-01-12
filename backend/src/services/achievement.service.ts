@@ -1,6 +1,4 @@
-import { PrismaClient } from '@prisma/client';
-
-const prisma = new PrismaClient();
+import prisma from '../utils/prisma';
 
 export interface AchievementCreateInput {
   familyId: string;
@@ -147,8 +145,8 @@ export class AchievementService {
       category?: string;
       customCategory?: string | null;
       achievedById?: string | null;
-  achievedByTextForFamily?: string | null;
-  achievedAt?: Date | undefined;
+      achievedByTextForFamily?: string | null;
+      achievedAt?: Date | undefined;
       images?: string[];
     },
   ) {
