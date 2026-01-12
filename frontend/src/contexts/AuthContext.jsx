@@ -1,7 +1,18 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { loginAPI, registerAPI, loginGoogleAPI, logoutAPI } from '../services/authService';
+import { updateProfileAPI } from '../services/authService';
+
+const DEFAULT_AVATAR =
+  "https://static.vecteezy.com/system/resources/thumbnails/009/292/244/small/default-avatar-icon-of-social-media-user-vector.jpg";
+
 
 const AuthContext = createContext();
+
+const normalizeUser = (user) => ({
+  ...user,
+  avatar: user.avatar || DEFAULT_AVATAR,
+});
+
 
 export const useAuth = () => useContext(AuthContext);
 
@@ -76,12 +87,38 @@ export const AuthProvider = ({ children }) => {
     setCurrentUser(null);
   };
 
+  const updateProfile = async (data) => {
+    const response = await updateProfileAPI(data);
+    const updatedUser = normalizeUser(response.data.data);
+
+    setCurrentUser(updatedUser);
+    localStorage.setItem("user", JSON.stringify(updatedUser));
+
+    return updatedUser;
+  };
+
+  const updateProfileImage = async (avatarUrl) => {
+    const res = await updateProfileAPI({
+      avatar: avatarUrl,
+    });
+
+    const updatedUser = res.data.data;
+
+    setCurrentUser(updatedUser);
+    localStorage.setItem("user", JSON.stringify(updatedUser));
+
+    return updatedUser;
+  };
+
+
   const value = {
     currentUser,
     login,
     register,
     loginWithGoogle,
-    logout
+    logout,
+    updateProfile,
+    updateProfileImage,
   };
 
   if (loading) {
@@ -94,7 +131,6 @@ export const AuthProvider = ({ children }) => {
       </div>
     );
   }
-
   return (
     <AuthContext.Provider value={value}>
       {children}
