@@ -8,8 +8,10 @@ import Header from 'components/ui/Header';
 import Footer from 'components/ui/Footer';
 import { createConfession, updateConfession, deleteConfession, getConfessions } from 'services/confessionService';
 import { getCurrentFamilyId, initializeFamilyId, getFamilyById } from '../../services/familyService';
+import { useSocket } from '../../contexts/SocketContext';
 
 const ConfessionEmotionalPlanets = () => {
+  const { socket } = useSocket();
   const [confessions, setConfessions] = useState([]);
   const [filteredConfessions, setFilteredConfessions] = useState([]);
   const [editingConfession, setEditingConfession] = useState(null);
@@ -92,6 +94,74 @@ const ConfessionEmotionalPlanets = () => {
     fetchConfessions();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [familyId, filters.display, filters.sort, page]);
+
+  // Listen for real-time confession updates via socket
+  useEffect(() => {
+    if (!socket || !familyId) return;
+
+    const handleConfessionCreated = (newConfession) => {
+      console.log('Socket: confession created', newConfession);
+      
+      // Check if confession matches current filter
+      const matchesFilter = 
+        filters.display === 'all' ||
+        (filters.display === 'anonymous' && newConfession.isAnonymous) ||
+        (filters.display === 'public' && !newConfession.isAnonymous);
+
+      if (matchesFilter) {
+        setConfessions((prev) => {
+          // Check if already exists (avoid duplicates)
+          if (prev.some(c => c.id === newConfession.id)) return prev;
+          
+          // Add to beginning or end based on sort order
+          if (filters.sort === 'newest') {
+            return [newConfession, ...prev];
+          } else {
+            return [...prev, newConfession];
+          }
+        });
+        setFilteredConfessions((prev) => {
+          if (prev.some(c => c.id === newConfession.id)) return prev;
+          
+          if (filters.sort === 'newest') {
+            return [newConfession, ...prev];
+          } else {
+            return [...prev, newConfession];
+          }
+        });
+      }
+    };
+
+    const handleConfessionUpdated = (updatedConfession) => {
+      console.log('Socket: confession updated', updatedConfession);
+      
+      setConfessions((prev) =>
+        prev.map((c) => (c.id === updatedConfession.id ? updatedConfession : c))
+      );
+      setFilteredConfessions((prev) =>
+        prev.map((c) => (c.id === updatedConfession.id ? updatedConfession : c))
+      );
+    };
+
+    const handleConfessionDeleted = ({ id }) => {
+      console.log('Socket: confession deleted', id);
+      
+      setConfessions((prev) => prev.filter((c) => c.id !== id));
+      setFilteredConfessions((prev) => prev.filter((c) => c.id !== id));
+    };
+
+    // Register event listeners
+    socket.on('confession:created', handleConfessionCreated);
+    socket.on('confession:updated', handleConfessionUpdated);
+    socket.on('confession:deleted', handleConfessionDeleted);
+
+    // Cleanup
+    return () => {
+      socket.off('confession:created', handleConfessionCreated);
+      socket.off('confession:updated', handleConfessionUpdated);
+      socket.off('confession:deleted', handleConfessionDeleted);
+    };
+  }, [socket, familyId, filters.display, filters.sort]);
 
   const handleAddConfession = async (newConfession) => {
     if (!familyId) {
