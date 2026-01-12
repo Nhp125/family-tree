@@ -138,9 +138,9 @@ const CalendarView = ({ currentDate, onDateChange, events, onDateClick, selected
               ) : (
                 <div className="flex space-x-0.5">
                   {[...Array(Math.min(eventCount, 3))]?.map((_, i) => (
-                    <div key={i} className="w-1 h-1 rounded-full bg-accent opacity-80" />
+                    <Star key={i} size={6} className="text-accent fill-accent" />
                   ))}
-                  {eventCount > 3 && <span className="text-xs text-accent ml-1">+</span>}
+                  {eventCount > 3 && <span className="text-[8px] text-accent leading-none ml-0.5">+</span>}
                 </div>
               )}
             </div>
