@@ -65,3 +65,19 @@ export const changePasswordAPI = (data) => {
   // data gồm: { oldPassword, newPassword }
   return api.put('/auth/change-password', data);
 };
+
+// 8. Update profile
+export const updateProfileAPI = (data) => {
+  return api.put("/auth/profile", data);
+};
+
+// 9. Upload avatar
+export const uploadAvatarAPI = (file) => {
+  const formData = new FormData();
+  formData.append('file', file);
+  return api.post('/auth/upload-avatar', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
+};

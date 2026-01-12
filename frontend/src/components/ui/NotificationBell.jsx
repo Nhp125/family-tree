@@ -16,7 +16,7 @@ const NotificationBell = () => {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(false);
   const ref = useRef(null);
-  
+
   // Socket context for real-time notifications
   const { notifications: socketNotifications, removeNotification, isConnected } = useSocket();
 

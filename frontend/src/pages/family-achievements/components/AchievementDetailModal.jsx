@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import EditAchievementForm from './EditAchievementForm';
 
-const AchievementDetailModal = ({ achievement, onClose, onEdit }) => {
+const AchievementDetailModal = ({ achievement, onClose, onEdit, members = [] }) => {
   const [isLiked, setIsLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -291,15 +291,16 @@ const AchievementDetailModal = ({ achievement, onClose, onEdit }) => {
       </motion.div>
 
       {/* EditAchievementForm Modal */}
-      <AnimatePresence>
-        {showEditModal && (
-          <EditAchievementForm
-            achievement={achievement}
-            onSubmit={handleSubmitEdit}
-            onCancel={() => setShowEditModal(false)}
-          />
-        )}
-      </AnimatePresence>
+       <AnimatePresence>
+         {showEditModal && (
+           <EditAchievementForm
+             achievement={achievement}
+             members={members}
+             onSubmit={handleSubmitEdit}
+             onCancel={() => setShowEditModal(false)}
+           />
+         )}
+       </AnimatePresence>
     </>
   );
 };

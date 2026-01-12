@@ -21,7 +21,7 @@ const Header = () => {
     currentUser?.photoURL ||
     currentUser?.avatar ||
     'https://cdn-icons-png.flaticon.com/512/3237/3237472.png';
-  const displayName = currentUser?.displayName || currentUser?.email?.split('@')[0] || 'Người dùng';
+  const displayName = currentUser?.name || currentUser?.displayName || currentUser?.email?.split('@')[0] || 'Người dùng';
 
   useEffect(() => {
     const handleScroll = () => {

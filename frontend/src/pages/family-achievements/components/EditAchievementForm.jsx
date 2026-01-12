@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Upload, X } from 'lucide-react';
 
-const EditAchievementForm = ({ achievement, onSubmit, onCancel }) => {
+const EditAchievementForm = ({ achievement, onSubmit, onCancel, members = [] }) => {
   const [formData, setFormData] = useState({
     name: '',
     title: '',
@@ -12,6 +12,8 @@ const EditAchievementForm = ({ achievement, onSubmit, onCancel }) => {
     date: new Date()?.toISOString()?.split('T')?.[0],
     generation: '',
     images: [],
+    achievedById: null,
+    achievedByTextForFamily: '',
   });
 
   const [notification, setNotification] = useState(null);
@@ -31,18 +33,25 @@ const EditAchievementForm = ({ achievement, onSubmit, onCancel }) => {
 
   const generations = ['1', '2', '3', '4', '5', '6'];
 
-  // Populate form with achievement data when component mounts
+  // Populate form with achievement data when component mounts or when achievement changes
   useEffect(() => {
     if (achievement) {
-      setFormData({
-        name: achievement.name || '',
+      setFormData((prev) => ({
+        ...prev,
+        name: achievement.achievedBy || achievement.name || '',
         title: achievement.title || achievement.description?.split('.')[0] || '',
         category: achievement.category || '',
         description: achievement.description || '',
         date: achievement.date || new Date()?.toISOString()?.split('T')?.[0],
         generation: achievement.generation || '',
         images: achievement.images || [],
-      });
+        // ưu tiên giữ lại achievedById cũ nếu đã có trong state, nếu không thì lấy từ achievement
+        achievedById: prev.achievedById ?? achievement.achievedById ?? null,
+        achievedByTextForFamily:
+          (prev.achievedById ?? achievement.achievedById)
+            ? ''
+            : (achievement.achievedBy || achievement.name || ''),
+      }));
     }
   }, [achievement]);
 
@@ -53,6 +62,29 @@ const EditAchievementForm = ({ achievement, onSubmit, onCancel }) => {
         return {
           ...prev,
           images: [...prev.images, ...newImages],
+        };
+      }
+
+      if (field === 'name') {
+        const newName = value;
+
+        let achievedById = null;
+        let achievedByTextForFamily = newName;
+
+        const exactMatch = members.find(
+          (m) => m?.name?.trim().toLowerCase() === newName.trim().toLowerCase()
+        );
+
+        if (exactMatch) {
+          achievedById = exactMatch.id;
+          achievedByTextForFamily = '';
+        }
+
+        return {
+          ...prev,
+          name: newName,
+          achievedById,
+          achievedByTextForFamily,
         };
       }
       return {
@@ -141,8 +173,14 @@ const EditAchievementForm = ({ achievement, onSubmit, onCancel }) => {
                 value={formData?.name}
                 onChange={(e) => handleInputChange('name', e?.target?.value)}
                 className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-cosmic-energy focus:border-cosmic-energy focus:bg-white/15 transition-all duration-300"
-                placeholder="Nhập họ tên đầy đủ"
+                placeholder="Nhập họ tên đầy đủ hoặc chọn từ danh sách"
+                list="edit-achievement-member-options"
               />
+              <datalist id="edit-achievement-member-options">
+                {members?.map((member) => (
+                  <option key={member.id} value={member.name} />
+                ))}
+              </datalist>
             </div>
 
             {/* Title Input */}
