@@ -6,8 +6,12 @@ import ConfessionPlanet from './components/ConfessionPlanet';
 import EditConfession from './components/EditConfession';
 import Header from 'components/ui/Header';
 import Footer from 'components/ui/Footer';
+import { createConfession, updateConfession, deleteConfession, getConfessions } from 'services/confessionService';
+import { getCurrentFamilyId, initializeFamilyId, getFamilyById } from '../../services/familyService';
+import { useSocket } from '../../contexts/SocketContext';
 
 const ConfessionEmotionalPlanets = () => {
+  const { socket } = useSocket();
   const [confessions, setConfessions] = useState([]);
   const [filteredConfessions, setFilteredConfessions] = useState([]);
   const [editingConfession, setEditingConfession] = useState(null);
@@ -15,88 +19,198 @@ const ConfessionEmotionalPlanets = () => {
     display: 'all', // all, public, anonymous
     sort: 'newest', // newest, oldest
   });
-
-  // Mock initial data
-  useEffect(() => {
-    const mockConfessions = [
-      {
-        id: 1,
-        name: 'Minh Anh',
-        content:
-          'Ba mẹ luôn là bến đỗ bình yên trong tâm hồn mình. Cảm ơn ba mẹ đã luôn ủng hộ và yêu thương con vô điều kiện.',
-        isAnonymous: false,
-        date: '2025-10-09',
-        timestamp: Date.now() - 3600000,
-      },
-      {
-        id: 2,
-        name: 'Ẩn danh',
-        content:
-          'Ba mẹ không hiểu mình, nhưng mình vẫn yêu thương và trân trọng những gì ba mẹ đã làm cho mình.',
-        isAnonymous: true,
-        date: '2025-10-08',
-        timestamp: Date.now() - 86400000,
-      },
-      {
-        id: 3,
-        name: 'Thu Hà',
-        content: 'Những ngày qua thật khó khăn, nhưng tôi tin rằng sau cơn mưa sẽ có cầu vồng.',
-        isAnonymous: false,
-        date: '2025-10-07',
-        timestamp: Date.now() - 172800000,
-      },
-    ];
-    setConfessions(mockConfessions);
-    setFilteredConfessions(mockConfessions);
-  }, []);
+  const [familyId, setFamilyId] = useState(null);
+  const [familyAdmin, setFamilyAdmin] = useState(null);
+  const [page, setPage] = useState(1);
+  const [limit] = useState(20);
+  const [totalPages, setTotalPages] = useState(1);
+  const [loading, setLoading] = useState(false);
 
   // Set page title
   useEffect(() => {
     document.title = 'RiO Universe - Confession Tâm Sự';
   }, []);
 
-  // Filter confessions
+  // Load familyId from familyService
   useEffect(() => {
-    let filtered = [...confessions];
-
-    // Apply display filter
-    if (filters?.display === 'public') {
-      filtered = filtered?.filter((confession) => !confession?.isAnonymous);
-    } else if (filters?.display === 'anonymous') {
-      filtered = filtered?.filter((confession) => confession?.isAnonymous);
-    }
-
-    // Apply sort filter
-    if (filters?.sort === 'newest') {
-      filtered?.sort((a, b) => b?.timestamp - a?.timestamp);
-    } else if (filters?.sort === 'oldest') {
-      filtered?.sort((a, b) => a?.timestamp - b?.timestamp);
-    }
-
-    setFilteredConfessions(filtered);
-  }, [filters, confessions]);
-
-  const handleAddConfession = (newConfession) => {
-    const confession = {
-      id: Date.now(),
-      ...newConfession,
-      date: new Date()?.toISOString()?.split('T')?.[0],
-      timestamp: Date.now(),
+    const loadFamilyId = async () => {
+      let id = getCurrentFamilyId();
+      if (!id) {
+        try {
+          id = await initializeFamilyId();
+        } catch (error) {
+          console.error('Failed to initialize family ID:', error);
+        }
+      }
+      if (id) {
+        setFamilyId(id);
+      }
     };
-    setConfessions((prev) => [confession, ...prev]);
+    loadFamilyId();
+  }, []);
+
+  // Load family admin when familyId is set
+  useEffect(() => {
+    const loadFamilyAdmin = async () => {
+      if (!familyId) return;
+      try {
+        const family = await getFamilyById(familyId);
+        setFamilyAdmin(family.adminId);
+      } catch (error) {
+        console.error('Failed to load family admin:', error);
+      }
+    };
+    loadFamilyAdmin();
+  }, [familyId]);
+
+  const fetchConfessions = async () => {
+    if (!familyId) return;
+    setLoading(true);
+    try {
+      const params = {
+        sort: filters.sort === 'oldest' ? 'asc' : 'desc',
+        page: page,
+        limit: limit,
+      };
+      if (filters.display === 'public' || filters.display === 'anonymous') {
+        params.display = filters.display;
+      }
+
+      const result = await getConfessions(familyId, params);
+      setConfessions(result.data || []);
+      setFilteredConfessions(result.data || []);
+      setTotalPages(result.totalPages || 1);
+    } catch (e) {
+      console.error('Fetch confessions failed:', e);
+      setConfessions([]);
+      setFilteredConfessions([]);
+      setTotalPages(1);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleDeleteConfession = (id) => {
-    setConfessions((prev) => prev.filter((item) => item.id !== id));
+  useEffect(() => {
+    fetchConfessions();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [familyId, filters.display, filters.sort, page]);
+
+  // Listen for real-time confession updates via socket
+  useEffect(() => {
+    if (!socket || !familyId) return;
+
+    const handleConfessionCreated = (newConfession) => {
+      console.log('Socket: confession created', newConfession);
+      
+      // Check if confession matches current filter
+      const matchesFilter = 
+        filters.display === 'all' ||
+        (filters.display === 'anonymous' && newConfession.isAnonymous) ||
+        (filters.display === 'public' && !newConfession.isAnonymous);
+
+      if (matchesFilter) {
+        setConfessions((prev) => {
+          // Check if already exists (avoid duplicates)
+          if (prev.some(c => c.id === newConfession.id)) return prev;
+          
+          // Add to beginning or end based on sort order
+          if (filters.sort === 'newest') {
+            return [newConfession, ...prev];
+          } else {
+            return [...prev, newConfession];
+          }
+        });
+        setFilteredConfessions((prev) => {
+          if (prev.some(c => c.id === newConfession.id)) return prev;
+          
+          if (filters.sort === 'newest') {
+            return [newConfession, ...prev];
+          } else {
+            return [...prev, newConfession];
+          }
+        });
+      }
+    };
+
+    const handleConfessionUpdated = (updatedConfession) => {
+      console.log('Socket: confession updated', updatedConfession);
+      
+      setConfessions((prev) =>
+        prev.map((c) => (c.id === updatedConfession.id ? updatedConfession : c))
+      );
+      setFilteredConfessions((prev) =>
+        prev.map((c) => (c.id === updatedConfession.id ? updatedConfession : c))
+      );
+    };
+
+    const handleConfessionDeleted = ({ id }) => {
+      console.log('Socket: confession deleted', id);
+      
+      setConfessions((prev) => prev.filter((c) => c.id !== id));
+      setFilteredConfessions((prev) => prev.filter((c) => c.id !== id));
+    };
+
+    // Register event listeners
+    socket.on('confession:created', handleConfessionCreated);
+    socket.on('confession:updated', handleConfessionUpdated);
+    socket.on('confession:deleted', handleConfessionDeleted);
+
+    // Cleanup
+    return () => {
+      socket.off('confession:created', handleConfessionCreated);
+      socket.off('confession:updated', handleConfessionUpdated);
+      socket.off('confession:deleted', handleConfessionDeleted);
+    };
+  }, [socket, familyId, filters.display, filters.sort]);
+
+  const handleAddConfession = async (newConfession) => {
+    if (!familyId) {
+      console.error('No familyId available');
+      return;
+    }
+    try {
+      await createConfession(familyId, {
+        content: newConfession.content,
+        isAnonymous: newConfession.isAnonymous,
+      });
+      await fetchConfessions();
+    } catch (error) {
+      console.error('Create confession error:', error);
+      throw error;
+    }
   };
 
-  const handleUpdateConfession = (updatedConfession) => {
-    setConfessions((prev) =>
-      prev.map((item) =>
-        item.id === updatedConfession.id ? { ...item, ...updatedConfession } : item
-      )
-    );
-    // Modal will be closed by component after notification
+  const handleDeleteConfession = async (id) => {
+    if (!familyId) {
+      const error = new Error('Bạn chưa tham gia cây gia đình nào');
+      console.error('No familyId available');
+      throw error;
+    }
+    try {
+      await deleteConfession(familyId, id);
+      await fetchConfessions();
+    } catch (error) {
+      console.error('Delete confession error:', error);
+      // Re-throw error to let ConfessionPlanet handle it
+      throw error;
+    }
+  };
+
+  const handleUpdateConfession = async (updatedConfession) => {
+    if (!familyId) {
+      console.error('No familyId available');
+      return;
+    }
+    try {
+      await updateConfession(familyId, updatedConfession.id, {
+        content: updatedConfession.content,
+        isAnonymous: updatedConfession.isAnonymous,
+      });
+      await fetchConfessions();
+    } catch (error) {
+      console.error('Update confession error:', error);
+      throw error;
+    }
   };
 
   return (
@@ -173,6 +287,7 @@ const ConfessionEmotionalPlanets = () => {
                     confession={confession}
                     onDelete={handleDeleteConfession}
                     onEdit={() => setEditingConfession(confession)}
+                    familyAdmin={familyAdmin}
                   />
                 </motion.div>
               ))}
