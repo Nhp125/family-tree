@@ -1,4 +1,5 @@
 import prisma from '../utils/prisma';
+import { getSocketService } from './socket.service';
 
 export type ConfessionDisplayFilter = 'all' | 'anonymous' | 'public';
 export type ConfessionSort = 'desc' | 'asc';
@@ -99,7 +100,21 @@ export class ConfessionService {
       include: { author: true },
     });
 
-    return this.mapConfession(confession);
+    const mappedConfession = this.mapConfession(confession);
+
+    // Emit socket event to all family members except author
+    try {
+      getSocketService().emitToFamily(
+        familyId,
+        'confession:created',
+        mappedConfession,
+        authorId // Exclude author from receiving the event
+      );
+    } catch (error) {
+      console.error('Failed to emit confession:created event:', error);
+    }
+
+    return mappedConfession;
   }
 
   async listConfessions(input: ListConfessionsInput) {
@@ -182,6 +197,18 @@ export class ConfessionService {
     }
 
     await prisma.confession.delete({ where: { id } });
+
+    // Emit socket event to all family members except deleter
+    try {
+      getSocketService().emitToFamily(
+        familyId,
+        'confession:deleted',
+        { id },
+        userId // Exclude deleter from receiving the event
+      );
+    } catch (error) {
+      console.error('Failed to emit confession:deleted event:', error);
+    }
   }
 
   async updateConfession(
@@ -238,7 +265,21 @@ export class ConfessionService {
       include: { author: true },
     });
 
-    return this.mapConfession(updated);
+    const mappedConfession = this.mapConfession(updated);
+
+    // Emit socket event to all family members except author
+    try {
+      getSocketService().emitToFamily(
+        familyId,
+        'confession:updated',
+        mappedConfession,
+        userId // Exclude author from receiving the event
+      );
+    } catch (error) {
+      console.error('Failed to emit confession:updated event:', error);
+    }
+
+    return mappedConfession;
   }
 
   private mapConfession(confession: any) {
@@ -255,6 +296,7 @@ export class ConfessionService {
         date,
         timestamp,
         avatar: undefined,
+        authorId: confession.authorId, // Always return authorId for permission checking
       };
     }
 

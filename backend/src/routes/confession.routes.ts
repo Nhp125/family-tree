@@ -192,7 +192,7 @@ router.patch('/:id/confessions/:confessionId', authenticateToken, (req, res) =>
  * @swagger
  * /api/families/{id}/confessions/{confessionId}:
  *   delete:
- *     summary: Xóa tâm sự (admin)
+ *     summary: Xóa tâm sự (admin hoặc tác giả)
  *     tags: [Confessions]
  *     security:
  *       - bearerAuth: []
@@ -215,7 +215,7 @@ router.patch('/:id/confessions/:confessionId', authenticateToken, (req, res) =>
  *       401:
  *         description: Không được phép
  *       403:
- *         description: Chỉ admin mới được xóa
+ *         description: Chỉ admin hoặc tác giả mới được xóa
  *       404:
  *         description: Không tìm thấy tâm sự
  */
