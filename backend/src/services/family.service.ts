@@ -583,11 +583,11 @@ export class FamilyService {
       },
     });
 
-    // Check auto-match: email AND name must match
+    // Check auto-match: email match OR exact name match (100% similarity)
     const autoMatch = members.find(
       (m) =>
-        m.email?.toLowerCase() === request.user.email.toLowerCase() &&
-        this.namesMatch(m.name, request.user.name)
+        (m.email?.toLowerCase() === request.user.email.toLowerCase()) ||
+        (this.calculateNameSimilarity(m.name, request.user.name) >= 1.0)
     );
 
     // Find possible matches by name similarity
@@ -685,8 +685,28 @@ export class FamilyService {
 
     // APPROVE with linking
     let linkedMemberId: string | null = null;
+    let deletedMemberToRestore: string | null = null;
 
-    if (linkOption === "AUTO") {
+    // Check all deleted members for one that was linked to this user
+    const allDeletedMembers = await prisma.familyMember.findMany({
+      where: {
+        familyId,
+        isDeleted: true,
+      },
+    });
+
+    for (const dm of allDeletedMembers) {
+      const deletedData = (dm as any).deletedData as { linkedUserId?: string } | null;
+      if (deletedData?.linkedUserId === request.userId) {
+        deletedMemberToRestore = dm.id;
+        break;
+      }
+    }
+
+    // If found deleted member to restore, use that instead
+    if (deletedMemberToRestore) {
+      linkedMemberId = deletedMemberToRestore;
+    } else if (linkOption === "AUTO") {
       // Find auto-match member
       const autoMatch = await prisma.familyMember.findFirst({
         where: {
@@ -744,13 +764,27 @@ export class FamilyService {
         },
       });
 
-      // Link member if applicable
-      if (linkedMemberId) {
+      // If restoring deleted member, restore it first
+      if (deletedMemberToRestore) {
+        await (tx.familyMember.update as any)({
+          where: { id: deletedMemberToRestore },
+          data: {
+            isDeleted: false,
+            deletedAt: null,
+            deletedBy: null,
+            deletedData: null,
+            linkedUserId: request.userId,
+            email: request.user.email,
+            isVerified: true,
+          },
+        });
+      } else if (linkedMemberId) {
+        // Link existing non-deleted member
         await tx.familyMember.update({
           where: { id: linkedMemberId },
           data: {
             linkedUserId: request.userId,
-            email: request.user.email, // Update email
+            email: request.user.email,
             isVerified: true,
           },
         });
@@ -764,8 +798,8 @@ export class FamilyService {
           approvedBy: adminId,
           approvedAt: new Date(),
           approvalData: {
-            linkOption: linkOption || "NEW",
-            linkedMemberId: linkedMemberId || null,
+            linkOption: deletedMemberToRestore ? "RESTORE" : (linkOption || "NEW"),
+            linkedMemberId: deletedMemberToRestore || linkedMemberId || null,
           },
         },
       });
@@ -787,26 +821,59 @@ export class FamilyService {
   }
 
   /**
-   * Helper: Calculate name similarity (simple Levenshtein-based)
+   * Helper: Calculate name similarity using Levenshtein distance
    */
   private calculateNameSimilarity(name1: string, name2: string): number {
     const n1 = name1.toLowerCase().trim();
     const n2 = name2.toLowerCase().trim();
 
     if (n1 === n2) return 1.0;
+    if (n1.length === 0 || n2.length === 0) return 0;
 
-    // Simple word-based comparison
-    const words1 = n1.split(/\s+/);
-    const words2 = n2.split(/\s+/);
+    // Calculate Levenshtein distance
+    const distance = this.levenshteinDistance(n1, n2);
+    const maxLength = Math.max(n1.length, n2.length);
+    
+    // Convert distance to similarity (0 to 1)
+    return 1 - distance / maxLength;
+  }
 
-    let matchCount = 0;
-    for (const w1 of words1) {
-      if (words2.some((w2) => w2.includes(w1) || w1.includes(w2))) {
-        matchCount++;
+  /**
+   * Helper: Calculate Levenshtein distance between two strings
+   */
+  private levenshteinDistance(str1: string, str2: string): number {
+    const m = str1.length;
+    const n = str2.length;
+
+    // Create distance matrix with proper initialization
+    const dp: number[][] = [];
+    for (let i = 0; i <= m; i++) {
+      dp[i] = [];
+      for (let j = 0; j <= n; j++) {
+        dp[i]![j] = 0;
       }
     }
 
-    return matchCount / Math.max(words1.length, words2.length);
+    // Initialize base cases
+    for (let i = 0; i <= m; i++) dp[i]![0] = i;
+    for (let j = 0; j <= n; j++) dp[0]![j] = j;
+
+    // Fill the matrix
+    for (let i = 1; i <= m; i++) {
+      for (let j = 1; j <= n; j++) {
+        if (str1[i - 1] === str2[j - 1]) {
+          dp[i]![j] = dp[i - 1]![j - 1]!;
+        } else {
+          dp[i]![j] = 1 + Math.min(
+            dp[i - 1]![j]!,     // deletion
+            dp[i]![j - 1]!,     // insertion
+            dp[i - 1]![j - 1]!  // substitution
+          );
+        }
+      }
+    }
+
+    return dp[m]![n]!;
   }
 
   /**

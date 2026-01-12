@@ -7,18 +7,35 @@ const ConfessionForm = ({ onSubmit }) => {
     content: '',
     isAnonymous: false,
   });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [success, setSuccess] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e?.preventDefault();
     if (!formData?.content?.trim()) return;
 
-    onSubmit?.({
-      name: formData?.isAnonymous ? 'Ẩn danh' : formData?.name || 'Ẩn danh',
-      content: formData?.content,
-      isAnonymous: formData?.isAnonymous,
-    });
+    setLoading(true);
+    setError(null);
 
-    setFormData({ name: '', content: '', isAnonymous: false });
+    try {
+      await onSubmit?.({
+        name: formData?.isAnonymous ? 'Ẩn danh' : formData?.name || 'Ẩn danh',
+        content: formData?.content,
+        isAnonymous: formData?.isAnonymous,
+      });
+
+      setFormData({ name: '', content: '', isAnonymous: false });
+      setSuccess(true);
+      setTimeout(() => setSuccess(false), 3000);
+    } catch (err) {
+      console.error('Submit confession error:', err);
+      // Extract error message from backend response
+      const errorMessage = err?.response?.data?.error?.message || err?.message || 'Có lỗi xảy ra, vui lòng thử lại';
+      setError(errorMessage);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleToggle = () => {
@@ -50,9 +67,8 @@ const ConfessionForm = ({ onSubmit }) => {
             <label className="flex items-center justify-center space-x-3 cursor-pointer">
               <span className="text-sm font-medium text-muted-foreground">Công khai</span>
               <motion.div
-                className={`w-12 h-6 rounded-full p-1 transition-all duration-300 ${
-                  formData?.isAnonymous ? 'bg-gradient-to-r from-secondary to-accent' : 'bg-muted'
-                }`}
+                className={`w-12 h-6 rounded-full p-1 transition-all duration-300 ${formData?.isAnonymous ? 'bg-gradient-to-r from-secondary to-accent' : 'bg-muted'
+                  }`}
                 onClick={handleToggle}
                 whileTap={{ scale: 0.95 }}
               >
@@ -79,16 +95,30 @@ const ConfessionForm = ({ onSubmit }) => {
             />
           </div>
 
+          {/* Success Message */}
+          {success && (
+            <div className="mb-4 text-center text-green-400 text-sm bg-green-500/10 border border-green-500/20 rounded-xl py-3">
+              Tâm sự của bạn đã được gửi thành công!
+            </div>
+          )}
+
+          {/* Error Message */}
+          {error && (
+            <div className="mb-4 text-center text-red-400 text-sm bg-red-500/10 border border-red-500/20 rounded-xl py-3">
+              {error}
+            </div>
+          )}
+
           {/* Submit Button */}
           <div className="text-center">
             <motion.button
               type="submit"
               className="cosmic-button px-8 py-4 rounded-2xl font-medium text-primary-foreground shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
-              disabled={!formData?.content?.trim()}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
+              disabled={!formData?.content?.trim() || loading}
+              whileHover={{ scale: loading ? 1 : 1.05 }}
+              whileTap={{ scale: loading ? 1 : 0.95 }}
             >
-              Gửi tâm sự
+              {loading ? 'Đang gửi...' : 'Gửi tâm sự'}
             </motion.button>
           </div>
         </div>

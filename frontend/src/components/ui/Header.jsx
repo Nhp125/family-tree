@@ -21,7 +21,7 @@ const Header = () => {
     currentUser?.photoURL ||
     currentUser?.avatar ||
     'https://cdn-icons-png.flaticon.com/512/3237/3237472.png';
-  const displayName = currentUser?.displayName || currentUser?.email?.split('@')[0] || 'Người dùng';
+  const displayName = currentUser?.name || currentUser?.displayName || currentUser?.email?.split('@')[0] || 'Người dùng';
 
   useEffect(() => {
     const handleScroll = () => {
@@ -59,8 +59,8 @@ const Header = () => {
 
   const navigationItems = [
     { name: 'Trang chủ', href: '/', active: currentPath === '/' },
-    { name: 'Cây gia phả', href: '/explore', active: currentPath === '/explore' },
-    { name: 'Thành viên', href: '/members', active: currentPath === '/members' },
+    { name: 'Cây gia phả', href: '/explore', active: currentPath === '/explore' || currentPath.startsWith('/family-tree') },
+    { name: 'Thành viên', href: '/members', active: currentPath === '/members' || currentPath.startsWith('/members/') },
     { name: 'Thành tích', href: '/achievements', active: currentPath === '/achievements' },
     { name: 'Sự kiện', href: '/events', active: currentPath === '/events' },
     { name: 'Tâm sự', href: '/confessions', active: currentPath === '/confessions' },
@@ -98,13 +98,13 @@ const Header = () => {
                 key={item?.name}
                 to={item?.href}
                 className={`relative px-3 py-2 text-sm font-medium transition-all duration-300 group ${
-                  currentPath === item.href
+                  item.active
                     ? 'text-accent'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
                 {item?.name}
-                {currentPath === item.href && (
+                {item.active && (
                   <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-secondary to-accent cosmic-glow"></div>
                 )}
                 <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-secondary to-accent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
@@ -219,7 +219,7 @@ const Header = () => {
                   key={item?.name}
                   to={item?.href}
                   className={`block px-3 py-2 text-base font-medium transition-colors duration-300 ${
-                    currentPath === item.href
+                    item.active
                       ? 'text-accent bg-accent/10 rounded-lg'
                       : 'text-muted-foreground hover:text-foreground'
                   }`}

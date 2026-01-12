@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import NotificationDropdown from './NotificationDropdown';
 import NotificationDetailModal from './NotificationDetailModal';
+import JoinRequestModal from './JoinRequestModal';
 import { useSocket } from '../../contexts/SocketContext';
 import {
   fetchNotifications,
@@ -15,7 +16,7 @@ const NotificationBell = () => {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(false);
   const ref = useRef(null);
-  
+
   // Socket context for real-time notifications
   const { notifications: socketNotifications, removeNotification, isConnected } = useSocket();
 
@@ -188,7 +189,25 @@ const NotificationBell = () => {
         />
       )}
 
-      {modalNotification && (
+      {/* JOIN_REQUEST uses enhanced modal with link suggestions */}
+      {modalNotification && modalNotification.type === 'JOIN_REQUEST' && (
+        <JoinRequestModal
+          notification={modalNotification}
+          busy={busyId === modalNotification.id}
+          onClose={() => setModalNotification(null)}
+          onSuccess={async () => {
+            await markNotificationAsRead(modalNotification.id);
+            setNotifications((prev) =>
+              prev.map((n) => (n.id === modalNotification.id ? { ...n, read: true } : n))
+            );
+            await loadNotifications();
+            setModalNotification(null);
+          }}
+        />
+      )}
+
+      {/* Other notifications use standard modal */}
+      {modalNotification && modalNotification.type !== 'JOIN_REQUEST' && (
         <NotificationDetailModal
           notification={modalNotification}
           busy={busyId === modalNotification.id}

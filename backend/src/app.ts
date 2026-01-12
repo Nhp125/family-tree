@@ -4,16 +4,30 @@ import helmet from "helmet";
 import morgan from "morgan";
 import swaggerJsdoc from "swagger-jsdoc";
 import swaggerUi from "swagger-ui-express";
+import path from "path";
 import authRoutes from "./routes/auth.routes";
 import familyRoutes from "./routes/family.routes";
 import memberRoutes from "./routes/member.routes";
 import memberRequestRoutes from "./routes/member-request.routes";
 import notificationRoutes from "./routes/notification.routes";
+import confessionRoutes from './routes/confession.routes';
+import eventRoutes from "./routes/event.routes";
+import achievementRoutes from "./routes/achievement.routes";
 
 const app = express();
 
-// Security middleware
-app.use(helmet());
+// Security middleware - Configure helmet to allow loading images from same origin
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+    contentSecurityPolicy: {
+      directives: {
+        ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+        "img-src": ["'self'", "data:", "https:", "http://localhost:3001"],
+      },
+    },
+  })
+);
 
 // CORS configuration
 app.use(
@@ -31,6 +45,9 @@ app.use(morgan(process.env.NODE_ENV === "production" ? "combined" : "dev"));
 // Body parsing middleware
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+
+// Serve static files (uploaded avatars)
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 // Health check endpoint
 app.get("/health", (_req, res) => {
@@ -89,9 +106,11 @@ app.use("/api/families", familyRoutes);
 app.use("/api/families", memberRoutes); // Member routes nested under families
 app.use("/api/families", memberRequestRoutes); // Member request routes nested under families
 app.use("/api/notifications", notificationRoutes);
+app.use('/api/families', confessionRoutes); // Confession routes nested under families
+app.use("/api/families", eventRoutes);
+app.use("/api/families", achievementRoutes);
 
 // TODO: Add more routes as features are implemented
-// app.use('/api/events', eventRoutes);
 // app.use('/api/achievements', achievementRoutes);
 // app.use('/api/confessions', confessionRoutes);
 
@@ -132,5 +151,6 @@ app.use(
     });
   }
 );
+
 
 export default app;

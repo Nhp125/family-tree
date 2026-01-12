@@ -170,8 +170,8 @@ const FamilyTreeChart = ({
             </style>
             <div style="display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 8px;">
               <div 
-                onclick="event.stopPropagation(); if (event.detail === 2) { window.treeActionHandler('${uId}', 'navigate') }"
-                title="Mở hồ sơ (nhấp đúp)"
+                onclick="event.stopPropagation(); window.treeActionHandler('${uId}', 'navigate')"
+                title="Mở hồ sơ"
                 style="
                 width: 75px;
                 height: 75px;
@@ -494,7 +494,11 @@ const FamilyTreeChart = ({
           onClick={(e) => {
             e.stopPropagation();
             setActiveNode(null);
-            onEditMember?.(activeNode.member);
+            // Pass member data with id for edit modal
+            const memberData = activeNode.member?.data 
+              ? { id: activeNode.member.id, ...activeNode.member.data }
+              : activeNode.member;
+            onEditMember?.(memberData);
           }}
           title="Chỉnh sửa thành viên"
         >
