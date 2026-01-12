@@ -21,6 +21,7 @@ import {
   updateMember,
   deleteMember,
   createMember,
+  createMemberRequest,
   transformMemberData,
   getMembers,
 } from "../../../services/memberService";
@@ -283,14 +284,23 @@ const TreeViewer = ({ treeId, showActions = true }) => {
 
     if (action === "add_spouse") {
       // Thêm vợ/chồng: mở form, khi submit sẽ cập nhật spouseId cho cả hai
+      const genderLower = (member.data.gender || '').toLowerCase();
+      const isMALE = genderLower === "male" || genderLower === "m";
+      const isFEMALE = genderLower === "female" || genderLower === "f";
+      
       setFormInitialData({
-        oldMemberName: member.data.name,
-        relation: member.data.gender === "M" ? "Vợ" : member.data.gender === "F" ? "Chồng" : "Vợ/Chồng",
+        oldMemberId: member.id,
+        relation: isMALE ? "Vợ" : isFEMALE ? "Chồng" : "Vợ/Chồng",
         spouseOfId: member.id, // dùng để cập nhật spouseId sau khi tạo
+        // Auto-fill fields
+        generation: member.data.generation?.toString() || '',
+        status: 'Đã kết hôn',
+        gender: isMALE ? 'Nữ' : isFEMALE ? 'Nam' : '',
       });
       setShowAddForm(true);
       return;
     }
+
 
     if (action === "add_child") {
       // Thêm con: tự động set fatherId/motherId dựa vào giới tính của member và spouse nếu có
@@ -316,15 +326,29 @@ const TreeViewer = ({ treeId, showActions = true }) => {
           }
         }
       }
+      
+      // Calculate child generation (parent's generation + 1)
+      const childGeneration = (member.data.generation || 0) + 1;
+      
+      // Count existing children to auto-fill childOrder
+      const existingChildren = treeData.filter(m => 
+        m.data.fatherId === member.id || m.data.motherId === member.id
+      );
+      const nextChildOrder = existingChildren.length + 1;
+      
       setFormInitialData({
-        oldMemberName: member.data.name,
+        oldMemberId: member.id,
         relation: "Con",
         fatherId,
         motherId,
+        // Auto-fill fields
+        generation: childGeneration.toString(),
+        childOrder: nextChildOrder.toString(),
       });
       setShowAddForm(true);
       return;
     }
+
   };
 
 
@@ -341,39 +365,66 @@ const TreeViewer = ({ treeId, showActions = true }) => {
   const handleConfirmIsMe = async (isMe) => {
     try {
       console.log('[DEBUG] pendingMemberData on isMe:', pendingMemberData);
-      const created = await createMember(treeId, { ...pendingMemberData, isMe });
-      // Nếu là thêm vợ/chồng, cập nhật spouseId hai chiều
-      if (pendingMemberData && pendingMemberData.spouseOfId && created && created.id) {
-        // Cập nhật spouseId cho member vừa tạo
-        try {
-          console.log('[DEBUG] updateMember (new spouse):', created.id, '->', pendingMemberData.spouseOfId);
-          const res1 = await updateMember(treeId, created.id, { spouseId: pendingMemberData.spouseOfId });
-          console.log('[DEBUG] updateMember (new spouse) result:', res1);
-        } catch (err) {
-          console.error('Lỗi khi cập nhật spouseId cho member mới:', err);
-          alert('Lỗi khi cập nhật spouseId cho member mới: ' + (err.message || ''));
+      
+      // Get current user ID
+      const currentUserId = JSON.parse(localStorage.getItem('user') || '{}').id;
+      const isAdmin = familyInfo && familyInfo.adminId === currentUserId;
+      
+      console.log('[DEBUG] isAdmin:', isAdmin, 'familyInfo:', familyInfo);
+      
+      if (isAdmin) {
+        // Admin flow: create member directly
+        const created = await createMember(treeId, { ...pendingMemberData, isMe });
+        
+        // Nếu là thêm vợ/chồng, cập nhật spouseId hai chiều
+        if (pendingMemberData && pendingMemberData.spouseOfId && created && created.id) {
+          // Cập nhật spouseId cho member vừa tạo
+          try {
+            console.log('[DEBUG] updateMember (new spouse):', created.id, '->', pendingMemberData.spouseOfId);
+            const res1 = await updateMember(treeId, created.id, { spouseId: pendingMemberData.spouseOfId });
+            console.log('[DEBUG] updateMember (new spouse) result:', res1);
+          } catch (err) {
+            console.error('Lỗi khi cập nhật spouseId cho member mới:', err);
+            alert('Lỗi khi cập nhật spouseId cho member mới: ' + (err.message || ''));
+          }
+          // Cập nhật spouseId cho member gốc
+          try {
+            console.log('[DEBUG] updateMember (origin spouse):', pendingMemberData.spouseOfId, '->', created.id);
+            const res2 = await updateMember(treeId, pendingMemberData.spouseOfId, { spouseId: created.id });
+            console.log('[DEBUG] updateMember (origin spouse) result:', res2);
+          } catch (err) {
+            console.error('Lỗi khi cập nhật spouseId cho member gốc:', err);
+            alert('Lỗi khi cập nhật spouseId cho member gốc: ' + (err.message || ''));
+          }
+          // Sau khi cập nhật spouseId hai chiều, reload lại cây
+          await fetchTree();
         }
-        // Cập nhật spouseId cho member gốc
-        try {
-          console.log('[DEBUG] updateMember (origin spouse):', pendingMemberData.spouseOfId, '->', created.id);
-          const res2 = await updateMember(treeId, pendingMemberData.spouseOfId, { spouseId: created.id });
-          console.log('[DEBUG] updateMember (origin spouse) result:', res2);
-        } catch (err) {
-          console.error('Lỗi khi cập nhật spouseId cho member gốc:', err);
-          alert('Lỗi khi cập nhật spouseId cho member gốc: ' + (err.message || ''));
-        }
-        // Sau khi cập nhật spouseId hai chiều, reload lại cây
-        await fetchTree();
-      }
-      setPendingMemberData(null);
-      setShowIsMeModal(false);
+        
+        setPendingMemberData(null);
+        setShowIsMeModal(false);
 
-      // fetchTree sẽ tự auto-detect lại isMe member, không cần localStorage
-      // Luôn cập nhật lại treeData sau khi tạo member (dù isMe true/false)
-      if (created && created.id) {
-        await fetchTree(); // Sẽ auto-detect isMe
-        setFocusMemberId(created.id);
-        setTimeout(() => setFocusMemberId(null), 3500);
+        // fetchTree sẽ tự auto-detect lại isMe member, không cần localStorage
+        // Luôn cập nhật lại treeData sau khi tạo member (dù isMe true/false)
+        if (created && created.id) {
+          await fetchTree(); // Sẽ auto-detect isMe
+          setFocusMemberId(created.id);
+          setTimeout(() => setFocusMemberId(null), 3500);
+        }
+      } else {
+        // Non-admin flow: send member request for approval
+        const requestData = {
+          type: 'ADD_MEMBER',
+          memberData: { ...pendingMemberData, isMe },
+          message: isMe ? 'Đăng ký thành viên của bản thân' : 'Yêu cầu thêm thành viên mới'
+        };
+        
+        await createMemberRequest(treeId, requestData);
+        
+        setPendingMemberData(null);
+        setShowIsMeModal(false);
+        
+        // Show success message
+        alert('Yêu cầu đã được gửi! Vui lòng chờ admin duyệt.');
       }
     } catch (err) {
       console.error('Failed to create member:', err);
@@ -383,11 +434,10 @@ const TreeViewer = ({ treeId, showActions = true }) => {
 
   // ===== EDIT / DELETE =====
   const handleEditMember = (member) => {
-    setSelectedMember(member);
-    setShowEditModal(true);
-    // Nếu chưa có isMeMemberId, mỗi lần admin thêm thành viên mới sẽ hỏi lại isMe
-    if (!isMeMemberId) {
-      setTimeout(() => setShowIsMeModal(true), 300);
+    // Navigate to the full edit page for comprehensive member editing
+    const memberId = member?.id || member?.data?.id;
+    if (memberId) {
+      navigate(`/members/${memberId}/edit`);
     }
   };
 
@@ -400,8 +450,13 @@ const TreeViewer = ({ treeId, showActions = true }) => {
 
   const handleDeleteMember = async (id) => {
     if (!window.confirm("Xoá thành viên này?")) return;
-    await deleteMember(treeId, id);
-    fetchTree();
+    try {
+      await deleteMember(treeId, id);
+      fetchTree();
+    } catch (error) {
+      console.error('Delete member error:', error);
+      alert(error.message || 'Failed to delete member');
+    }
   };
 
   // ===== SMART LINK =====
@@ -445,7 +500,11 @@ const TreeViewer = ({ treeId, showActions = true }) => {
              {!showActions && (
               <div className="absolute top-0 left-0">
                  <button 
-                  onClick={() => navigate('/explore')}
+                  onClick={() => {
+                    // Clear currentFamilyId to prevent auto-redirect back to tree
+                    localStorage.removeItem('currentFamilyId');
+                    navigate('/explore');
+                  }}
                   className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-white/50 hover:text-white transition-all"
                   title="Quay lại trang khám phá"
                 >
@@ -685,6 +744,7 @@ const TreeViewer = ({ treeId, showActions = true }) => {
       {showAddForm && (
         <AddMemberForm
           initialData={formInitialData}
+          existingMembers={treeData ? treeData.map(m => ({ id: m.id, name: m.data.name, gender: m.data.gender, generation: m.data.generation, spouseId: m.data.spouseId })) : []}
           onSubmit={handleAddMemberSubmit}
           onCancel={() => setShowAddForm(false)}
         />

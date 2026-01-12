@@ -116,6 +116,39 @@ export const createMember = async (familyId, memberData) => {
 };
 
 /**
+ * Create a member request (for non-admin users, requires admin approval)
+ * @param {string} familyId - Family ID
+ * @param {Object} requestData - Request data
+ * @param {string} requestData.type - 'ADD_MEMBER' | 'EDIT_MEMBER' | 'DELETE_MEMBER'
+ * @param {Object} requestData.memberData - Member data (required for ADD/EDIT)
+ * @param {string} requestData.targetMemberId - Target member ID (required for EDIT/DELETE)
+ * @param {string} requestData.message - Optional message/reason
+ */
+export const createMemberRequest = async (familyId, requestData) => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/families/${familyId}/member-requests`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${getAuthToken()}`,
+      },
+      body: JSON.stringify(requestData),
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to create member request');
+    }
+
+    const data = await response.json();
+    return data.data;
+  } catch (error) {
+    console.error('Create member request error:', error);
+    throw error;
+  }
+};
+
+/**
  * Update a member
  * @param {string} familyId - Family ID
  * @param {string} memberId - Member ID
@@ -541,6 +574,7 @@ export const transformMemberForList = (member) => {
     spouseId: member.spouseId || null,
     fatherId: member.fatherId || null,
     motherId: member.motherId || null,
+    linkedUserId: member.linkedUserId || null,
   };
 };
 
@@ -578,6 +612,7 @@ export default {
   getMembers,
   getMemberById,
   createMember,
+  createMemberRequest,
   updateMember,
   deleteMember,
   getDeletedMembers,

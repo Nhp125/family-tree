@@ -56,12 +56,13 @@ const AddMemberForm = ({ onSubmit, onCancel, initialData, existingMembers = [] }
     if (!selectedMember) return ['Vợ', 'Chồng', 'Con'];
 
     const relations = ['Con']; // Always can be child
+    const genderLower = (selectedMember.gender || '').toLowerCase();
 
     // If selected member doesn't have spouse, can be spouse
     if (!selectedMember.spouseId) {
-      if (selectedMember.gender === 'male') {
+      if (genderLower === 'male' || genderLower === 'm') {
         relations.unshift('Vợ'); // New member will be wife of male member
-      } else if (selectedMember.gender === 'female') {
+      } else if (genderLower === 'female' || genderLower === 'f') {
         relations.unshift('Chồng'); // New member will be husband of female member
       } else {
         relations.unshift('Vợ', 'Chồng');
@@ -144,6 +145,7 @@ const AddMemberForm = ({ onSubmit, onCancel, initialData, existingMembers = [] }
       if (formData.oldMemberId && formData.relation) {
         const selectedMember = existingMembers.find((m) => m.id === formData.oldMemberId);
         if (selectedMember) {
+          const memberGenderLower = (selectedMember.gender || '').toLowerCase();
           // Map relation to proper API fields
           switch (formData.relation) {
             case 'Chồng':
@@ -153,9 +155,9 @@ const AddMemberForm = ({ onSubmit, onCancel, initialData, existingMembers = [] }
               break;
             case 'Con':
               // Người mới là con của thành viên cũ
-              if (selectedMember.gender === 'male') {
+              if (memberGenderLower === 'male' || memberGenderLower === 'm') {
                 apiData.fatherId = formData.oldMemberId;
-              } else if (selectedMember.gender === 'female') {
+              } else if (memberGenderLower === 'female' || memberGenderLower === 'f') {
                 apiData.motherId = formData.oldMemberId;
               }
               break;

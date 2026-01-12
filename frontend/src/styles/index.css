@@ -21,3 +21,13 @@ body {
   -ms-overflow-style: none;  /* IE and Edge */
   scrollbar-width: none;  /* Firefox */
 }
+
+/* Pulse glow animation for current user's card */
+@keyframes pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 24px 4px rgba(114, 233, 251, 0.8), 0 0 12px 6px rgba(114, 233, 251, 0.6), inset 0 0 20px rgba(114, 233, 251, 0.1);
+  }
+  50% {
+    box-shadow: 0 0 32px 8px rgba(114, 233, 251, 1), 0 0 16px 8px rgba(114, 233, 251, 0.8), inset 0 0 24px rgba(114, 233, 251, 0.15);
+  }
+}

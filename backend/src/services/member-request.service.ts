@@ -276,36 +276,53 @@ export class MemberRequestService {
                 isVerified = true;
             }
 
-            await prisma.$transaction([
-                prisma.familyMember.create({
+            // Create member and update request status
+            const newMember = await prisma.familyMember.create({
+                data: {
+                    familyId,
+                    name: memberData.name,
+                    gender: memberData.gender,
+                    generation: memberData.generation,
+                    email: memberData.email || null,
+                    birthDate: memberData.birthDate ? new Date(memberData.birthDate) : null,
+                    occupation: memberData.occupation || null,
+                    customOccupation: memberData.customOccupation || null,
+                    hometown: memberData.hometown || null,
+                    currentAddress: memberData.currentAddress || null,
+                    maritalStatus: memberData.spouseId ? 'MARRIED' : (memberData.maritalStatus || 'SINGLE'),
+                    marriageDate: memberData.marriageDate ? new Date(memberData.marriageDate) : null,
+                    avatar: memberData.avatar || null,
+                    bio: memberData.bio || null,
+                    fatherId: memberData.fatherId || null,
+                    motherId: memberData.motherId || null,
+                    spouseId: memberData.spouseId || null,
+                    // Link to requester if isMe is true
+                    linkedUserId: linkedUserId,
+                    isVerified: isVerified
+                }
+            });
+
+            // Update request status
+            await prisma.memberRequest.update({
+                where: { id: requestId },
+                data: { status: 'APPROVED' }
+            });
+
+            // Update reciprocal spouse relationship
+            // When A has spouseId = B, then B should also have spouseId = A
+            if (memberData.spouseId) {
+                await prisma.familyMember.update({
+                    where: { id: memberData.spouseId },
                     data: {
-                        familyId,
-                        name: memberData.name,
-                        gender: memberData.gender,
-                        generation: memberData.generation,
-                        email: memberData.email || null,
-                        birthDate: memberData.birthDate ? new Date(memberData.birthDate) : null,
-                        occupation: memberData.occupation || null,
-                        customOccupation: memberData.customOccupation || null,
-                        hometown: memberData.hometown || null,
-                        currentAddress: memberData.currentAddress || null,
-                        maritalStatus: memberData.maritalStatus || 'SINGLE',
-                        marriageDate: memberData.marriageDate ? new Date(memberData.marriageDate) : null,
-                        avatar: memberData.avatar || null,
-                        bio: memberData.bio || null,
-                        fatherId: memberData.fatherId || null,
-                        motherId: memberData.motherId || null,
-                        spouseId: memberData.spouseId || null,
-                        // Link to requester if isMe is true
-                        linkedUserId: linkedUserId,
-                        isVerified: isVerified
+                        spouseId: newMember.id,
+                        maritalStatus: 'MARRIED',
+                        // Also update marriageDate for existing spouse if provided
+                        ...(memberData.marriageDate && {
+                            marriageDate: new Date(memberData.marriageDate)
+                        })
                     }
-                }),
-                prisma.memberRequest.update({
-                    where: { id: requestId },
-                    data: { status: 'APPROVED' }
-                })
-            ]);
+                });
+            }
 
             // Send MEMBER_APPROVED notification to requester
             try {
@@ -338,32 +355,68 @@ export class MemberRequestService {
 
             const memberData = request.memberData as any;
 
-            await prisma.$transaction([
-                prisma.familyMember.update({
-                    where: { id: request.targetMemberId },
+            // Get current member to check for spouse changes
+            const currentMember = await prisma.familyMember.findUnique({
+                where: { id: request.targetMemberId }
+            });
+
+            if (!currentMember) {
+                throw new Error('Target member not found');
+            }
+
+            const oldSpouseId = currentMember.spouseId;
+            const newSpouseId = memberData.spouseId || null;
+
+            // Update member
+            await prisma.familyMember.update({
+                where: { id: request.targetMemberId },
+                data: {
+                    name: memberData.name,
+                    email: memberData.email || null,
+                    gender: memberData.gender,
+                    birthDate: memberData.birthDate ? new Date(memberData.birthDate) : null,
+                    occupation: memberData.occupation || null,
+                    customOccupation: memberData.customOccupation || null,
+                    hometown: memberData.hometown || null,
+                    currentAddress: memberData.currentAddress || null,
+                    maritalStatus: newSpouseId ? 'MARRIED' : (memberData.maritalStatus || 'SINGLE'),
+                    marriageDate: memberData.marriageDate ? new Date(memberData.marriageDate) : null,
+                    avatar: memberData.avatar || null,
+                    bio: memberData.bio || null,
+                    fatherId: memberData.fatherId || null,
+                    motherId: memberData.motherId || null,
+                    spouseId: newSpouseId
+                }
+            });
+
+            // Update request status
+            await prisma.memberRequest.update({
+                where: { id: requestId },
+                data: { status: 'APPROVED' }
+            });
+
+            // Handle reciprocal spouse relationship updates
+            // If old spouse exists and is being changed/removed
+            if (oldSpouseId && oldSpouseId !== newSpouseId) {
+                await prisma.familyMember.update({
+                    where: { id: oldSpouseId },
                     data: {
-                        name: memberData.name,
-                        email: memberData.email || null,
-                        gender: memberData.gender,
-                        birthDate: memberData.birthDate ? new Date(memberData.birthDate) : null,
-                        occupation: memberData.occupation || null,
-                        customOccupation: memberData.customOccupation || null,
-                        hometown: memberData.hometown || null,
-                        currentAddress: memberData.currentAddress || null,
-                        maritalStatus: memberData.maritalStatus || 'SINGLE',
-                        marriageDate: memberData.marriageDate ? new Date(memberData.marriageDate) : null,
-                        avatar: memberData.avatar || null,
-                        bio: memberData.bio || null,
-                        fatherId: memberData.fatherId || null,
-                        motherId: memberData.motherId || null,
-                        spouseId: memberData.spouseId || null
+                        spouseId: null,
+                        maritalStatus: 'SINGLE'
                     }
-                }),
-                prisma.memberRequest.update({
-                    where: { id: requestId },
-                    data: { status: 'APPROVED' }
-                })
-            ]);
+                });
+            }
+
+            // If new spouse is set
+            if (newSpouseId) {
+                await prisma.familyMember.update({
+                    where: { id: newSpouseId },
+                    data: {
+                        spouseId: request.targetMemberId,
+                        maritalStatus: 'MARRIED'
+                    }
+                });
+            }
 
             // Send MEMBER_APPROVED notification to requester
             try {

@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { User, MapPin, Calendar, Heart } from 'lucide-react';
 
-const MemberCard = ({ member }) => {
+const MemberCard = ({ member, isCurrentUser = false }) => {
   const navigate = useNavigate();
   const getGenderColor = (gender) => {
     const colors = {
@@ -51,7 +51,11 @@ const MemberCard = ({ member }) => {
     <motion.div
       className={`floating-content rounded-2xl p-6 group cursor-pointer bg-gradient-to-br ${getGenderColor(member?.gender)} relative overflow-hidden ${
         member?.deathYear ? 'opacity-40 grayscale-[0.3]' : ''
-      }`}
+      } ${isCurrentUser ? 'ring-2 ring-cyan-400' : ''}`}
+      style={isCurrentUser ? {
+        boxShadow: '0 0 24px 4px rgba(114, 233, 251, 0.8), 0 0 12px 6px rgba(114, 233, 251, 0.6), inset 0 0 20px rgba(114, 233, 251, 0.1)',
+        animation: 'pulse-glow 2s ease-in-out infinite',
+      } : undefined}
       onClick={() => navigate(`/members/${member?.id}`)}
       whileHover={{
         scale: 1.02,
