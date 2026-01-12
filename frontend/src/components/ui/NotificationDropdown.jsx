@@ -142,13 +142,13 @@ const isInlineRequest = (type) => {
 const getRouteForNotification = (n) => {
   switch (n.type) {
     case 'EVENT_REMINDER':
-      return `/events/${n.refId || n.id}`;
+      return `/events`;
     case 'NEW_ACHIEVEMENT':
       return `/achievements/${n.refId || n.id}`;
     case 'BIRTHDAY_REMINDER':
     case 'ANNIVERSARY_REMINDER':
       // birthday/anniversary should navigate to event page
-      return `/events/${n.refId || n.id}`;
+      return `/events`;
     case 'ADMIN_TRANSFER':
       return `/profile`;
     default:
@@ -158,9 +158,9 @@ const getRouteForNotification = (n) => {
 
 const NotificationDropdown = ({
   notifications = [],
-  onClose = () => {},
-  onMarkAsRead = () => {},
-  onOpenDetail = () => {},
+  onClose = () => { },
+  onMarkAsRead = () => { },
+  onOpenDetail = () => { },
 }) => {
   const navigate = useNavigate();
 
@@ -192,9 +192,8 @@ const NotificationDropdown = ({
         {notifications.map((n) => (
           <div
             key={n.id}
-            className={`relative px-4 py-3.5 hover:bg-gradient-to-r hover:from-accent/10 hover:to-secondary/10 transition-all duration-300 flex items-start gap-3 border-b border-border/30 last:border-0 ${
-              !n.read ? 'bg-gradient-to-r from-secondary/5 to-accent/5' : ''
-            }`}
+            className={`relative px-4 py-3.5 hover:bg-gradient-to-r hover:from-accent/10 hover:to-secondary/10 transition-all duration-300 flex items-start gap-3 border-b border-border/30 last:border-0 ${!n.read ? 'bg-gradient-to-r from-secondary/5 to-accent/5' : ''
+              }`}
           >
             <div className="flex-shrink-0 relative mt-0.5">{getIconForType(n.type)}</div>
             <div className="flex-1 relative min-w-0">
