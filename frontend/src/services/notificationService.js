@@ -118,7 +118,7 @@ const getAuthToken = () => {
 export const fetchNotifications = async () => {
   try {
     const token = getAuthToken();
-    const response = await fetch(`${API_URL}/api/notifications`, {
+    const response = await fetch(`${API_URL}/notifications`, {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -141,7 +141,7 @@ export const fetchNotifications = async () => {
 export const markNotificationAsRead = async (notificationId) => {
   try {
     const token = getAuthToken();
-    const response = await fetch(`${API_URL}/api/notifications/${notificationId}/mark-read`, {
+    const response = await fetch(`${API_URL}/notifications/${notificationId}/mark-read`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -164,7 +164,7 @@ export const markNotificationAsRead = async (notificationId) => {
 export const markAllNotificationsAsRead = async () => {
   try {
     const token = getAuthToken();
-    const response = await fetch(`${API_URL}/api/notifications/mark-all-read`, {
+    const response = await fetch(`${API_URL}/notifications/mark-all-read`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -187,7 +187,7 @@ export const markAllNotificationsAsRead = async () => {
 export const getUnreadCount = async () => {
   try {
     const token = getAuthToken();
-    const response = await fetch(`${API_URL}/api/notifications/unread-count`, {
+    const response = await fetch(`${API_URL}/notifications/unread-count`, {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -264,7 +264,7 @@ export const handleMemberRequest = async (familyId, requestId, action) => {
 export const triggerScheduledReminders = async () => {
   try {
     const token = getAuthToken();
-    const response = await fetch(`${API_URL}/api/notifications/trigger-reminders`, {
+    const response = await fetch(`${API_URL}/notifications/trigger-reminders`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
