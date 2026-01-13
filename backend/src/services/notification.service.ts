@@ -53,6 +53,7 @@ export class NotificationService {
     // Format notification for frontend
     const formattedNotification = {
       id: notification.id,
+      userId: notification.userId, // Include userId for frontend filtering
       type: notification.type,
       title: notification.title,
       message: notification.message,
@@ -103,6 +104,7 @@ export class NotificationService {
       for (const notifData of notifications) {
         const formattedNotification = {
           id: `temp-${Date.now()}-${Math.random()}`, // Temporary ID for real-time
+          userId: notifData.userId, // Include userId for frontend filtering
           type: notifData.type,
           title: notifData.title,
           message: notifData.message,

@@ -4,6 +4,20 @@ import { getCurrentFamilyId, getFamilies } from '../services/familyService';
 
 const SocketContext = createContext(undefined);
 
+// Helper to get current user ID from localStorage
+const getCurrentUserId = () => {
+  try {
+    const userStr = localStorage.getItem('user');
+    if (userStr) {
+      const user = JSON.parse(userStr);
+      return user?.id || null;
+    }
+  } catch (e) {
+    console.error('Failed to parse user from localStorage:', e);
+  }
+  return null;
+};
+
 export const useSocket = () => {
   const context = useContext(SocketContext);
   if (context === undefined) {
@@ -18,6 +32,19 @@ export const SocketProvider = ({ children }) => {
   const [notifications, setNotifications] = useState([]);
 
   const addNotification = useCallback((notification) => {
+    // Filter: only add notification if it belongs to the current user
+    const currentUserId = getCurrentUserId();
+    if (!currentUserId) {
+      return; // No user logged in, don't add notification
+    }
+    
+    // Check if notification is for this user
+    // notification.userId is set by backend when creating notification
+    if (notification.userId && notification.userId !== currentUserId) {
+      // Notification is for another user, skip it
+      return;
+    }
+    
     setNotifications((prev) => [notification, ...prev]);
   }, []);
 
