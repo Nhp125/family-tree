@@ -202,6 +202,10 @@ const NotificationDropdown = ({
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
+                    // Mark as read when clicked
+                    if (!n.read) {
+                      onMarkAsRead(n.id);
+                    }
                     if (isInlineRequest(n.type)) {
                       onOpenDetail(n);
                       onClose();
