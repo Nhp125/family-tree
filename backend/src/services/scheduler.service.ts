@@ -17,7 +17,7 @@ export class SchedulerService {
 
     if (isProduction) {
       console.log("🕐 Scheduler service started (Running every 15 minutes in production)");
-      // Run every 15 minutes in production to save connection pool
+      // Run every 15 minutes in production
       this.cronJob = cron.schedule("*/15 * * * *", () => {
         this.runDailyTasks();
       });
