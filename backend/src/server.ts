@@ -5,8 +5,10 @@ import app from "./app";
 import schedulerService from "./services/scheduler.service";
 import { initSocketService } from "./services/socket.service";
 
-// Load environment variables
-dotenv.config();
+// Load environment variables only in development (Render sets env vars directly)
+if (process.env.NODE_ENV !== 'production') {
+  dotenv.config();
+}
 
 const PORT = process.env.PORT || 3001;
 

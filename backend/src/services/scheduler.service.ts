@@ -13,16 +13,23 @@ export class SchedulerService {
    * Start the scheduler
    */
   start() {
-    console.log("🕐 Scheduler service started (Running every minute for testing)");
+    const isProduction = process.env.NODE_ENV === 'production';
 
-    // Run immediately on start
-    this.runDailyTasks();
-
-    // Schedule to run every minute for testing responsiveness
-    // In production, this might be adjusted to run hourly or daily depending on needs
-    this.cronJob = cron.schedule("* * * * *", () => {
+    if (isProduction) {
+      console.log("🕐 Scheduler service started (Running every 15 minutes in production)");
+      // Run every 15 minutes in production
+      this.cronJob = cron.schedule("*/15 * * * *", () => {
+        this.runDailyTasks();
+      });
+    } else {
+      console.log("🕐 Scheduler service started (Running every minute for testing)");
+      // Run immediately on start in dev
       this.runDailyTasks();
-    });
+      // Run every minute in development for testing
+      this.cronJob = cron.schedule("* * * * *", () => {
+        this.runDailyTasks();
+      });
+    }
   }
 
   /**
