@@ -81,6 +81,7 @@ export class AchievementService {
 
     // Nếu có achievedById thì kiểm tra member thuộc family và lấy tên
     let achievedByName: string;
+    let memberName: string | null = null;
 
     if (achievedById) {
       const member = await prisma.familyMember.findFirst({
@@ -96,6 +97,7 @@ export class AchievementService {
       }
 
       achievedByName = member.name;
+      memberName = member.name;
     } else {
       achievedByName = achievedByTextForFamily || 'Thành tích gia đình';
     }
@@ -134,6 +136,29 @@ export class AchievementService {
 
       return createdAchievement;
     });
+
+    // Send NEW_ACHIEVEMENT notification to all family members
+    try {
+      const notificationService = (await import('./notification.service')).default;
+      await notificationService.notifyFamilyMembers(
+        familyId,
+        createdBy,
+        'NEW_ACHIEVEMENT',
+        'Thành tích mới',
+        memberName 
+          ? `${memberName} đã đạt được thành tích: ${title}`
+          : `Gia đình có thành tích mới: ${title}`,
+        {
+          achievementId: achievement.id,
+          memberId: achievedById || null,
+          memberName: memberName,
+          achievementTitle: title,
+          category: category,
+        }
+      );
+    } catch (error) {
+      console.error('Failed to create NEW_ACHIEVEMENT notification:', error);
+    }
 
     return achievement;
   }
@@ -309,6 +334,7 @@ export class AchievementService {
       where: { id: achievementId, familyId },
       include: {
         family: { select: { name: true } },
+        achievedByMember: { select: { id: true, linkedUserId: true, name: true } },
       },
     });
 
@@ -329,8 +355,10 @@ export class AchievementService {
     });
 
     // Send notification when someone likes (not unlikes)
-    // Only notify if the liker is not the achievement creator
-    if (!hasLiked && achievement.createdBy !== userId) {
+    // Notify the achievement owner (linked user of achievedByMember)
+    const ownerUserId = achievement.achievedByMember?.linkedUserId;
+    
+    if (!hasLiked && ownerUserId && ownerUserId !== userId) {
       try {
         // Import notification service dynamically to avoid circular deps
         const notificationService = (await import('./notification.service')).default;
@@ -342,7 +370,7 @@ export class AchievementService {
         });
         
         await notificationService.createNotification({
-          userId: achievement.createdBy, // Notify the creator
+          userId: ownerUserId, // Notify the achievement owner
           senderId: userId,
           familyId,
           type: 'ACHIEVEMENT_LIKED',

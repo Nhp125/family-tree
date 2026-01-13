@@ -100,8 +100,8 @@ const iconMap = {
     Icon: Award,
   },
   ACHIEVEMENT_LIKED: {
-    bg: 'bg-pink-500/20',
-    fg: 'text-pink-400',
+    bg: 'bg-accent/20',
+    fg: 'text-accent',
     Icon: Heart,
   },
   ADMIN_TRANSFER: {
@@ -151,8 +151,11 @@ const getRouteForNotification = (n) => {
     case 'EVENT_REMINDER':
       return `/events`;
     case 'NEW_ACHIEVEMENT':
-    case 'ACHIEVEMENT_LIKED':
-      return `/achievements`;
+    case 'ACHIEVEMENT_LIKED': {
+      // Pass achievementId as query param to auto-open the achievement detail
+      const achievementId = n.data?.achievementId || n.refId;
+      return achievementId ? `/achievements?open=${achievementId}` : '/achievements';
+    }
     case 'BIRTHDAY_REMINDER':
     case 'ANNIVERSARY_REMINDER':
       // birthday/anniversary should navigate to event page
