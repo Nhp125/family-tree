@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { listFamilyAchievements, createFamilyAchievement, updateFamilyAchievement, deleteFamilyAchievement } from '../controllers/achievement.controller';
+import { listFamilyAchievements, createFamilyAchievement, updateFamilyAchievement, deleteFamilyAchievement, toggleAchievementLike } from '../controllers/achievement.controller';
 import { authenticateToken } from '../middleware/auth';
 import { uploadMultiple, handleAchievementImagesUpload, handleUploadError } from '../middleware/upload';
 
@@ -10,6 +10,7 @@ router.get('/:familyId/achievements', authenticateToken, listFamilyAchievements)
 router.post('/:familyId/achievements', authenticateToken, createFamilyAchievement);
 router.patch('/:familyId/achievements/:achievementId', authenticateToken, updateFamilyAchievement);
 router.delete('/:familyId/achievements/:achievementId', authenticateToken, deleteFamilyAchievement);
+router.post('/:familyId/achievements/:achievementId/like', authenticateToken, toggleAchievementLike);
 
 // Upload multiple achievement images: /api/families/:familyId/achievements/images
 router.post(

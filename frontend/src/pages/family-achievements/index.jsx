@@ -58,6 +58,7 @@ const FamilyAchievementsDashboard = () => {
                         : '',
                     gender: item.achievedByMember?.gender || undefined,
                     images: item.images || [],
+                    likes: item.likes || [],
                 }));
                 setAchievements(mapped);
                 setFilteredAchievements(mapped);
@@ -147,6 +148,7 @@ const FamilyAchievementsDashboard = () => {
                     : '',
                 gender: created.achievedByMember?.gender || undefined,
                 images: created.images || [],
+                likes: created.likes || [],
             };
 
             setAchievements((prev) => [...prev, mapped]);
@@ -196,6 +198,7 @@ const FamilyAchievementsDashboard = () => {
                     : '',
                 gender: updated.achievedByMember?.gender || undefined,
                 images: updated.images || [],
+                likes: updated.likes || [],
             };
 
             setAchievements((prev) => prev.map((a) => (a.id === mapped.id ? mapped : a)));

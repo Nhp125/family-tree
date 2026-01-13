@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X, Heart, Trophy, Calendar, BookOpen,
@@ -14,12 +14,41 @@ import {
   Pencil
 } from 'lucide-react';
 import EditAchievementForm from './EditAchievementForm';
+import { toggleLike as toggleLikeAPI } from '../../../services/achievementService';
+
+// Helper to get current user ID from localStorage
+const getCurrentUserId = () => {
+  try {
+    const userStr = localStorage.getItem('user');
+    if (userStr) {
+      const user = JSON.parse(userStr);
+      return user?.id || null;
+    }
+  } catch (e) {
+    console.error('Failed to parse user from localStorage:', e);
+  }
+  return null;
+};
 
 const AchievementDetailModal = ({ achievement, onClose, onEdit, members = [] }) => {
-  const [isLiked, setIsLiked] = useState(false);
-  const [likeCount, setLikeCount] = useState(0);
   const [showEditModal, setShowEditModal] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [isLiking, setIsLiking] = useState(false);
+  
+  // Initialize like state from achievement data
+  const currentUserId = getCurrentUserId();
+  const likes = achievement?.likes || [];
+  const [isLiked, setIsLiked] = useState(likes.includes(currentUserId));
+  const [likeCount, setLikeCount] = useState(likes.length);
+
+  // Update state when achievement changes
+  useEffect(() => {
+    if (achievement) {
+      const likes = achievement.likes || [];
+      setIsLiked(likes.includes(currentUserId));
+      setLikeCount(likes.length);
+    }
+  }, [achievement, currentUserId]);
 
   if (!achievement) return null;
 
@@ -82,12 +111,10 @@ const AchievementDetailModal = ({ achievement, onClose, onEdit, members = [] }) 
 
   // Get border color based on gender
   const getGenderAccent = (gender) => {
-    const accents = {
-      F: '#f9a8d4', // pink-300
-      M: '#60a5fa', // blue-400
-      other: '#a78bfa', // purple-400
-    };
-    return accents?.[gender] || accents.other;
+    const g = gender?.toUpperCase?.() || '';
+    if (g === 'F' || g === 'FEMALE') return '#f9a8d4'; // pink
+    if (g === 'M' || g === 'MALE') return '#60a5fa'; // blue
+    return '#a78bfa'; // purple for other/unknown
   };
 
   // Ensure images array exists
@@ -97,10 +124,20 @@ const AchievementDetailModal = ({ achievement, onClose, onEdit, members = [] }) 
 
   const displayAvatar = achievement.avatar || "https://i.pravatar.cc/150?u=" + achievement.id;
 
-  // Tính số lượt like
-  const handleLike = () => {
-    setIsLiked(!isLiked);
-    setLikeCount(isLiked ? likeCount - 1 : likeCount + 1);
+  // Toggle like with API call
+  const handleLike = async () => {
+    if (isLiking || !currentUserId) return;
+    
+    setIsLiking(true);
+    try {
+      const result = await toggleLikeAPI(achievement.id);
+      setIsLiked(result.liked);
+      setLikeCount(result.likeCount);
+    } catch (error) {
+      console.error('Failed to toggle like:', error);
+    } finally {
+      setIsLiking(false);
+    }
   };
 
   return (

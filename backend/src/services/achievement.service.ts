@@ -303,6 +303,68 @@ export class AchievementService {
 
     return { success: true };
   }
+
+  async toggleLike(familyId: string, achievementId: string, userId: string) {
+    const achievement = await prisma.achievement.findFirst({
+      where: { id: achievementId, familyId },
+      include: {
+        family: { select: { name: true } },
+      },
+    });
+
+    if (!achievement) {
+      throw new Error('Achievement not found in this family');
+    }
+
+    const likes = achievement.likes || [];
+    const hasLiked = likes.includes(userId);
+
+    const updatedLikes = hasLiked
+      ? likes.filter((id) => id !== userId)
+      : [...likes, userId];
+
+    const updated = await prisma.achievement.update({
+      where: { id: achievementId },
+      data: { likes: updatedLikes },
+    });
+
+    // Send notification when someone likes (not unlikes)
+    // Only notify if the liker is not the achievement creator
+    if (!hasLiked && achievement.createdBy !== userId) {
+      try {
+        // Import notification service dynamically to avoid circular deps
+        const notificationService = (await import('./notification.service')).default;
+        
+        // Get liker's name
+        const liker = await prisma.user.findUnique({
+          where: { id: userId },
+          select: { name: true },
+        });
+        
+        await notificationService.createNotification({
+          userId: achievement.createdBy, // Notify the creator
+          senderId: userId,
+          familyId,
+          type: 'ACHIEVEMENT_LIKED',
+          title: 'Thành tích được yêu thích',
+          message: `${liker?.name || 'Thành viên'} đã thả tim cho thành tích "${achievement.title}"`,
+          data: {
+            achievementId: achievement.id,
+            achievementTitle: achievement.title,
+            likerName: liker?.name,
+          },
+        });
+      } catch (error) {
+        console.error('Failed to create ACHIEVEMENT_LIKED notification:', error);
+      }
+    }
+
+    return {
+      liked: !hasLiked,
+      likeCount: updated.likes.length,
+      likes: updated.likes,
+    };
+  }
 }
 
 export const achievementService = new AchievementService();
