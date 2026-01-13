@@ -13,6 +13,7 @@ import notificationRoutes from "./routes/notification.routes";
 import confessionRoutes from './routes/confession.routes';
 import eventRoutes from "./routes/event.routes";
 import achievementRoutes from "./routes/achievement.routes";
+import chatbotRoutes from "./routes/chatbot.routes";
 
 const app = express();
 
@@ -109,6 +110,7 @@ app.use("/api/notifications", notificationRoutes);
 app.use('/api/families', confessionRoutes); // Confession routes nested under families
 app.use("/api/families", eventRoutes);
 app.use("/api/families", achievementRoutes);
+app.use("/api/chatbot", chatbotRoutes); // Chatbot routes
 
 // TODO: Add more routes as features are implemented
 // app.use('/api/achievements', achievementRoutes);

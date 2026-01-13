@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import AmbientLayer from './components/ui/AmbientLayer';
+import Chatbot from './components/Chatbot/Chatbot';
 import Routes from './Routes';
 import { AuthProvider } from './contexts/AuthContext';
 import { SocketProvider } from './contexts/SocketContext';
@@ -17,6 +18,8 @@ function App() {
                         <AmbientLayer />
                         {/* Main Content Container */}
                         <Routes />
+                        {/* AI Chatbot Assistant */}
+                        <Chatbot />
                     </BrowserRouter>
                 </SocketProvider>
             </AuthProvider>
