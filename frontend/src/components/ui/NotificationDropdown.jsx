@@ -35,6 +35,8 @@ const typeToText = (n) => {
       return `Nhắc nhở sự kiện: ${n.title || ''}`;
     case 'NEW_ACHIEVEMENT':
       return `Gia đình có thành tích mới: ${n.title || ''}`;
+    case 'ACHIEVEMENT_LIKED':
+      return `${actor}đã thả tim cho thành tích của bạn.`;
     case 'ADMIN_TRANSFER':
       return `${actor}đã chuyển quyền quản trị.`;
     case 'BIRTHDAY_REMINDER':
@@ -97,6 +99,11 @@ const iconMap = {
     fg: 'text-accent',
     Icon: Award,
   },
+  ACHIEVEMENT_LIKED: {
+    bg: 'bg-accent/20',
+    fg: 'text-accent',
+    Icon: Heart,
+  },
   ADMIN_TRANSFER: {
     bg: 'bg-accent/20',
     fg: 'text-accent',
@@ -144,7 +151,11 @@ const getRouteForNotification = (n) => {
     case 'EVENT_REMINDER':
       return `/events`;
     case 'NEW_ACHIEVEMENT':
-      return `/achievements/${n.refId || n.id}`;
+    case 'ACHIEVEMENT_LIKED': {
+      // Pass achievementId as query param to auto-open the achievement detail
+      const achievementId = n.data?.achievementId || n.refId;
+      return achievementId ? `/achievements?open=${achievementId}` : '/achievements';
+    }
     case 'BIRTHDAY_REMINDER':
     case 'ANNIVERSARY_REMINDER':
       // birthday/anniversary should navigate to event page
@@ -202,6 +213,10 @@ const NotificationDropdown = ({
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
+                    // Mark as read when clicked
+                    if (!n.read) {
+                      onMarkAsRead(n.id);
+                    }
                     if (isInlineRequest(n.type)) {
                       onOpenDetail(n);
                       onClose();

@@ -11,6 +11,7 @@ import ConfirmIsMeModal from '../tree/components/confirmIsMeModal';
 import {
   getMembers,
   createMember,
+  createMemberRequest,
   transformMemberForList,
   getYearlyReport,
 } from '../../services/memberService';
@@ -272,22 +273,39 @@ const FamilyMembersDashboard = () => {
     }
 
     try {
-      // Tạo member với isMe flag
-      const createdMember = await createMember(familyId, {
-        ...draftMemberData,
-        isMe: isMe
-      });
-      
-      const transformedMember = transformMemberForList(createdMember);
-      setMembers((prev) => [...prev, transformedMember]);
+      // Check if current user is admin of this family
+      const isAdmin = familyInfo && familyInfo.adminId === currentUserId;
 
-      // Refetch để cập nhật các quan hệ hai chiều
-      await fetchMembers(familyId, {
-        name: filters.name,
-        gender: filters.gender,
-        generation: filters.generation,
-        status: filters.status,
-      });
+      if (isAdmin) {
+        // Admin flow: create member directly
+        const createdMember = await createMember(familyId, {
+          ...draftMemberData,
+          isMe: isMe
+        });
+        
+        const transformedMember = transformMemberForList(createdMember);
+        setMembers((prev) => [...prev, transformedMember]);
+
+        // Refetch để cập nhật các quan hệ hai chiều
+        await fetchMembers(familyId, {
+          name: filters.name,
+          gender: filters.gender,
+          generation: filters.generation,
+          status: filters.status,
+        });
+      } else {
+        // Non-admin flow: send member request for approval
+        const requestData = {
+          type: 'ADD_MEMBER',
+          memberData: { ...draftMemberData, isMe },
+          message: isMe ? 'Đăng ký thành viên của bản thân' : 'Yêu cầu thêm thành viên mới'
+        };
+        
+        await createMemberRequest(familyId, requestData);
+        
+        // Show success message
+        alert('Yêu cầu đã được gửi! Vui lòng chờ admin duyệt.');
+      }
     } catch (err) {
       console.error('Failed to create member:', err);
       setError(err.message || 'Không thể thêm thành viên mới');

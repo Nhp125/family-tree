@@ -373,6 +373,7 @@ enum NotificationType {
   MEMBER_REJECTED    // Member request rejected
   EVENT_REMINDER     // Upcoming event reminder
   NEW_ACHIEVEMENT    // New achievement posted
+  ACHIEVEMENT_LIKED  // Someone liked an achievement
   ADMIN_TRANSFER     // Admin role transferred
   BIRTHDAY_REMINDER  // Family member birthday
   ANNIVERSARY_REMINDER // Family anniversary

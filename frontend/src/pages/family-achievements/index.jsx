@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import FilterToolbar from './components/FilterToolbar';
 import StatisticsTable from './components/StatisticsTable';
@@ -13,6 +14,7 @@ import { getMembers } from '../../services/memberService';
 import { getCurrentFamilyId } from '../../services/familyService';
 
 const FamilyAchievementsDashboard = () => {
+    const [searchParams, setSearchParams] = useSearchParams();
     const [achievements, setAchievements] = useState([]);
     const [filteredAchievements, setFilteredAchievements] = useState([]);
     const [members, setMembers] = useState([]);
@@ -58,17 +60,29 @@ const FamilyAchievementsDashboard = () => {
                         : '',
                     gender: item.achievedByMember?.gender || undefined,
                     images: item.images || [],
+                    likes: item.likes || [],
                 }));
                 setAchievements(mapped);
                 setFilteredAchievements(mapped);
                 setMembers(membersData || []);
+
+                // Auto-open achievement from query param
+                const openId = searchParams.get('open');
+                if (openId && mapped.length > 0) {
+                    const toOpen = mapped.find(a => a.id === openId);
+                    if (toOpen) {
+                        setSelectedAchievement(toOpen);
+                        // Clear the query param
+                        setSearchParams({}, { replace: true });
+                    }
+                }
             } catch (error) {
                 console.error('Failed to load achievements', error);
             }
         };
 
         fetchData();
-    }, []);
+    }, [searchParams, setSearchParams]);
 
     // Set page title
     useEffect(() => {
@@ -147,6 +161,7 @@ const FamilyAchievementsDashboard = () => {
                     : '',
                 gender: created.achievedByMember?.gender || undefined,
                 images: created.images || [],
+                likes: created.likes || [],
             };
 
             setAchievements((prev) => [...prev, mapped]);
@@ -196,6 +211,7 @@ const FamilyAchievementsDashboard = () => {
                     : '',
                 gender: updated.achievedByMember?.gender || undefined,
                 images: updated.images || [],
+                likes: updated.likes || [],
             };
 
             setAchievements((prev) => prev.map((a) => (a.id === mapped.id ? mapped : a)));

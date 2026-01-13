@@ -161,3 +161,28 @@ export const deleteFamilyAchievement = async (req: Request, res: Response) => {
     });
   }
 };
+
+export const toggleAchievementLike = async (req: Request, res: Response) => {
+  try {
+    const { familyId, achievementId } = req.params as {
+      familyId: string;
+      achievementId: string;
+    };
+    const userId = req.user?.id;
+
+    if (!userId) {
+      return res.status(401).json({ error: 'Unauthorized', code: 'UNAUTHORIZED' });
+    }
+
+    const result = await achievementService.toggleLike(familyId, achievementId, userId);
+
+    return res.status(200).json({ data: result });
+  } catch (error: any) {
+    console.error('Toggle like error:', error);
+    return res.status(500).json({
+      error: 'Failed to toggle like',
+      details: error?.message ?? 'Unknown error',
+      code: 'TOGGLE_LIKE_FAILED',
+    });
+  }
+};

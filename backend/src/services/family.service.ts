@@ -805,6 +805,31 @@ export class FamilyService {
       });
     });
 
+    // Send JOIN_APPROVED notification to requester
+    try {
+      const familyInfo = await prisma.family.findUnique({
+        where: { id: familyId },
+        select: { name: true },
+      });
+      await notificationService.createNotification({
+        userId: request.userId,
+        senderId: adminId,
+        familyId,
+        type: "JOIN_APPROVED",
+        title: "Yêu cầu tham gia được chấp nhận",
+        message: `Yêu cầu tham gia gia đình ${
+          familyInfo?.name || "gia đình"
+        } của bạn đã được chấp nhận`,
+        data: {
+          requestId: request.id,
+          familyName: familyInfo?.name,
+          linkedMemberId: linkedMemberId || null,
+        },
+      });
+    } catch (error) {
+      console.error("Failed to create JOIN_APPROVED notification:", error);
+    }
+
     return {
       message: "Join request approved successfully",
       user: request.user,

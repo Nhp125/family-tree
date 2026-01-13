@@ -56,10 +56,19 @@ export const deleteAchievement = async (id) => {
   return res.data;
 };
 
+export const toggleLike = async (achievementId) => {
+  const familyId = getCurrentFamilyId();
+  if (!familyId) throw new Error('No current family selected');
+
+  const res = await api.post(`/families/${familyId}/achievements/${achievementId}/like`);
+  return res.data?.data;
+};
+
 export default {
   getFamilyAchievements,
   createAchievement,
   uploadAchievementImages,
   updateAchievement,
   deleteAchievement,
+  toggleLike,
 };

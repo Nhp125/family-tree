@@ -155,10 +155,31 @@ const AddMemberForm = ({ onSubmit, onCancel, initialData, existingMembers = [] }
               break;
             case 'Con':
               // Người mới là con của thành viên cũ
+              // Cần set cả fatherId VÀ motherId nếu member có spouse
               if (memberGenderLower === 'male' || memberGenderLower === 'm') {
                 apiData.fatherId = formData.oldMemberId;
+                // Kiểm tra spouse để set motherId
+                if (selectedMember.spouseId) {
+                  const spouse = existingMembers.find((m) => m.id === selectedMember.spouseId);
+                  if (spouse) {
+                    const spouseGender = (spouse.gender || '').toLowerCase();
+                    if (spouseGender === 'female' || spouseGender === 'f') {
+                      apiData.motherId = selectedMember.spouseId;
+                    }
+                  }
+                }
               } else if (memberGenderLower === 'female' || memberGenderLower === 'f') {
                 apiData.motherId = formData.oldMemberId;
+                // Kiểm tra spouse để set fatherId
+                if (selectedMember.spouseId) {
+                  const spouse = existingMembers.find((m) => m.id === selectedMember.spouseId);
+                  if (spouse) {
+                    const spouseGender = (spouse.gender || '').toLowerCase();
+                    if (spouseGender === 'male' || spouseGender === 'm') {
+                      apiData.fatherId = selectedMember.spouseId;
+                    }
+                  }
+                }
               }
               break;
             default:
@@ -172,8 +193,15 @@ const AddMemberForm = ({ onSubmit, onCancel, initialData, existingMembers = [] }
         apiData.childOrder = parseInt(formData.childOrder, 10);
       }
 
-      // Merge các trường ẩn từ initialData (như spouseOfId)
-      const submitData = { ...initialData, ...apiData };
+      // Clean up: Loại bỏ các field UI-only không cần gửi lên backend
+      const { 
+        oldMemberId: _oldMemberId, 
+        relation: _relation, 
+        spouseOfId: _spouseOfId,
+        fullName: _fullName,
+        ...cleanInitialData 
+      } = initialData || {};
+      const submitData = { ...cleanInitialData, ...apiData };
 
       // Tự động set isMe nếu email nhập vào trùng với email user hiện tại
       if (currentUser && formData.email && formData.email.trim().toLowerCase() === currentUser.email.trim().toLowerCase()) {

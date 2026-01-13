@@ -79,6 +79,7 @@ export class AchievementService {
 
     // Nếu có achievedById thì kiểm tra member thuộc family và lấy tên
     let achievedByName: string;
+    let memberName: string | null = null;
 
     if (achievedById) {
       const member = await prisma.familyMember.findFirst({
@@ -94,6 +95,7 @@ export class AchievementService {
       }
 
       achievedByName = member.name;
+      memberName = member.name;
     } else {
       achievedByName = achievedByTextForFamily || 'Thành tích gia đình';
     }
@@ -132,6 +134,29 @@ export class AchievementService {
 
       return createdAchievement;
     });
+
+    // Send NEW_ACHIEVEMENT notification to all family members
+    try {
+      const notificationService = (await import('./notification.service')).default;
+      await notificationService.notifyFamilyMembers(
+        familyId,
+        createdBy,
+        'NEW_ACHIEVEMENT',
+        'Thành tích mới',
+        memberName 
+          ? `${memberName} đã đạt được thành tích: ${title}`
+          : `Gia đình có thành tích mới: ${title}`,
+        {
+          achievementId: achievement.id,
+          memberId: achievedById || null,
+          memberName: memberName,
+          achievementTitle: title,
+          category: category,
+        }
+      );
+    } catch (error) {
+      console.error('Failed to create NEW_ACHIEVEMENT notification:', error);
+    }
 
     return achievement;
   }
@@ -300,6 +325,71 @@ export class AchievementService {
     });
 
     return { success: true };
+  }
+
+  async toggleLike(familyId: string, achievementId: string, userId: string) {
+    const achievement = await prisma.achievement.findFirst({
+      where: { id: achievementId, familyId },
+      include: {
+        family: { select: { name: true } },
+        achievedByMember: { select: { id: true, linkedUserId: true, name: true } },
+      },
+    });
+
+    if (!achievement) {
+      throw new Error('Achievement not found in this family');
+    }
+
+    const likes = achievement.likes || [];
+    const hasLiked = likes.includes(userId);
+
+    const updatedLikes = hasLiked
+      ? likes.filter((id) => id !== userId)
+      : [...likes, userId];
+
+    const updated = await prisma.achievement.update({
+      where: { id: achievementId },
+      data: { likes: updatedLikes },
+    });
+
+    // Send notification when someone likes (not unlikes)
+    // Notify the achievement owner (linked user of achievedByMember)
+    const ownerUserId = achievement.achievedByMember?.linkedUserId;
+    
+    if (!hasLiked && ownerUserId && ownerUserId !== userId) {
+      try {
+        // Import notification service dynamically to avoid circular deps
+        const notificationService = (await import('./notification.service')).default;
+        
+        // Get liker's name
+        const liker = await prisma.user.findUnique({
+          where: { id: userId },
+          select: { name: true },
+        });
+        
+        await notificationService.createNotification({
+          userId: ownerUserId, // Notify the achievement owner
+          senderId: userId,
+          familyId,
+          type: 'ACHIEVEMENT_LIKED',
+          title: 'Thành tích được yêu thích',
+          message: `${liker?.name || 'Thành viên'} đã thả tim cho thành tích "${achievement.title}"`,
+          data: {
+            achievementId: achievement.id,
+            achievementTitle: achievement.title,
+            likerName: liker?.name,
+          },
+        });
+      } catch (error) {
+        console.error('Failed to create ACHIEVEMENT_LIKED notification:', error);
+      }
+    }
+
+    return {
+      liked: !hasLiked,
+      likeCount: updated.likes.length,
+      likes: updated.likes,
+    };
   }
 }
 

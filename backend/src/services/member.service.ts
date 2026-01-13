@@ -1210,7 +1210,7 @@ export class MemberService {
     }
 
     // Use transaction to create both MemberAchievement and Achievement
-    const result = await prisma.$transaction(async (tx) => {
+    const { memberAchievement, achievement: createdAchievement } = await prisma.$transaction(async (tx) => {
       // Create MemberAchievement
       const memberAchievement = await (tx as any).memberAchievement.create({
         data: {
@@ -1225,7 +1225,7 @@ export class MemberService {
       });
 
       // Sync: Create corresponding Achievement
-      await tx.achievement.create({
+      const achievement = await tx.achievement.create({
         data: {
           familyId,
           createdBy: userId,
@@ -1241,7 +1241,7 @@ export class MemberService {
         },
       });
 
-      return memberAchievement;
+      return { memberAchievement, achievement };
     });
 
     // Send NEW_ACHIEVEMENT notification to all family members
@@ -1253,7 +1253,7 @@ export class MemberService {
         "Thành tích mới",
         `${member.name} đã đạt được thành tích: ${data.title}`,
         {
-          achievementId: result.id,
+          achievementId: createdAchievement.id, // Use the correct Achievement id
           memberId: member.id,
           memberName: member.name,
           achievementTitle: data.title,
@@ -1264,7 +1264,7 @@ export class MemberService {
       console.error("Failed to create NEW_ACHIEVEMENT notification:", error);
     }
 
-    return result;
+    return memberAchievement;
   }
 
   /**
