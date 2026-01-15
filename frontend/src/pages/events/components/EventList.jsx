@@ -1,11 +1,30 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Calendar, Clock, X, Bell } from 'lucide-react';
 
 const EventList = ({ events, selectedDate, onClearSelection, onEdit, onDelete }) => {
+  const navigate = useNavigate();
   const [showDeleteConfirm, setShowDeleteConfirm] = React.useState(false);
   const [eventToDelete, setEventToDelete] = React.useState(null);
   const [contextMenu, setContextMenu] = React.useState(null);
+
+  // Extract member ID from birthday event
+  const getMemberIdFromEvent = (event) => {
+    if (event?.id?.toString().startsWith('birthday-')) {
+      return event.id.toString().replace('birthday-', '');
+    }
+    return null;
+  };
+
+  // Handle clicking on a birthday event name to navigate to member profile
+  const handleEventNameClick = (e, event) => {
+    const memberId = getMemberIdFromEvent(event);
+    if (memberId) {
+      e.stopPropagation();
+      navigate(`/members/${memberId}`);
+    }
+  };
 
   // Close context menu when clicking outside
   React.useEffect(() => {
@@ -95,7 +114,7 @@ const EventList = ({ events, selectedDate, onClearSelection, onEdit, onDelete })
     setContextMenu({
       x: e.clientX,
       y: e.clientY,
-      event: event
+      event: event,
     });
   };
 
@@ -202,7 +221,14 @@ const EventList = ({ events, selectedDate, onClearSelection, onEdit, onDelete })
                 >
                   {/* Event Header */}
                   <div className="flex items-start justify-between mb-2">
-                    <h4 className="font-medium text-foreground group-hover:text-cosmic-glow transition-colors">
+                    <h4
+                      className={`font-medium text-foreground group-hover:text-cosmic-glow transition-colors ${getMemberIdFromEvent(event) ? 'cursor-pointer hover:underline' : ''}`}
+                      onClick={
+                        getMemberIdFromEvent(event)
+                          ? (e) => handleEventNameClick(e, event)
+                          : undefined
+                      }
+                    >
                       {event?.name}
                     </h4>
                     <div className="flex items-center gap-1">
@@ -288,7 +314,7 @@ const EventList = ({ events, selectedDate, onClearSelection, onEdit, onDelete })
             style={{
               left: `${contextMenu.x}px`,
               top: `${contextMenu.y}px`,
-              zIndex: 999998
+              zIndex: 999998,
             }}
           >
             <div className="bg-background/95 backdrop-blur-xl border border-accent/30 rounded-xl shadow-2xl shadow-accent/20 overflow-hidden min-w-[160px]">
@@ -296,8 +322,18 @@ const EventList = ({ events, selectedDate, onClearSelection, onEdit, onDelete })
                 onClick={handleEditClick}
                 className="w-full px-4 py-3 text-left text-sm text-foreground hover:bg-accent/20 transition-colors flex items-center gap-3 group"
               >
-                <svg className="w-4 h-4 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                <svg
+                  className="w-4 h-4 text-accent"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                  />
                 </svg>
                 <span className="group-hover:text-accent transition-colors">Chỉnh sửa</span>
               </button>
@@ -308,8 +344,18 @@ const EventList = ({ events, selectedDate, onClearSelection, onEdit, onDelete })
                 onClick={handleDeleteClick}
                 className="w-full px-4 py-3 text-left text-sm text-foreground hover:bg-red-500/20 transition-colors flex items-center gap-3 group"
               >
-                <svg className="w-4 h-4 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                <svg
+                  className="w-4 h-4 text-red-400"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                  />
                 </svg>
                 <span className="group-hover:text-red-400 transition-colors">Xóa</span>
               </button>
@@ -340,13 +386,25 @@ const EventList = ({ events, selectedDate, onClearSelection, onEdit, onDelete })
             >
               <div className="flex items-center gap-4 mb-4">
                 <div className="w-12 h-12 rounded-full bg-red-500/20 flex items-center justify-center">
-                  <svg className="w-6 h-6 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                  <svg
+                    className="w-6 h-6 text-red-400"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                    />
                   </svg>
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-foreground mb-1">Xác nhận xóa</h3>
-                  <p className="text-sm text-muted-foreground">Bạn có chắc chắn muốn xóa sự kiện này không?</p>
+                  <p className="text-sm text-muted-foreground">
+                    Bạn có chắc chắn muốn xóa sự kiện này không?
+                  </p>
                 </div>
               </div>
 
