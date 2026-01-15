@@ -498,10 +498,6 @@ export class MemberService {
       throw new Error("Family not found");
     }
 
-    if (family.adminId !== userId) {
-      throw new Error("Only admin can update members");
-    }
-
     // Check member exists
     const member = await prisma.familyMember.findFirst({
       where: { id: memberId, familyId, isDeleted: false },
@@ -509,6 +505,19 @@ export class MemberService {
 
     if (!member) {
       throw new Error("Member not found");
+    }
+
+    // Special check for avatar updates: only the linked user can update their own avatar
+    if (data.avatar !== undefined) {
+      if (!member.linkedUserId || member.linkedUserId !== userId) {
+        throw new Error("Only the member themselves can update their avatar");
+      }
+      // For avatar-only updates, skip admin check
+    } else {
+      // For all other updates, require admin permission
+      if (family.adminId !== userId) {
+        throw new Error("Only admin can update members");
+      }
     }
 
     // Merge current data with updates for validation
@@ -741,9 +750,9 @@ export class MemberService {
         where: { id: familyId },
         data: {
           users: {
-            disconnect: { id: member.linkedUserId }
-          }
-        }
+            disconnect: { id: member.linkedUserId },
+          },
+        },
       });
     }
 
@@ -913,9 +922,9 @@ export class MemberService {
         where: { id: familyId },
         data: {
           users: {
-            connect: { id: deletedData.linkedUserId }
-          }
-        }
+            connect: { id: deletedData.linkedUserId },
+          },
+        },
       });
     }
 
@@ -994,15 +1003,15 @@ export class MemberService {
     // Build date filters
     const dateFilter: { gte?: Date; lte?: Date } | null = year
       ? {
-        gte: new Date(`${year}-01-01`),
-        lte: new Date(`${year}-12-31`),
-      }
+          gte: new Date(`${year}-01-01`),
+          lte: new Date(`${year}-12-31`),
+        }
       : startYear && endYear
-        ? {
+      ? {
           gte: new Date(`${startYear}-01-01`),
           lte: new Date(`${endYear}-12-31`),
         }
-        : null;
+      : null;
 
     // Count births in period
     const birthsCount = await prisma.familyMember.count({
@@ -1117,8 +1126,8 @@ export class MemberService {
       period: year
         ? { year }
         : startYear && endYear
-          ? { startYear, endYear }
-          : { all: true },
+        ? { startYear, endYear }
+        : { all: true },
       summary: {
         totalMembers,
         livingMembers,
@@ -1218,39 +1227,40 @@ export class MemberService {
     }
 
     // Use transaction to create both MemberAchievement and Achievement
-    const { memberAchievement, achievement: createdAchievement } = await prisma.$transaction(async (tx) => {
-      // Create MemberAchievement
-      const memberAchievement = await (tx as any).memberAchievement.create({
-        data: {
-          memberId,
-          title: data.title,
-          description: data.description || null,
-          category: data.category,
-          customCategory: data.customCategory || null,
-          achievedAt: data.achievedAt,
-          images: data.images || [],
-        },
-      });
+    const { memberAchievement, achievement: createdAchievement } =
+      await prisma.$transaction(async (tx) => {
+        // Create MemberAchievement
+        const memberAchievement = await (tx as any).memberAchievement.create({
+          data: {
+            memberId,
+            title: data.title,
+            description: data.description || null,
+            category: data.category,
+            customCategory: data.customCategory || null,
+            achievedAt: data.achievedAt,
+            images: data.images || [],
+          },
+        });
 
-      // Sync: Create corresponding Achievement
-      const achievement = await tx.achievement.create({
-        data: {
-          familyId,
-          createdBy: userId,
-          title: data.title,
-          description: data.description || null,
-          category: data.category,
-          customCategory: data.customCategory || null,
-          achievedBy: member.name,
-          achievedById: memberId,
-          achievedAt: data.achievedAt,
-          images: data.images || [],
-          likes: [],
-        },
-      });
+        // Sync: Create corresponding Achievement
+        const achievement = await tx.achievement.create({
+          data: {
+            familyId,
+            createdBy: userId,
+            title: data.title,
+            description: data.description || null,
+            category: data.category,
+            customCategory: data.customCategory || null,
+            achievedBy: member.name,
+            achievedById: memberId,
+            achievedAt: data.achievedAt,
+            images: data.images || [],
+            likes: [],
+          },
+        });
 
-      return { memberAchievement, achievement };
-    });
+        return { memberAchievement, achievement };
+      });
 
     // Send NEW_ACHIEVEMENT notification to all family members
     try {
@@ -1327,7 +1337,9 @@ export class MemberService {
     // Use transaction to update both MemberAchievement and Achievement
     const updated = await prisma.$transaction(async (tx) => {
       // Update MemberAchievement
-      const updatedMemberAchievement = await (tx as any).memberAchievement.update({
+      const updatedMemberAchievement = await (
+        tx as any
+      ).memberAchievement.update({
         where: { id: achievementId },
         data,
       });
@@ -1343,9 +1355,15 @@ export class MemberService {
         },
         data: {
           title: data.title ?? achievement.title,
-          description: data.description !== undefined ? data.description : achievement.description,
+          description:
+            data.description !== undefined
+              ? data.description
+              : achievement.description,
           category: data.category ?? achievement.category,
-          customCategory: data.customCategory !== undefined ? data.customCategory : achievement.customCategory,
+          customCategory:
+            data.customCategory !== undefined
+              ? data.customCategory
+              : achievement.customCategory,
           achievedAt: data.achievedAt ?? achievement.achievedAt,
           images: data.images ?? achievement.images,
           achievedBy: member.name, // Update name in case member name changed

@@ -354,18 +354,57 @@ export default function Profile() {
 
         {/* Profile Header */}
         <div className="flex gap-6 items-center relative z-10">
-          {/* Clickable Avatar with Upload */}
-          <div 
-            className="relative group cursor-pointer"
-            onClick={() => avatarInputRef.current?.click()}
-          >
-            <div className={`w-24 h-24 rounded-full overflow-hidden border-4 ${genderBorderClass} shadow-lg`}>
-              {(avatarPreview || profile.avatar) ? (
-                <img
-                  src={avatarPreview || profile.avatar}
-                  alt="avatar"
-                  className="w-full h-full object-cover"
-                />
+          {/* Clickable Avatar with Upload - only for linked user */}
+          {profile.linkedUserId === currentUser?.id ? (
+            <div
+              className="relative group cursor-pointer"
+              onClick={() => avatarInputRef.current?.click()}
+            >
+              <div
+                className={`w-24 h-24 rounded-full overflow-hidden border-4 ${genderBorderClass} shadow-lg`}
+              >
+                {avatarPreview || profile.avatar ? (
+                  <img
+                    src={avatarPreview || profile.avatar}
+                    alt="avatar"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full bg-white/5 flex items-center justify-center">
+                    <span className="text-2xl font-bold text-white/60">
+                      {profile.name
+                        ?.split(' ')
+                        ?.map((n) => n.charAt(0))
+                        ?.slice(-2)
+                        ?.join('') || 'NA'}
+                    </span>
+                  </div>
+                )}
+              </div>
+              {/* Camera Overlay */}
+              <div className="absolute inset-0 flex items-center justify-center bg-black/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
+                {uploadingAvatar ? (
+                  <Loader2 className="w-6 h-6 text-white animate-spin" />
+                ) : (
+                  <Camera className="w-6 h-6 text-white" />
+                )}
+              </div>
+              {/* Hidden file input */}
+              <input
+                type="file"
+                ref={avatarInputRef}
+                onChange={handleAvatarChange}
+                accept="image/jpeg,image/jpg,image/png,image/webp"
+                className="hidden"
+              />
+            </div>
+          ) : (
+            /* Non-editable Avatar Display */
+            <div
+              className={`w-24 h-24 rounded-full overflow-hidden border-4 ${genderBorderClass} shadow-lg`}
+            >
+              {profile.avatar ? (
+                <img src={profile.avatar} alt="avatar" className="w-full h-full object-cover" />
               ) : (
                 <div className="w-full h-full bg-white/5 flex items-center justify-center">
                   <span className="text-2xl font-bold text-white/60">
@@ -378,23 +417,7 @@ export default function Profile() {
                 </div>
               )}
             </div>
-            {/* Camera Overlay */}
-            <div className="absolute inset-0 flex items-center justify-center bg-black/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
-              {uploadingAvatar ? (
-                <Loader2 className="w-6 h-6 text-white animate-spin" />
-              ) : (
-                <Camera className="w-6 h-6 text-white" />
-              )}
-            </div>
-            {/* Hidden file input */}
-            <input
-              type="file"
-              ref={avatarInputRef}
-              onChange={handleAvatarChange}
-              accept="image/jpeg,image/jpg,image/png,image/webp"
-              className="hidden"
-            />
-          </div>
+          )}
 
           <div>
             <h1 className="text-2xl font-semibold">{profile.name}</h1>
@@ -550,16 +573,18 @@ export default function Profile() {
                     year={ach.achievedAt ? new Date(ach.achievedAt).getFullYear().toString() : ''}
                     category={ach.category === 'Khác' ? ach.customCategory : ach.category}
                     images={ach.images}
-                    onClick={() => setSelectedAchievement({
-                      id: ach.id,
-                      name: profile.name,
-                      achievedBy: profile.name,
-                      category: ach.category === 'Khác' ? ach.customCategory : ach.category,
-                      description: ach.description || ach.title,
-                      date: ach.achievedAt,
-                      images: ach.images || [],
-                      likes: ach.likes || [],
-                    })}
+                    onClick={() =>
+                      setSelectedAchievement({
+                        id: ach.id,
+                        name: profile.name,
+                        achievedBy: profile.name,
+                        category: ach.category === 'Khác' ? ach.customCategory : ach.category,
+                        description: ach.description || ach.title,
+                        date: ach.achievedAt,
+                        images: ach.images || [],
+                        likes: ach.likes || [],
+                      })
+                    }
                   />
                 ))}
               </div>
@@ -660,7 +685,7 @@ function Info({ label, value }) {
 
 function Achievement({ title, description, year, category, images, onClick }) {
   return (
-    <div 
+    <div
       className="p-4 rounded-xl border border-white/10 bg-white/2 hover:bg-white/10 transition relative cursor-pointer"
       onClick={onClick}
     >
