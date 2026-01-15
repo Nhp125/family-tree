@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2, Camera } from 'lucide-react';
 import SelectWithOther from './SelectWithOther';
 import DateInput from './DateInput';
 import AchievementManager from './AchievementManager';
@@ -15,16 +15,24 @@ import {
 } from './fieldOptions';
 import { getMemberById, updateMember, transformMemberData } from '../../../services/memberService';
 import { getCurrentFamilyId } from '../../../services/familyService';
+import achievementService from '../../../services/achievementService';
+import { useAuth } from '../../../contexts/AuthContext';
 
 const EditMemberPage = () => {
   const { id: memberId } = useParams();
   const navigate = useNavigate();
   const [familyId] = useState(getCurrentFamilyId());
+  const { currentUser, updateProfileImage } = useAuth();
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(false);
+  const [memberAvatar, setMemberAvatar] = useState(null);
+  const [avatarPreview, setAvatarPreview] = useState(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [linkedUserId, setLinkedUserId] = useState(null);
+  const avatarInputRef = useRef(null);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -83,6 +91,8 @@ const EditMemberPage = () => {
           burialLocation: data.burialLocation || '',
           deathCause: data.deathCause || '',
         });
+        setMemberAvatar(data.avatar || null);
+        setLinkedUserId(data.linkedUserId || null);
         setError(null);
       } catch (err) {
         console.error('Failed to fetch member:', err);
@@ -100,6 +110,52 @@ const EditMemberPage = () => {
       ...prev,
       [field]: value,
     }));
+  };
+
+  const handleAvatarChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      setError('Chỉ chấp nhận file ảnh (JPG, PNG, WEBP)');
+      return;
+    }
+
+    // Validate file size (5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      setError('File quá lớn! Tối đa 5MB');
+      return;
+    }
+
+    // Show preview immediately
+    setAvatarPreview(URL.createObjectURL(file));
+    setUploadingAvatar(true);
+    setError(null);
+
+    try {
+      // Upload file using achievement image upload (reuse existing infrastructure)
+      const urls = await achievementService.uploadAchievementImages([file]);
+      if (urls && urls.length > 0) {
+        const avatarUrl = urls[0];
+        // Update member with new avatar
+        await updateMember(familyId, memberId, { avatar: avatarUrl });
+        setMemberAvatar(avatarUrl);
+        setAvatarPreview(null);
+
+        // If this member is linked to the current user, also update AuthContext for real-time sync
+        if (linkedUserId === currentUser?.id) {
+          await updateProfileImage(avatarUrl);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to upload avatar:', err);
+      setError('Upload avatar thất bại: ' + (err.message || 'Lỗi không xác định'));
+      setAvatarPreview(null);
+    } finally {
+      setUploadingAvatar(false);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -191,6 +247,46 @@ const EditMemberPage = () => {
               Chỉnh sửa thông tin thành viên
             </h1>
             <div className="w-16 h-px bg-gradient-to-r from-transparent via-accent to-transparent mx-auto mt-2"></div>
+          </div>
+
+          {/* Avatar Upload Section */}
+          <div className="flex justify-center mb-8">
+            <div 
+              className="relative group cursor-pointer"
+              onClick={() => avatarInputRef.current?.click()}
+            >
+              <div className="w-28 h-28 rounded-full overflow-hidden border-2 border-accent/50 group-hover:border-accent transition-colors">
+                {(avatarPreview || memberAvatar) ? (
+                  <img
+                    src={avatarPreview || memberAvatar}
+                    alt="Avatar"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full bg-white/10 flex items-center justify-center">
+                    <span className="text-3xl text-white/50">
+                      {formData.name?.charAt(0)?.toUpperCase() || '?'}
+                    </span>
+                  </div>
+                )}
+              </div>
+              {/* Overlay */}
+              <div className="absolute inset-0 flex items-center justify-center bg-black/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
+                {uploadingAvatar ? (
+                  <Loader2 className="w-6 h-6 text-white animate-spin" />
+                ) : (
+                  <Camera className="w-6 h-6 text-white" />
+                )}
+              </div>
+              {/* Hidden file input */}
+              <input
+                type="file"
+                ref={avatarInputRef}
+                onChange={handleAvatarChange}
+                accept="image/jpeg,image/jpg,image/png,image/webp"
+                className="hidden"
+              />
+            </div>
           </div>
 
           {/* Error/Success Messages */}

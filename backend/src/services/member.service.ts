@@ -616,6 +616,14 @@ export class MemberService {
       data: updateData,
     });
 
+    // Sync avatar to linked User account when avatar is updated
+    if (data.avatar !== undefined && member.linkedUserId) {
+      await prisma.user.update({
+        where: { id: member.linkedUserId },
+        data: { avatar: data.avatar || null },
+      });
+    }
+
     // Handle reciprocal spouse relationship updates
     if (data.spouseId !== undefined) {
       // If old spouse exists and is being changed/removed

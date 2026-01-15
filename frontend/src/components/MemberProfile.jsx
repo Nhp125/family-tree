@@ -1,14 +1,17 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { User, Award, Users, Home, ArrowLeft, Pencil, Trash2 } from 'lucide-react';
+import { User, Award, Users, Home, ArrowLeft, Pencil, Trash2, Camera, Loader2 } from 'lucide-react';
 import MemberCard from '../pages/members/components/MemberCard.jsx';
 import {
   getMemberById,
   deleteMember,
+  updateMember,
   transformMemberData,
   getMemberAchievements,
 } from '../services/memberService';
 import { initializeFamilyId, getCurrentFamilyId } from '../services/familyService';
+import achievementService from '../services/achievementService';
+import { useAuth } from '../contexts/AuthContext';
 
 // Gender-based color utilities (consistent with MemberCard)
 const getGenderColor = (gender) => {
@@ -61,6 +64,7 @@ const getSiblingLabel = (sibling, currentMemberBirthDateRaw) => {
 export default function Profile() {
   const navigate = useNavigate();
   const { id: memberId } = useParams();
+  const { currentUser, updateProfileImage } = useAuth();
   const [tab, setTab] = useState('overview');
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [profile, setProfile] = useState(null);
@@ -70,6 +74,9 @@ export default function Profile() {
   const [error, setError] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [familyId, setFamilyId] = useState(getCurrentFamilyId());
+  const [avatarPreview, setAvatarPreview] = useState(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const avatarInputRef = useRef(null);
 
   // Fetch member data
   useEffect(() => {
@@ -178,6 +185,53 @@ export default function Profile() {
       alert(err.message || 'Failed to delete member');
     } finally {
       setIsDeleting(false);
+    }
+  };
+
+  // Handle avatar change
+  const handleAvatarChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      alert('Chỉ chấp nhận file ảnh (JPG, PNG, WEBP)');
+      return;
+    }
+
+    // Validate file size (5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      alert('File quá lớn! Tối đa 5MB');
+      return;
+    }
+
+    // Show preview immediately
+    setAvatarPreview(URL.createObjectURL(file));
+    setUploadingAvatar(true);
+
+    try {
+      // Upload file using achievement image upload (reuse existing infrastructure)
+      const urls = await achievementService.uploadAchievementImages([file]);
+      if (urls && urls.length > 0) {
+        const avatarUrl = urls[0];
+        // Update member with new avatar
+        await updateMember(familyId, memberId, { avatar: avatarUrl });
+        // Update profile state
+        setProfile((prev) => ({ ...prev, avatar: avatarUrl }));
+        setAvatarPreview(null);
+
+        // If this member is linked to the current user, also update AuthContext for real-time sync
+        if (profile?.linkedUserId === currentUser?.id) {
+          await updateProfileImage(avatarUrl);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to upload avatar:', err);
+      alert('Upload avatar thất bại: ' + (err.message || 'Lỗi không xác định'));
+      setAvatarPreview(null);
+    } finally {
+      setUploadingAvatar(false);
     }
   };
 
@@ -297,25 +351,47 @@ export default function Profile() {
 
         {/* Profile Header */}
         <div className="flex gap-6 items-center relative z-10">
-          {profile.avatar ? (
-            <img
-              src={profile.avatar}
-              alt="avatar"
-              className={`w-24 h-24 rounded-full object-cover border-4 ${genderBorderClass} shadow-lg`}
-            />
-          ) : (
-            <div
-              className={`w-24 h-24 rounded-full border-4 ${genderBorderClass} bg-white/5 flex items-center justify-center shadow-lg`}
-            >
-              <span className="text-2xl font-bold text-white/60">
-                {profile.name
-                  ?.split(' ')
-                  ?.map((n) => n.charAt(0))
-                  ?.slice(-2)
-                  ?.join('') || 'NA'}
-              </span>
+          {/* Clickable Avatar with Upload */}
+          <div 
+            className="relative group cursor-pointer"
+            onClick={() => avatarInputRef.current?.click()}
+          >
+            <div className={`w-24 h-24 rounded-full overflow-hidden border-4 ${genderBorderClass} shadow-lg`}>
+              {(avatarPreview || profile.avatar) ? (
+                <img
+                  src={avatarPreview || profile.avatar}
+                  alt="avatar"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full bg-white/5 flex items-center justify-center">
+                  <span className="text-2xl font-bold text-white/60">
+                    {profile.name
+                      ?.split(' ')
+                      ?.map((n) => n.charAt(0))
+                      ?.slice(-2)
+                      ?.join('') || 'NA'}
+                  </span>
+                </div>
+              )}
             </div>
-          )}
+            {/* Camera Overlay */}
+            <div className="absolute inset-0 flex items-center justify-center bg-black/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
+              {uploadingAvatar ? (
+                <Loader2 className="w-6 h-6 text-white animate-spin" />
+              ) : (
+                <Camera className="w-6 h-6 text-white" />
+              )}
+            </div>
+            {/* Hidden file input */}
+            <input
+              type="file"
+              ref={avatarInputRef}
+              onChange={handleAvatarChange}
+              accept="image/jpeg,image/jpg,image/png,image/webp"
+              className="hidden"
+            />
+          </div>
 
           <div>
             <h1 className="text-2xl font-semibold">{profile.name}</h1>
