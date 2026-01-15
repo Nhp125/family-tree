@@ -6,8 +6,17 @@ import ConfessionPlanet from './components/ConfessionPlanet';
 import EditConfession from './components/EditConfession';
 import Header from 'components/ui/Header';
 import Footer from 'components/ui/Footer';
-import { createConfession, updateConfession, deleteConfession, getConfessions } from 'services/confessionService';
-import { getCurrentFamilyId, initializeFamilyId, getFamilyById } from '../../services/familyService';
+import {
+  createConfession,
+  updateConfession,
+  deleteConfession,
+  getConfessions,
+} from 'services/confessionService';
+import {
+  getCurrentFamilyId,
+  initializeFamilyId,
+  getFamilyById,
+} from '../../services/familyService';
 import { useSocket } from '../../contexts/SocketContext';
 
 const ConfessionEmotionalPlanets = () => {
@@ -101,9 +110,9 @@ const ConfessionEmotionalPlanets = () => {
 
     const handleConfessionCreated = (newConfession) => {
       console.log('Socket: confession created', newConfession);
-      
+
       // Check if confession matches current filter
-      const matchesFilter = 
+      const matchesFilter =
         filters.display === 'all' ||
         (filters.display === 'anonymous' && newConfession.isAnonymous) ||
         (filters.display === 'public' && !newConfession.isAnonymous);
@@ -111,8 +120,8 @@ const ConfessionEmotionalPlanets = () => {
       if (matchesFilter) {
         setConfessions((prev) => {
           // Check if already exists (avoid duplicates)
-          if (prev.some(c => c.id === newConfession.id)) return prev;
-          
+          if (prev.some((c) => c.id === newConfession.id)) return prev;
+
           // Add to beginning or end based on sort order
           if (filters.sort === 'newest') {
             return [newConfession, ...prev];
@@ -121,8 +130,8 @@ const ConfessionEmotionalPlanets = () => {
           }
         });
         setFilteredConfessions((prev) => {
-          if (prev.some(c => c.id === newConfession.id)) return prev;
-          
+          if (prev.some((c) => c.id === newConfession.id)) return prev;
+
           if (filters.sort === 'newest') {
             return [newConfession, ...prev];
           } else {
@@ -134,7 +143,7 @@ const ConfessionEmotionalPlanets = () => {
 
     const handleConfessionUpdated = (updatedConfession) => {
       console.log('Socket: confession updated', updatedConfession);
-      
+
       setConfessions((prev) =>
         prev.map((c) => (c.id === updatedConfession.id ? updatedConfession : c))
       );
@@ -145,7 +154,7 @@ const ConfessionEmotionalPlanets = () => {
 
     const handleConfessionDeleted = ({ id }) => {
       console.log('Socket: confession deleted', id);
-      
+
       setConfessions((prev) => prev.filter((c) => c.id !== id));
       setFilteredConfessions((prev) => prev.filter((c) => c.id !== id));
     };
@@ -172,6 +181,7 @@ const ConfessionEmotionalPlanets = () => {
       await createConfession(familyId, {
         content: newConfession.content,
         isAnonymous: newConfession.isAnonymous,
+        name: newConfession.name, // Send custom display name
       });
       await fetchConfessions();
     } catch (error) {
@@ -205,6 +215,7 @@ const ConfessionEmotionalPlanets = () => {
       await updateConfession(familyId, updatedConfession.id, {
         content: updatedConfession.content,
         isAnonymous: updatedConfession.isAnonymous,
+        name: updatedConfession.name, // Send custom display name
       });
       await fetchConfessions();
     } catch (error) {
@@ -220,7 +231,6 @@ const ConfessionEmotionalPlanets = () => {
       {/* Main Content */}
       <main className="relative z-10 px-6 py-12">
         <div className="max-w-7xl mx-auto">
-
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -307,7 +317,6 @@ const ConfessionEmotionalPlanets = () => {
               </motion.div>
             )}
           </motion.div>
-
         </div>
       </main>
 

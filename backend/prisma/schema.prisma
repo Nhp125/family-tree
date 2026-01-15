@@ -226,6 +226,7 @@ model Confession {
   familyId    String   // Confession belongs to specific family
   authorId    String
   content     String
+  displayName String?  // Custom display name for non-anonymous confessions
   isAnonymous Boolean  @default(false) // Anonymous within family
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
