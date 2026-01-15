@@ -226,7 +226,7 @@ const EditMemberPage = () => {
       <main className="container mx-auto px-4 py-8 max-w-3xl">
         {/* Back button */}
         <motion.button
-          onClick={() => navigate(`/members/${memberId}`)}
+          onClick={() => navigate(-1)}
           className="flex items-center gap-2 text-muted-foreground hover:text-accent transition-colors mb-6"
           whileHover={{ x: -4 }}
         >
