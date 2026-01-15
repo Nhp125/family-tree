@@ -410,7 +410,7 @@ const EditMemberPage = () => {
           </form>
 
           {/* Achievement Manager Section */}
-          {familyId && memberId && <AchievementManager familyId={familyId} memberId={memberId} />}
+          {familyId && memberId && <AchievementManager familyId={familyId} memberId={memberId} memberName={formData.name} />}
         </motion.div>
       </main>
     </div>
