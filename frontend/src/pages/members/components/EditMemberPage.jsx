@@ -251,42 +251,64 @@ const EditMemberPage = () => {
 
           {/* Avatar Upload Section */}
           <div className="flex justify-center mb-8">
-            <div 
-              className="relative group cursor-pointer"
-              onClick={() => avatarInputRef.current?.click()}
-            >
-              <div className="w-28 h-28 rounded-full overflow-hidden border-2 border-accent/50 group-hover:border-accent transition-colors">
-                {(avatarPreview || memberAvatar) ? (
-                  <img
-                    src={avatarPreview || memberAvatar}
-                    alt="Avatar"
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-white/10 flex items-center justify-center">
-                    <span className="text-3xl text-white/50">
-                      {formData.name?.charAt(0)?.toUpperCase() || '?'}
-                    </span>
-                  </div>
-                )}
+            {linkedUserId === currentUser?.id ? (
+              /* Editable Avatar for linked user */
+              <div
+                className="relative group cursor-pointer"
+                onClick={() => avatarInputRef.current?.click()}
+              >
+                <div className="w-28 h-28 rounded-full overflow-hidden border-2 border-accent/50 group-hover:border-accent transition-colors">
+                  {avatarPreview || memberAvatar ? (
+                    <img
+                      src={avatarPreview || memberAvatar}
+                      alt="Avatar"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-white/10 flex items-center justify-center">
+                      <span className="text-3xl text-white/50">
+                        {formData.name?.charAt(0)?.toUpperCase() || '?'}
+                      </span>
+                    </div>
+                  )}
+                </div>
+                {/* Overlay */}
+                <div className="absolute inset-0 flex items-center justify-center bg-black/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
+                  {uploadingAvatar ? (
+                    <Loader2 className="w-6 h-6 text-white animate-spin" />
+                  ) : (
+                    <Camera className="w-6 h-6 text-white" />
+                  )}
+                </div>
+                {/* Hidden file input */}
+                <input
+                  type="file"
+                  ref={avatarInputRef}
+                  onChange={handleAvatarChange}
+                  accept="image/jpeg,image/jpg,image/png,image/webp"
+                  className="hidden"
+                />
               </div>
-              {/* Overlay */}
-              <div className="absolute inset-0 flex items-center justify-center bg-black/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
-                {uploadingAvatar ? (
-                  <Loader2 className="w-6 h-6 text-white animate-spin" />
-                ) : (
-                  <Camera className="w-6 h-6 text-white" />
-                )}
+            ) : (
+              /* Non-editable Avatar Display */
+              <div className="relative">
+                <div className="w-28 h-28 rounded-full overflow-hidden border-2 border-accent/50">
+                  {memberAvatar ? (
+                    <img src={memberAvatar} alt="Avatar" className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full bg-white/10 flex items-center justify-center">
+                      <span className="text-3xl text-white/50">
+                        {formData.name?.charAt(0)?.toUpperCase() || '?'}
+                      </span>
+                    </div>
+                  )}
+                </div>
+                {/* Informational text */}
+                <p className="text-xs text-gray-400 text-center mt-2">
+                  Chỉ chủ sở hữu mới có thể thay đổi ảnh
+                </p>
               </div>
-              {/* Hidden file input */}
-              <input
-                type="file"
-                ref={avatarInputRef}
-                onChange={handleAvatarChange}
-                accept="image/jpeg,image/jpg,image/png,image/webp"
-                className="hidden"
-              />
-            </div>
+            )}
           </div>
 
           {/* Error/Success Messages */}
@@ -506,7 +528,13 @@ const EditMemberPage = () => {
           </form>
 
           {/* Achievement Manager Section */}
-          {familyId && memberId && <AchievementManager familyId={familyId} memberId={memberId} memberName={formData.name} />}
+          {familyId && memberId && (
+            <AchievementManager
+              familyId={familyId}
+              memberId={memberId}
+              memberName={formData.name}
+            />
+          )}
         </motion.div>
       </main>
     </div>
