@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { User, Award, Users, Home, ArrowLeft, Pencil, Trash2, Camera, Loader2 } from 'lucide-react';
+import { AnimatePresence } from 'framer-motion';
 import MemberCard from '../pages/members/components/MemberCard.jsx';
 import {
   getMemberById,
@@ -12,6 +13,7 @@ import {
 import { initializeFamilyId, getCurrentFamilyId } from '../services/familyService';
 import achievementService from '../services/achievementService';
 import { useAuth } from '../contexts/AuthContext';
+import AchievementDetailModal from '../pages/family-achievements/components/AchievementDetailModal';
 
 // Gender-based color utilities (consistent with MemberCard)
 const getGenderColor = (gender) => {
@@ -77,6 +79,7 @@ export default function Profile() {
   const [avatarPreview, setAvatarPreview] = useState(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const avatarInputRef = useRef(null);
+  const [selectedAchievement, setSelectedAchievement] = useState(null);
 
   // Fetch member data
   useEffect(() => {
@@ -547,6 +550,16 @@ export default function Profile() {
                     year={ach.achievedAt ? new Date(ach.achievedAt).getFullYear().toString() : ''}
                     category={ach.category === 'Khác' ? ach.customCategory : ach.category}
                     images={ach.images}
+                    onClick={() => setSelectedAchievement({
+                      id: ach.id,
+                      name: profile.name,
+                      achievedBy: profile.name,
+                      category: ach.category === 'Khác' ? ach.customCategory : ach.category,
+                      description: ach.description || ach.title,
+                      date: ach.achievedAt,
+                      images: ach.images || [],
+                      likes: ach.likes || [],
+                    })}
                   />
                 ))}
               </div>
@@ -619,6 +632,16 @@ export default function Profile() {
             </section>
           </div>
         )}
+
+        {/* Achievement Detail Modal */}
+        <AnimatePresence>
+          {selectedAchievement && (
+            <AchievementDetailModal
+              achievement={selectedAchievement}
+              onClose={() => setSelectedAchievement(null)}
+            />
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );
@@ -635,9 +658,12 @@ function Info({ label, value }) {
   );
 }
 
-function Achievement({ title, description, year, category, images }) {
+function Achievement({ title, description, year, category, images, onClick }) {
   return (
-    <div className="p-4 rounded-xl border border-white/10 bg-white/2 hover:bg-white/10 transition relative">
+    <div 
+      className="p-4 rounded-xl border border-white/10 bg-white/2 hover:bg-white/10 transition relative cursor-pointer"
+      onClick={onClick}
+    >
       <div className="flex items-start justify-between">
         <div className="flex-1 pr-4">
           <div className="text-[15px] font-semibold mb-1 text-white">{title}</div>
