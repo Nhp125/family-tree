@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Trash2, Pencil, Award, Loader2 } from 'lucide-react';
+import { Plus, Trash2, Pencil, Award, Loader2, Upload, X } from 'lucide-react';
+import SelectWithOther from './SelectWithOther';
 import {
   getMemberAchievements,
   createMemberAchievement,
   updateMemberAchievement,
   deleteMemberAchievement,
 } from '../../../services/memberService';
+import achievementService from '../../../services/achievementService';
 
 const ACHIEVEMENT_CATEGORIES = [
   'Học tập',
@@ -23,21 +25,51 @@ const ACHIEVEMENT_CATEGORIES = [
 ];
 
 // Inline Form Component - giống 100% AddAchievementForm nhưng không có modal wrapper
-const AchievementFormInline = ({ onSubmit, onCancel, initialData, isEditing, saving }) => {
+const AchievementFormInline = ({ onSubmit, onCancel, initialData, isEditing, saving, memberName }) => {
   const [formData, setFormData] = useState({
+    name: memberName || initialData?.name || '',
     title: initialData?.title || '',
     category: initialData?.category || '',
-    customCategory: initialData?.customCategory || '',
     description: initialData?.description || '',
     achievedAt: initialData?.achievedAt
       ? initialData.achievedAt.split('T')[0]
       : new Date().toISOString().split('T')[0],
+    images: [],
   });
 
+  const categories = [
+    'Võ thuật',
+    'Học tập',
+    'Nghệ thuật',
+    'Khoa học',
+    'Thể thao',
+    'Âm nhạc',
+    'Công nghệ',
+    'Kinh doanh',
+    'Sáng tạo',
+    'Tình nguyện',
+  ];
+
   const handleInputChange = (field, value) => {
+    setFormData((prev) => {
+      if (field === 'images') {
+        const newImages = Array.from(value);
+        return {
+          ...prev,
+          images: [...prev.images, ...newImages],
+        };
+      }
+      return {
+        ...prev,
+        [field]: value,
+      };
+    });
+  };
+
+  const handleRemoveImage = (index) => {
     setFormData((prev) => ({
       ...prev,
-      [field]: value,
+      images: prev.images.filter((_, i) => i !== index),
     }));
   };
 
@@ -68,9 +100,22 @@ const AchievementFormInline = ({ onSubmit, onCancel, initialData, isEditing, sav
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Name Input - prefilled and read-only */}
+          <div className="space-y-2">
+            <label className="text-accent font-medium text-sm">Họ tên *</label>
+            <input
+              type="text"
+              required
+              value={formData?.name}
+              readOnly
+              className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-cosmic-energy focus:border-cosmic-energy focus:bg-white/15 transition-all duration-300 cursor-not-allowed opacity-70"
+              placeholder="Họ tên thành viên"
+            />
+          </div>
+
           {/* Title Input */}
           <div className="space-y-2">
-            <label className="text-accent font-medium text-sm">Tiêu đề *</label>
+            <label className="text-accent font-medium text-sm">Tên thành tích *</label>
             <input
               type="text"
               required
@@ -81,39 +126,89 @@ const AchievementFormInline = ({ onSubmit, onCancel, initialData, isEditing, sav
             />
           </div>
 
-          {/* Category Select */}
-          <div className="space-y-2">
-            <label className="text-accent font-medium text-sm">Loại thành tích *</label>
-            <select
-              required
-              value={formData?.category}
-              onChange={(e) => handleInputChange('category', e?.target?.value)}
-              className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-cosmic-energy focus:border-cosmic-energy focus:bg-white/15 transition-all duration-300"
-            >
-              <option value="" className="bg-gray-800 text-white">
-                Chọn loại thành tích
-              </option>
-              {ACHIEVEMENT_CATEGORIES?.map((category) => (
-                <option key={category} value={category} className="bg-gray-800 text-white">
-                  {category}
-                </option>
-              ))}
-            </select>
-          </div>
+          {/* Category Select - using SelectWithOther */}
+          <SelectWithOther
+            label="Loại thành tích"
+            value={formData?.category}
+            onChange={(value) => handleInputChange('category', value)}
+            options={categories}
+            required
+            placeholder="Chọn loại thành tích"
+            otherPlaceholder="Nhập loại thành tích khác..."
+          />
 
-          {/* Custom Category - show when "Khác" is selected */}
-          {formData?.category === 'Khác' && (
-            <div className="space-y-2">
-              <label className="text-accent font-medium text-sm">Danh mục khác</label>
-              <input
-                type="text"
-                value={formData?.customCategory}
-                onChange={(e) => handleInputChange('customCategory', e?.target?.value)}
-                className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-cosmic-energy focus:border-cosmic-energy focus:bg-white/15 transition-all duration-300"
-                placeholder="Nhập danh mục khác..."
-              />
+          {/* Image Upload */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <label className="text-accent font-medium text-sm">Hình ảnh đính kèm</label>
+              <span className="text-xs text-muted-foreground">
+                {formData.images.length} ảnh đã chọn
+              </span>
             </div>
-          )}
+
+            <div className="relative">
+              <input
+                type="file"
+                id="achievement-images-inline"
+                accept="image/*"
+                multiple
+                onChange={(e) => handleInputChange('images', e?.target?.files)}
+                className="hidden"
+              />
+              <label
+                htmlFor="achievement-images-inline"
+                className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-white/20 rounded-xl cursor-pointer hover:border-accent hover:bg-white/5 transition-all duration-300 group"
+              >
+                <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                  <div className="p-3 rounded-full bg-white/5 group-hover:bg-accent/10 transition-colors mb-2">
+                    <Upload className="w-6 h-6 text-white/70 group-hover:text-accent transition-colors" />
+                  </div>
+                  <p className="text-sm text-white/50 group-hover:text-white/80 transition-colors">
+                    <span className="font-semibold">Thêm ảnh</span>
+                    <span className="text-xs ml-1">(Có thể chọn nhiều ảnh)</span>
+                  </p>
+                </div>
+              </label>
+            </div>
+
+            {/* Images Grid */}
+            {formData.images.length > 0 && (
+              <div className={`grid gap-3 mt-4 ${formData.images.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+                <AnimatePresence mode="popLayout">
+                  {formData.images.map((file, index) => (
+                    <motion.div
+                      key={index}
+                      layout
+                      initial={{ opacity: 0, scale: 0.8 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.8 }}
+                      className="relative group aspect-video bg-black/20 rounded-xl overflow-hidden border border-white/10"
+                    >
+                      <img
+                        src={URL.createObjectURL(file)}
+                        alt={`Preview ${index}`}
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveImage(index)}
+                          className="p-2 bg-red-500/80 hover:bg-red-500 text-white rounded-lg transition-colors transform hover:scale-110"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                      <div className="absolute bottom-0 left-0 right-0 p-2 bg-gradient-to-t from-black/80 to-transparent">
+                        <p className="text-xs text-white/80 truncate px-1">
+                          {file.name}
+                        </p>
+                      </div>
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
+              </div>
+            )}
+          </div>
 
           {/* Description Textarea */}
           <div className="space-y-2">
@@ -175,7 +270,7 @@ const AchievementFormInline = ({ onSubmit, onCancel, initialData, isEditing, sav
   );
 };
 
-const AchievementManager = ({ familyId, memberId }) => {
+const AchievementManager = ({ familyId, memberId, memberName }) => {
   const [achievements, setAchievements] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -217,13 +312,28 @@ const AchievementManager = ({ familyId, memberId }) => {
       setSaving(true);
       setError(null);
 
+      // Upload images first if any (File objects -> URLs)
+      let imageUrls = [];
+      if (formData.images && formData.images.length > 0) {
+        // Filter out any existing URLs (strings) and only upload new File objects
+        const existingUrls = formData.images.filter((img) => typeof img === 'string');
+        const newFiles = formData.images.filter((img) => img instanceof File);
+
+        if (newFiles.length > 0) {
+          const uploadedUrls = await achievementService.uploadAchievementImages(newFiles);
+          imageUrls = [...existingUrls, ...uploadedUrls];
+        } else {
+          imageUrls = existingUrls;
+        }
+      }
+
       const data = {
         title: formData.title,
         description: formData.description || null,
         category: formData.category,
         customCategory: formData.category === 'Khác' ? formData.customCategory : null,
         achievedAt: formData.achievedAt,
-        images: [],
+        images: imageUrls,
       };
 
       if (editingData?.id) {
@@ -304,6 +414,7 @@ const AchievementManager = ({ familyId, memberId }) => {
             initialData={editingData}
             isEditing={!!editingData}
             saving={saving}
+            memberName={memberName}
           />
         )}
       </AnimatePresence>

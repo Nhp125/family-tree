@@ -1,4 +1,4 @@
-import prisma from '../utils/prisma';
+import prisma from "../utils/prisma";
 
 export interface AchievementCreateInput {
   familyId: string;
@@ -22,13 +22,16 @@ export interface AchievementListFilters {
 }
 
 export class AchievementService {
-  async listFamilyAchievements(familyId: string, filters: AchievementListFilters = {}) {
+  async listFamilyAchievements(
+    familyId: string,
+    filters: AchievementListFilters = {}
+  ) {
     const where: any = { familyId };
 
     if (filters.name) {
       where.OR = [
-        { title: { contains: filters.name, mode: 'insensitive' } },
-        { achievedBy: { contains: filters.name, mode: 'insensitive' } },
+        { title: { contains: filters.name, mode: "insensitive" } },
+        { achievedBy: { contains: filters.name, mode: "insensitive" } },
       ];
     }
 
@@ -42,7 +45,15 @@ export class AchievementService {
         where.achievedAt.gte = new Date(filters.fromYear, 0, 1);
       }
       if (filters.toYear) {
-        where.achievedAt.lte = new Date(filters.toYear, 11, 31, 23, 59, 59, 999);
+        where.achievedAt.lte = new Date(
+          filters.toYear,
+          11,
+          31,
+          23,
+          59,
+          59,
+          999
+        );
       }
     }
 
@@ -51,12 +62,14 @@ export class AchievementService {
       include: {
         achievedByMember: true,
       },
-      orderBy: { achievedAt: 'desc' },
+      orderBy: { achievedAt: "desc" },
     });
 
     if (filters.generation) {
       return achievements.filter(
-        (a) => a.achievedByMember && a.achievedByMember.generation === filters.generation,
+        (a) =>
+          a.achievedByMember &&
+          a.achievedByMember.generation === filters.generation
       );
     }
 
@@ -91,13 +104,13 @@ export class AchievementService {
       });
 
       if (!member) {
-        throw new Error('Member not found in this family');
+        throw new Error("Member not found in this family");
       }
 
       achievedByName = member.name;
       memberName = member.name;
     } else {
-      achievedByName = achievedByTextForFamily || 'Thành tích gia đình';
+      achievedByName = achievedByTextForFamily || "Thành tích gia đình";
     }
 
     const achievement = await prisma.$transaction(async (tx) => {
@@ -137,13 +150,14 @@ export class AchievementService {
 
     // Send NEW_ACHIEVEMENT notification to all family members
     try {
-      const notificationService = (await import('./notification.service')).default;
+      const notificationService = (await import("./notification.service"))
+        .default;
       await notificationService.notifyFamilyMembers(
         familyId,
         createdBy,
-        'NEW_ACHIEVEMENT',
-        'Thành tích mới',
-        memberName 
+        "NEW_ACHIEVEMENT",
+        "Thành tích mới",
+        memberName
           ? `${memberName} đã đạt được thành tích: ${title}`
           : `Gia đình có thành tích mới: ${title}`,
         {
@@ -155,7 +169,28 @@ export class AchievementService {
         }
       );
     } catch (error) {
-      console.error('Failed to create NEW_ACHIEVEMENT notification:', error);
+      console.error("Failed to create NEW_ACHIEVEMENT notification:", error);
+    }
+
+    // Emit real-time socket event for new achievement
+    try {
+      const { getSocketService } = await import("./socket.service");
+      const socketService = getSocketService();
+
+      // Include achievedByMember for display
+      const achievementWithMember = await prisma.achievement.findUnique({
+        where: { id: achievement.id },
+        include: { achievedByMember: true },
+      });
+
+      socketService.emitToFamily(
+        familyId,
+        "new-achievement",
+        achievementWithMember,
+        createdBy
+      );
+    } catch (error) {
+      console.error("Failed to emit new-achievement socket event:", error);
     }
 
     return achievement;
@@ -173,7 +208,7 @@ export class AchievementService {
       achievedByTextForFamily?: string | null;
       achievedAt?: Date | undefined;
       images?: string[];
-    },
+    }
   ) {
     const updated = await prisma.$transaction(async (tx) => {
       const existing = await tx.achievement.findFirst({
@@ -181,13 +216,13 @@ export class AchievementService {
       });
 
       if (!existing) {
-        throw new Error('Achievement not found in this family');
+        throw new Error("Achievement not found in this family");
       }
 
       let achievedByName = existing.achievedBy;
       let achievedById = existing.achievedById;
 
-      if (typeof data.achievedById !== 'undefined') {
+      if (typeof data.achievedById !== "undefined") {
         if (data.achievedById) {
           const member = await tx.familyMember.findFirst({
             where: {
@@ -198,16 +233,20 @@ export class AchievementService {
           });
 
           if (!member) {
-            throw new Error('Member not found in this family');
+            throw new Error("Member not found in this family");
           }
 
           achievedByName = member.name;
           achievedById = data.achievedById;
         } else {
-          achievedByName = data.achievedByTextForFamily || 'Thành tích gia đình';
+          achievedByName =
+            data.achievedByTextForFamily || "Thành tích gia đình";
           achievedById = null;
         }
-      } else if (typeof data.achievedByTextForFamily !== 'undefined' && !existing.achievedById) {
+      } else if (
+        typeof data.achievedByTextForFamily !== "undefined" &&
+        !existing.achievedById
+      ) {
         achievedByName = data.achievedByTextForFamily || achievedByName;
       }
 
@@ -216,10 +255,12 @@ export class AchievementService {
         data: {
           title: data.title ?? existing.title,
           description:
-            typeof data.description !== 'undefined' ? data.description : existing.description,
+            typeof data.description !== "undefined"
+              ? data.description
+              : existing.description,
           category: data.category ?? existing.category,
           customCategory:
-            typeof data.customCategory !== 'undefined'
+            typeof data.customCategory !== "undefined"
               ? data.customCategory
               : existing.customCategory,
           achievedBy: achievedByName,
@@ -307,7 +348,7 @@ export class AchievementService {
       });
 
       if (!existing) {
-        throw new Error('Achievement not found in this family');
+        throw new Error("Achievement not found in this family");
       }
 
       // Xóa cứng mọi MemberAchievement liên quan tới member này cho achievement này
@@ -332,12 +373,14 @@ export class AchievementService {
       where: { id: achievementId, familyId },
       include: {
         family: { select: { name: true } },
-        achievedByMember: { select: { id: true, linkedUserId: true, name: true } },
+        achievedByMember: {
+          select: { id: true, linkedUserId: true, name: true },
+        },
       },
     });
 
     if (!achievement) {
-      throw new Error('Achievement not found in this family');
+      throw new Error("Achievement not found in this family");
     }
 
     const likes = achievement.likes || [];
@@ -355,25 +398,28 @@ export class AchievementService {
     // Send notification when someone likes (not unlikes)
     // Notify the achievement owner (linked user of achievedByMember)
     const ownerUserId = achievement.achievedByMember?.linkedUserId;
-    
+
     if (!hasLiked && ownerUserId && ownerUserId !== userId) {
       try {
         // Import notification service dynamically to avoid circular deps
-        const notificationService = (await import('./notification.service')).default;
-        
+        const notificationService = (await import("./notification.service"))
+          .default;
+
         // Get liker's name
         const liker = await prisma.user.findUnique({
           where: { id: userId },
           select: { name: true },
         });
-        
+
         await notificationService.createNotification({
           userId: ownerUserId, // Notify the achievement owner
           senderId: userId,
           familyId,
-          type: 'ACHIEVEMENT_LIKED',
-          title: 'Thành tích được yêu thích',
-          message: `${liker?.name || 'Thành viên'} đã thả tim cho thành tích "${achievement.title}"`,
+          type: "ACHIEVEMENT_LIKED",
+          title: "Thành tích được yêu thích",
+          message: `${liker?.name || "Thành viên"} đã thả tim cho thành tích "${
+            achievement.title
+          }"`,
           data: {
             achievementId: achievement.id,
             achievementTitle: achievement.title,
@@ -381,7 +427,10 @@ export class AchievementService {
           },
         });
       } catch (error) {
-        console.error('Failed to create ACHIEVEMENT_LIKED notification:', error);
+        console.error(
+          "Failed to create ACHIEVEMENT_LIKED notification:",
+          error
+        );
       }
     }
 

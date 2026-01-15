@@ -191,6 +191,14 @@ export class AuthService {
       data: updateData,
     });
 
+    // Sync avatar to all linked FamilyMembers when avatar is updated
+    if (data.avatar !== undefined) {
+      await prisma.familyMember.updateMany({
+        where: { linkedUserId: userId },
+        data: { avatar: data.avatar || null },
+      });
+    }
+
     return user;
   }
 
