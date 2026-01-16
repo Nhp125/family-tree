@@ -211,7 +211,7 @@ export const getUnreadCount = async () => {
 export const handleJoinRequest = async (familyId, requestId, action) => {
   try {
     const token = getAuthToken();
-    const response = await fetch(`${API_URL}/api/families/${familyId}/join-requests/${requestId}`, {
+    const response = await fetch(`${API_URL}/families/${familyId}/join-requests/${requestId}`, {
       method: 'PUT',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -237,7 +237,7 @@ export const handleMemberRequest = async (familyId, requestId, action) => {
   try {
     const token = getAuthToken();
     const response = await fetch(
-      `${API_URL}/api/families/${familyId}/member-requests/${requestId}`,
+      `${API_URL}/families/${familyId}/member-requests/${requestId}`,
       {
         method: 'PUT',
         headers: {
@@ -288,7 +288,7 @@ export const getJoinRequestSuggestions = async (familyId, requestId) => {
   try {
     const token = getAuthToken();
     const response = await fetch(
-      `${API_URL}/api/families/${familyId}/join-requests/${requestId}/suggestions`,
+      `${API_URL}/families/${familyId}/join-requests/${requestId}/suggestions`,
       {
         method: 'GET',
         headers: {
@@ -325,7 +325,7 @@ export const approveJoinRequestWithLink = async (familyId, requestId, linkOption
     }
 
     const response = await fetch(
-      `${API_URL}/api/families/${familyId}/join-requests/${requestId}/approve`,
+      `${API_URL}/families/${familyId}/join-requests/${requestId}/approve`,
       {
         method: 'PUT',
         headers: {
