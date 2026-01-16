@@ -1,22 +1,23 @@
-import React, { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
-import { motion } from "framer-motion";
-import { useNavigate } from "react-router-dom";
-import axios from "axios";
-import "../styles/cosmic-family-tree.css";
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { motion } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
+import axios from 'axios';
+import '../styles/cosmic-family-tree.css';
 
-import FamilyTreeChart from "./FamilyTreeChart";
-import AddMemberForm from "../../members/components/AddMemberForm";
-import EditMemberModal from "./editMemberModal";
-import ConfirmIsMeModal from "./confirmIsMeModal";
-import SmartLinkModal from "../../../components/smart-link/smartLinkModal";
-import CreateTreeModal from "./createTreeModal";
-import EditTreeModal from "./editTreeModal";
-import JoinTreeModal from "./joinTreeModal";
-import DeleteTreeModal from "./deleteTreeModal";
+import FamilyTreeChart from './FamilyTreeChart';
+import AddMemberForm from '../../members/components/AddMemberForm';
+import EditMemberModal from './editMemberModal';
+import ConfirmIsMeModal from './confirmIsMeModal';
+import SmartLinkModal from '../../../components/smart-link/smartLinkModal';
+import CreateTreeModal from './createTreeModal';
+import EditTreeModal from './editTreeModal';
+import JoinTreeModal from './joinTreeModal';
+import DeleteTreeModal from './deleteTreeModal';
 
-import { getTreeDetail, leaveTree, updateTree } from "../../../services/treeService";
-import { getFamilyById, deleteFamily } from "../../../services/familyService";
+import { exportMemberListToPdf } from '../../../utils/exportTreeToPdf';
+import { getTreeDetail, leaveTree, updateTree } from '../../../services/treeService';
+import { getFamilyById, deleteFamily } from '../../../services/familyService';
 import {
   updateMember,
   deleteMember,
@@ -24,12 +25,13 @@ import {
   createMemberRequest,
   transformMemberData,
   getMembers,
-} from "../../../services/memberService";
-import { getFamilies, setCurrentFamilyId, getCurrentFamilyId } from "../../../services/familyService";
+} from '../../../services/memberService';
 import {
-  getSmartLinkSuggestions,
-  approveSmartLink,
-} from "../../../services/smartLinkService";
+  getFamilies,
+  setCurrentFamilyId,
+  getCurrentFamilyId,
+} from '../../../services/familyService';
+import { getSmartLinkSuggestions, approveSmartLink } from '../../../services/smartLinkService';
 
 // Build tree from flat member array (convert BE format to mock format)
 function buildTreeFromMembers(members) {
@@ -37,11 +39,13 @@ function buildTreeFromMembers(members) {
 
   // Build id->member map for fast lookup
   const idMap = {};
-  members.forEach(m => { if (m && m.id) idMap[m.id] = m; });
+  members.forEach((m) => {
+    if (m && m.id) idMap[m.id] = m;
+  });
 
   return members
-    .filter(m => m && m.id)
-    .map(m => {
+    .filter((m) => m && m.id)
+    .map((m) => {
       // Build rels like mock
       const rels = {};
       // Parents
@@ -54,7 +58,9 @@ function buildTreeFromMembers(members) {
         rels.spouses = [m.spouseId];
       }
       // Children: find all members whose fatherId/motherId is this member
-      const children = members.filter(child => child.fatherId === m.id || child.motherId === m.id).map(child => child.id);
+      const children = members
+        .filter((child) => child.fatherId === m.id || child.motherId === m.id)
+        .map((child) => child.id);
       if (children.length > 0) {
         rels.children = children;
       }
@@ -72,7 +78,6 @@ function buildTreeFromMembers(members) {
     });
 }
 
-
 const TreeViewer = ({ treeId, showActions = true }) => {
   const navigate = useNavigate();
 
@@ -84,14 +89,14 @@ const TreeViewer = ({ treeId, showActions = true }) => {
   const [showCreateTree, setShowCreateTree] = useState(false);
   const [showJoinTree, setShowJoinTree] = useState(false);
 
-  const [newTreeName, setNewTreeName] = useState("");
-  const [newTreeDesc, setNewTreeDesc] = useState("");
-  const [joinCode, setJoinCode] = useState("");
+  const [newTreeName, setNewTreeName] = useState('');
+  const [newTreeDesc, setNewTreeDesc] = useState('');
+  const [joinCode, setJoinCode] = useState('');
 
   // Families list (shown under buttons)
   const [families, setFamilies] = useState([]);
   const [familiesLoading, setFamiliesLoading] = useState(false);
-  
+
   // Context menu for setting default family
   const [contextMenu, setContextMenu] = useState(null);
   const [activeFamilyId, setActiveFamilyId] = useState(getCurrentFamilyId());
@@ -99,7 +104,7 @@ const TreeViewer = ({ treeId, showActions = true }) => {
   // Editable title/subtitle for current family (persisted per familyId)
   const [treeTitle, setTreeTitle] = useState('Khởi nguyên của vũ trụ');
   const [treeSubtitle, setTreeSubtitle] = useState('Lưu trữ lịch sử trăm năm của gia tộc');
-  
+
   // Unified Edit/Delete Modal state
   const [showEditTreeModal, setShowEditTreeModal] = useState(false);
   const [showDeleteTreeModal, setShowDeleteTreeModal] = useState(false);
@@ -129,12 +134,11 @@ const TreeViewer = ({ treeId, showActions = true }) => {
     else setTreeSubtitle('Lưu trữ lịch sử trăm năm của gia tộc');
   }, [treeId, showActions]);
 
-
   const handleUpdateTree = async (updatedTree) => {
     if (!updatedTree) return;
     setTreeTitle(updatedTree.name);
     setTreeSubtitle(updatedTree.description);
-    
+
     // Update local storage
     try {
       localStorage.setItem(`familyTitle_${treeId}`, updatedTree.name);
@@ -147,17 +151,17 @@ const TreeViewer = ({ treeId, showActions = true }) => {
   const executeDeleteTree = async () => {
     try {
       await deleteFamily(treeId);
-      
+
       // Clean up localStorage
       localStorage.removeItem(`familyTitle_${treeId}`);
       localStorage.removeItem(`familySubtitle_${treeId}`);
       localStorage.removeItem(`isMe_${treeId}`);
-      
+
       // If deleted tree was current, remove it
       if (getCurrentFamilyId() === treeId) {
         localStorage.removeItem('currentFamilyId');
       }
-      
+
       setShowDeleteTreeModal(false);
       navigate('/explore');
     } catch (err) {
@@ -184,7 +188,9 @@ const TreeViewer = ({ treeId, showActions = true }) => {
       }
     };
     fetchFamilies();
-    return () => { mounted = false; };
+    return () => {
+      mounted = false;
+    };
   }, [showActions]);
 
   // Close editors when switching to Explore (showActions=true)
@@ -215,6 +221,29 @@ const TreeViewer = ({ treeId, showActions = true }) => {
   const [showSmartLink, setShowSmartLink] = useState(false);
   const [smartLinkData, setSmartLinkData] = useState(null);
 
+  // PDF Export
+  const [isExporting, setIsExporting] = useState(false);
+
+  // ===== PDF EXPORT HANDLER =====
+  const handleExportPdf = async () => {
+    if (!treeData || treeData.length === 0) {
+      alert('Không có dữ liệu để xuất PDF');
+      return;
+    }
+
+    setIsExporting(true);
+    try {
+      await exportMemberListToPdf(treeData, {
+        familyName: treeTitle || 'Gia phả',
+        description: treeSubtitle || '',
+      });
+    } catch (error) {
+      console.error('Export PDF error:', error);
+      alert('Có lỗi xảy ra khi xuất PDF. Vui lòng thử lại.');
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   // ALWAYS auto-detect isMe from API, không dùng localStorage
   useEffect(() => {
@@ -231,25 +260,20 @@ const TreeViewer = ({ treeId, showActions = true }) => {
     }
   }, [treeId]);
 
-
-
-
   const fetchTree = async () => {
     setLoading(true);
     try {
       // Lấy danh sách member từ API chuẩn
       const members = await getMembers(treeId);
-      const membersRaw = members
-        .map(transformMemberData)
-        .filter(Boolean);
+      const membersRaw = members.map(transformMemberData).filter(Boolean);
       const tree = buildTreeFromMembers(membersRaw);
       setTreeData(tree);
-      
+
       // ALWAYS auto-detect isMe member từ linkedUserId
       if (!showActions) {
         const currentUserId = JSON.parse(localStorage.getItem('user') || '{}').id;
         if (currentUserId) {
-          const myMember = members.find(m => m.linkedUserId === currentUserId);
+          const myMember = members.find((m) => m.linkedUserId === currentUserId);
           if (myMember) {
             setIsMeMemberId(myMember.id);
             console.log('[Auto-detected isMe member]:', myMember.id);
@@ -275,22 +299,21 @@ const TreeViewer = ({ treeId, showActions = true }) => {
     }
   };
 
-
   // ===== ADD MEMBER FLOW =====
   // Khi bấm dấu + trên node, mở form nhập thông tin thành viên
   const handleNodeAction = (action, nodeId) => {
     const member = treeData.find((m) => m.id === nodeId);
     if (!member) return;
 
-    if (action === "add_spouse") {
+    if (action === 'add_spouse') {
       // Thêm vợ/chồng: mở form, khi submit sẽ cập nhật spouseId cho cả hai
       const genderLower = (member.data.gender || '').toLowerCase();
-      const isMALE = genderLower === "male" || genderLower === "m";
-      const isFEMALE = genderLower === "female" || genderLower === "f";
-      
+      const isMALE = genderLower === 'male' || genderLower === 'm';
+      const isFEMALE = genderLower === 'female' || genderLower === 'f';
+
       setFormInitialData({
         oldMemberId: member.id,
-        relation: isMALE ? "Vợ" : isFEMALE ? "Chồng" : "Vợ/Chồng",
+        relation: isMALE ? 'Vợ' : isFEMALE ? 'Chồng' : 'Vợ/Chồng',
         spouseOfId: member.id, // dùng để cập nhật spouseId sau khi tạo
         // Auto-fill fields
         generation: member.data.generation?.toString() || '',
@@ -301,44 +324,53 @@ const TreeViewer = ({ treeId, showActions = true }) => {
       return;
     }
 
-
-    if (action === "add_child") {
+    if (action === 'add_child') {
       // Thêm con: tự động set fatherId/motherId dựa vào giới tính của member và spouse nếu có
-      let fatherId = null, motherId = null;
+      let fatherId = null,
+        motherId = null;
       console.log('[DEBUG] add_child - member.data:', member.data);
       const genderValue = (x) => (x || '').toLowerCase();
-      if (genderValue(member.data.gender) === "m" || genderValue(member.data.gender) === "male") {
+      if (genderValue(member.data.gender) === 'm' || genderValue(member.data.gender) === 'male') {
         fatherId = member.id;
         if (member.data.spouseId) {
-          const spouse = treeData.find(m => m.id === member.data.spouseId);
+          const spouse = treeData.find((m) => m.id === member.data.spouseId);
           console.log('[DEBUG] add_child - spouse:', spouse ? spouse.data : null);
-          if (spouse && genderValue(spouse.data.gender) === "f" || genderValue(spouse.data.gender) === "female") {
+          if (
+            (spouse && genderValue(spouse.data.gender) === 'f') ||
+            genderValue(spouse.data.gender) === 'female'
+          ) {
             motherId = spouse.id;
           }
         }
-      } else if (genderValue(member.data.gender) === "f" || genderValue(member.data.gender) === "female") {
+      } else if (
+        genderValue(member.data.gender) === 'f' ||
+        genderValue(member.data.gender) === 'female'
+      ) {
         motherId = member.id;
         if (member.data.spouseId) {
-          const spouse = treeData.find(m => m.id === member.data.spouseId);
+          const spouse = treeData.find((m) => m.id === member.data.spouseId);
           console.log('[DEBUG] add_child - spouse:', spouse ? spouse.data : null);
-          if (spouse && genderValue(spouse.data.gender) === "m" || genderValue(spouse.data.gender) === "male") {
+          if (
+            (spouse && genderValue(spouse.data.gender) === 'm') ||
+            genderValue(spouse.data.gender) === 'male'
+          ) {
             fatherId = spouse.id;
           }
         }
       }
-      
+
       // Calculate child generation (parent's generation + 1)
       const childGeneration = (member.data.generation || 0) + 1;
-      
+
       // Count existing children to auto-fill childOrder
-      const existingChildren = treeData.filter(m => 
-        m.data.fatherId === member.id || m.data.motherId === member.id
+      const existingChildren = treeData.filter(
+        (m) => m.data.fatherId === member.id || m.data.motherId === member.id
       );
       const nextChildOrder = existingChildren.length + 1;
-      
+
       setFormInitialData({
         oldMemberId: member.id,
-        relation: "Con",
+        relation: 'Con',
         fatherId,
         motherId,
         // Auto-fill fields
@@ -348,9 +380,7 @@ const TreeViewer = ({ treeId, showActions = true }) => {
       setShowAddForm(true);
       return;
     }
-
   };
-
 
   // Khi submit form, lưu dữ liệu và mở modal xác nhận isMe
   const handleAddMemberSubmit = (data) => {
@@ -360,28 +390,34 @@ const TreeViewer = ({ treeId, showActions = true }) => {
     setShowIsMeModal(true);
   };
 
-
   // Khi xác nhận isMe, gửi dữ liệu lên backend và reload cây
   const handleConfirmIsMe = async (isMe) => {
     try {
       console.log('[DEBUG] pendingMemberData on isMe:', pendingMemberData);
-      
+
       // Get current user ID
       const currentUserId = JSON.parse(localStorage.getItem('user') || '{}').id;
       const isAdmin = familyInfo && familyInfo.adminId === currentUserId;
-      
+
       console.log('[DEBUG] isAdmin:', isAdmin, 'familyInfo:', familyInfo);
-      
+
       if (isAdmin) {
         // Admin flow: create member directly
         const created = await createMember(treeId, { ...pendingMemberData, isMe });
-        
+
         // Nếu là thêm vợ/chồng, cập nhật spouseId hai chiều
         if (pendingMemberData && pendingMemberData.spouseOfId && created && created.id) {
           // Cập nhật spouseId cho member vừa tạo
           try {
-            console.log('[DEBUG] updateMember (new spouse):', created.id, '->', pendingMemberData.spouseOfId);
-            const res1 = await updateMember(treeId, created.id, { spouseId: pendingMemberData.spouseOfId });
+            console.log(
+              '[DEBUG] updateMember (new spouse):',
+              created.id,
+              '->',
+              pendingMemberData.spouseOfId
+            );
+            const res1 = await updateMember(treeId, created.id, {
+              spouseId: pendingMemberData.spouseOfId,
+            });
             console.log('[DEBUG] updateMember (new spouse) result:', res1);
           } catch (err) {
             console.error('Lỗi khi cập nhật spouseId cho member mới:', err);
@@ -389,8 +425,15 @@ const TreeViewer = ({ treeId, showActions = true }) => {
           }
           // Cập nhật spouseId cho member gốc
           try {
-            console.log('[DEBUG] updateMember (origin spouse):', pendingMemberData.spouseOfId, '->', created.id);
-            const res2 = await updateMember(treeId, pendingMemberData.spouseOfId, { spouseId: created.id });
+            console.log(
+              '[DEBUG] updateMember (origin spouse):',
+              pendingMemberData.spouseOfId,
+              '->',
+              created.id
+            );
+            const res2 = await updateMember(treeId, pendingMemberData.spouseOfId, {
+              spouseId: created.id,
+            });
             console.log('[DEBUG] updateMember (origin spouse) result:', res2);
           } catch (err) {
             console.error('Lỗi khi cập nhật spouseId cho member gốc:', err);
@@ -399,7 +442,7 @@ const TreeViewer = ({ treeId, showActions = true }) => {
           // Sau khi cập nhật spouseId hai chiều, reload lại cây
           await fetchTree();
         }
-        
+
         setPendingMemberData(null);
         setShowIsMeModal(false);
 
@@ -415,14 +458,14 @@ const TreeViewer = ({ treeId, showActions = true }) => {
         const requestData = {
           type: 'ADD_MEMBER',
           memberData: { ...pendingMemberData, isMe },
-          message: isMe ? 'Đăng ký thành viên của bản thân' : 'Yêu cầu thêm thành viên mới'
+          message: isMe ? 'Đăng ký thành viên của bản thân' : 'Yêu cầu thêm thành viên mới',
         };
-        
+
         await createMemberRequest(treeId, requestData);
-        
+
         setPendingMemberData(null);
         setShowIsMeModal(false);
-        
+
         // Show success message
         alert('Yêu cầu đã được gửi! Vui lòng chờ admin duyệt.');
       }
@@ -449,7 +492,7 @@ const TreeViewer = ({ treeId, showActions = true }) => {
   };
 
   const handleDeleteMember = async (id) => {
-    if (!window.confirm("Xoá thành viên này?")) return;
+    if (!window.confirm('Xoá thành viên này?')) return;
     try {
       await deleteMember(treeId, id);
       fetchTree();
@@ -473,7 +516,6 @@ const TreeViewer = ({ treeId, showActions = true }) => {
 
   return (
     <div className="relative min-h-[800px]">
-
       {/* LOADING */}
       {loading && (
         <div className="absolute inset-0 flex items-center justify-center">
@@ -488,7 +530,6 @@ const TreeViewer = ({ treeId, showActions = true }) => {
       {/* MAIN */}
       <main className="relative z-10 px-6 py-12">
         <div className="max-w-7xl mx-auto">
-
           {/* TITLE & SUBTITLE */}
           <motion.div
             className="text-center mb-8 relative group"
@@ -496,10 +537,10 @@ const TreeViewer = ({ treeId, showActions = true }) => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1, delay: 0.3 }}
           >
-             {/* BACK BUTTON (Only visible when not in Explore mode) */}
-             {!showActions && (
+            {/* BACK BUTTON (Only visible when not in Explore mode) */}
+            {!showActions && (
               <div className="absolute top-0 left-0">
-                 <button 
+                <button
                   onClick={() => {
                     // Clear currentFamilyId to prevent auto-redirect back to tree
                     localStorage.removeItem('currentFamilyId');
@@ -508,172 +549,294 @@ const TreeViewer = ({ treeId, showActions = true }) => {
                   className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-white/50 hover:text-white transition-all"
                   title="Quay lại trang khám phá"
                 >
-                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M19 12H5M12 19l-7-7 7-7"/>
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M19 12H5M12 19l-7-7 7-7" />
                   </svg>
                 </button>
               </div>
-             )}
+            )}
 
-             {/* EDIT AND DELETE BUTTON (Only visible for admin when not in Explore mode) */}
-             {!showActions && familyInfo && familyInfo.adminId === JSON.parse(localStorage.getItem('user') || '{}').id && (
-              <div className="absolute top-0 right-0 flex items-center gap-2">
-                 <button 
-                  onClick={() => setShowEditTreeModal(true)}
-                  className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-white/50 hover:text-white transition-all group-hover:opacity-100 opacity-0 md:opacity-100"
-                  title="Chỉnh sửa thông tin cây"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
-                  </svg>
-                </button>
-                 <button 
-                  onClick={() => setShowDeleteTreeModal(true)}
-                  className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-white/50 hover:text-red-400 transition-all group-hover:opacity-100 opacity-0 md:opacity-100"
-                  title="Xóa cây gia phả"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="3 6 5 6 21 6"></polyline>
-                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                    <line x1="10" y1="11" x2="10" y2="17"></line>
-                    <line x1="14" y1="11" x2="14" y2="17"></line>
-                  </svg>
-                </button>
-              </div>
-             )}
+            {/* EDIT AND DELETE BUTTON (Only visible for admin when not in Explore mode) */}
+            {!showActions &&
+              familyInfo &&
+              familyInfo.adminId === JSON.parse(localStorage.getItem('user') || '{}').id && (
+                <div className="absolute top-0 right-0 flex items-center gap-2">
+                  {/* PDF Export Button */}
+                  <button
+                    onClick={handleExportPdf}
+                    disabled={isExporting || !treeData || treeData.length === 0}
+                    className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-white/50 hover:text-green-400 transition-all group-hover:opacity-100 opacity-0 md:opacity-100 disabled:opacity-30 disabled:cursor-not-allowed"
+                    title="Xuất danh sách thành viên ra PDF"
+                  >
+                    {isExporting ? (
+                      <svg
+                        className="animate-spin"
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                      </svg>
+                    ) : (
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="12" y1="18" x2="12" y2="12"></line>
+                        <line x1="9" y1="15" x2="15" y2="15"></line>
+                      </svg>
+                    )}
+                  </button>
+                  <button
+                    onClick={() => setShowEditTreeModal(true)}
+                    className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-white/50 hover:text-white transition-all group-hover:opacity-100 opacity-0 md:opacity-100"
+                    title="Chỉnh sửa thông tin cây"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
+                    </svg>
+                  </button>
+                  <button
+                    onClick={() => setShowDeleteTreeModal(true)}
+                    className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-white/50 hover:text-red-400 transition-all group-hover:opacity-100 opacity-0 md:opacity-100"
+                    title="Xóa cây gia phả"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <polyline points="3 6 5 6 21 6"></polyline>
+                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                      <line x1="10" y1="11" x2="10" y2="17"></line>
+                      <line x1="14" y1="11" x2="14" y2="17"></line>
+                    </svg>
+                  </button>
+                </div>
+              )}
 
-             <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-cosmic-glow font-accent mb-4">
-               <span className="bg-gradient-to-r from-secondary via-accent to-secondary bg-clip-text text-transparent px-4 py-1">
-                 {treeTitle}
-               </span>
-             </h1>
-             <div className="w-48 h-px bg-gradient-to-r from-transparent via-accent to-transparent mx-auto mb-4" />
-             
-             <p className="text-lg md:text-xl text-primary-foreground font-light opacity-80 max-w-2xl mx-auto px-4">
-               {treeSubtitle}
-             </p>
+            {/* PDF Export Button for non-admin users */}
+            {!showActions &&
+              familyInfo &&
+              familyInfo.adminId !== JSON.parse(localStorage.getItem('user') || '{}').id && (
+                <div className="absolute top-0 right-0 flex items-center gap-2">
+                  <button
+                    onClick={handleExportPdf}
+                    disabled={isExporting || !treeData || treeData.length === 0}
+                    className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-white/50 hover:text-green-400 transition-all group-hover:opacity-100 opacity-0 md:opacity-100 disabled:opacity-30 disabled:cursor-not-allowed"
+                    title="Xuất danh sách thành viên ra PDF"
+                  >
+                    {isExporting ? (
+                      <svg
+                        className="animate-spin"
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                      </svg>
+                    ) : (
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="12" y1="18" x2="12" y2="12"></line>
+                        <line x1="9" y1="15" x2="15" y2="15"></line>
+                      </svg>
+                    )}
+                  </button>
+                </div>
+              )}
+
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-cosmic-glow font-accent mb-4">
+              <span className="bg-gradient-to-r from-secondary via-accent to-secondary bg-clip-text text-transparent px-4 py-1">
+                {treeTitle}
+              </span>
+            </h1>
+            <div className="w-48 h-px bg-gradient-to-r from-transparent via-accent to-transparent mx-auto mb-4" />
+
+            <p className="text-lg md:text-xl text-primary-foreground font-light opacity-80 max-w-2xl mx-auto px-4">
+              {treeSubtitle}
+            </p>
           </motion.div>
-
-
 
           {/* ACTION BUTTONS */}
           {showActions && (
             <>
-            <motion.div
-                  className="floating-content rounded-xl w-max mx-auto px-6 py-3 mb-4 backdrop-blur-lg"
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6 }}
-            >
-              <div className="flex items-center justify-center gap-6">
-                <button
-                  onClick={() => setShowCreateTree(true)}
-                  className="px-8 py-3 rounded-xl font-semibold text-white bg-gradient-to-r from-secondary to-accent transition-all duration-200 hover:scale-105"
-                >
-                  Tạo cây
-                </button>
-                <button
-                  onClick={() => setShowJoinTree(true)}
-                  className="px-8 py-3 rounded-xl font-semibold text-white bg-gradient-to-r from-accent to-secondary transition-all duration-200 hover:scale-105"
-                >
-                  Gia nhập cây
-                </button>
-              </div>
-            </motion.div>
-
-            {/* Family list */}
-            <motion.div
-              className="text-center mb-6"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
-            >
-              <div className="text-sm text-white/80 mb-2">
-                Danh sách các cây đang tham gia
-              </div>
-
-              {familiesLoading ? (
-                <div className="flex items-center justify-center">
-                  <div className="w-8 h-8 border-4 border-accent border-t-transparent rounded-full animate-spin"></div>
-                </div>
-              ) : families.length ? (
-                <div className="flex items-center justify-center gap-3 flex-wrap">
-                  {families.map((f) => {
-                    const isActive = activeFamilyId === f.id;
-                    return (
-                      <button
-                        key={f.id}
-                        onClick={() => {
-                          // Lưu familyId hiện tại và điều hướng sang trang chi tiết cây
-                          setCurrentFamilyId(f.id);
-                          setActiveFamilyId(f.id);
-                          navigate(`/family-tree/${f.id}`);
-                        }}
-                        onContextMenu={(e) => {
-                          e.preventDefault();
-                          setContextMenu({
-                            x: e.clientX,
-                            y: e.clientY,
-                            familyId: f.id,
-                            familyName: f.name || `Cây gia phả #${f.id}`
-                          });
-                        }}
-                        className={`px-4 py-2 rounded-2xl mt-5 bg-card/40 text-white/90 transition-all duration-200 active:scale-95 hover:scale-105 ${
-                          isActive ? 'border-2 border-accent' : 'border border-accent/20'
-                        }`}
-                      >
-                        <div className="flex flex-col items-center gap-1">
-                          <span>{f.name || `Cây gia phả #${f.id}`}</span>
-                          <span className="text-[12px] text-white/40">#{f.id}</span>
-                        </div>
-                      </button>
-                    );
-                  })}
-
-                </div>
-              ) : (
-                <div className="text-sm text-white/60">
-                  Chưa có cây gia phả nào. Hãy tạo hoặc gia nhập một cây để bắt đầu!
-                </div>
-              )}
-            </motion.div>
-
-            {/* Context Menu */}
-            {contextMenu && (
-              <>
-                <div 
-                  className="fixed inset-0 z-40" 
-                  onClick={() => setContextMenu(null)}
-                />
-                <div
-                  className="fixed z-50 bg-zinc-900/95 backdrop-blur-md border border-accent/30 rounded-lg shadow-2xl py-1 min-w-[200px]"
-                  style={{
-                    left: `${contextMenu.x}px`,
-                    top: `${contextMenu.y}px`,
-                  }}
-                >
-                  <div className="px-3 py-2 text-xs text-white/50 border-b border-white/10">
-                    {contextMenu.familyName}
-                  </div>
+              <motion.div
+                className="floating-content rounded-xl w-max mx-auto px-6 py-3 mb-4 backdrop-blur-lg"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6 }}
+              >
+                <div className="flex items-center justify-center gap-6">
                   <button
-                    onClick={() => {
-                      setCurrentFamilyId(contextMenu.familyId);
-                      setActiveFamilyId(contextMenu.familyId);
-                      setContextMenu(null);
-                    }}
-                    className="w-full px-4 py-2 text-left text-sm text-white hover:bg-accent/20 transition-colors flex items-center gap-2"
+                    onClick={() => setShowCreateTree(true)}
+                    className="px-8 py-3 rounded-xl font-semibold text-white bg-gradient-to-r from-secondary to-accent transition-all duration-200 hover:scale-105"
                   >
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M12 2L2 7l10 5 10-5-10-5z"/>
-                      <path d="M2 17l10 5 10-5"/>
-                      <path d="M2 12l10 5 10-5"/>
-                    </svg>
-                    Đặt làm cây mặc định
+                    Tạo cây
+                  </button>
+                  <button
+                    onClick={() => setShowJoinTree(true)}
+                    className="px-8 py-3 rounded-xl font-semibold text-white bg-gradient-to-r from-accent to-secondary transition-all duration-200 hover:scale-105"
+                  >
+                    Gia nhập cây
                   </button>
                 </div>
-              </>
-            )}
+              </motion.div>
 
+              {/* Family list */}
+              <motion.div
+                className="text-center mb-6"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6 }}
+              >
+                <div className="text-sm text-white/80 mb-2">Danh sách các cây đang tham gia</div>
+
+                {familiesLoading ? (
+                  <div className="flex items-center justify-center">
+                    <div className="w-8 h-8 border-4 border-accent border-t-transparent rounded-full animate-spin"></div>
+                  </div>
+                ) : families.length ? (
+                  <div className="flex items-center justify-center gap-3 flex-wrap">
+                    {families.map((f) => {
+                      const isActive = activeFamilyId === f.id;
+                      return (
+                        <button
+                          key={f.id}
+                          onClick={() => {
+                            // Lưu familyId hiện tại và điều hướng sang trang chi tiết cây
+                            setCurrentFamilyId(f.id);
+                            setActiveFamilyId(f.id);
+                            navigate(`/family-tree/${f.id}`);
+                          }}
+                          onContextMenu={(e) => {
+                            e.preventDefault();
+                            setContextMenu({
+                              x: e.clientX,
+                              y: e.clientY,
+                              familyId: f.id,
+                              familyName: f.name || `Cây gia phả #${f.id}`,
+                            });
+                          }}
+                          className={`px-4 py-2 rounded-2xl mt-5 bg-card/40 text-white/90 transition-all duration-200 active:scale-95 hover:scale-105 ${
+                            isActive ? 'border-2 border-accent' : 'border border-accent/20'
+                          }`}
+                        >
+                          <div className="flex flex-col items-center gap-1">
+                            <span>{f.name || `Cây gia phả #${f.id}`}</span>
+                            <span className="text-[12px] text-white/40">#{f.id}</span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="text-sm text-white/60">
+                    Chưa có cây gia phả nào. Hãy tạo hoặc gia nhập một cây để bắt đầu!
+                  </div>
+                )}
+              </motion.div>
+
+              {/* Context Menu */}
+              {contextMenu && (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setContextMenu(null)} />
+                  <div
+                    className="fixed z-50 bg-zinc-900/95 backdrop-blur-md border border-accent/30 rounded-lg shadow-2xl py-1 min-w-[200px]"
+                    style={{
+                      left: `${contextMenu.x}px`,
+                      top: `${contextMenu.y}px`,
+                    }}
+                  >
+                    <div className="px-3 py-2 text-xs text-white/50 border-b border-white/10">
+                      {contextMenu.familyName}
+                    </div>
+                    <button
+                      onClick={() => {
+                        setCurrentFamilyId(contextMenu.familyId);
+                        setActiveFamilyId(contextMenu.familyId);
+                        setContextMenu(null);
+                      }}
+                      className="w-full px-4 py-2 text-left text-sm text-white hover:bg-accent/20 transition-colors flex items-center gap-2"
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M12 2L2 7l10 5 10-5-10-5z" />
+                        <path d="M2 17l10 5 10-5" />
+                        <path d="M2 12l10 5 10-5" />
+                      </svg>
+                      Đặt làm cây mặc định
+                    </button>
+                  </div>
+                </>
+              )}
             </>
           )}
 
@@ -718,33 +881,41 @@ const TreeViewer = ({ treeId, showActions = true }) => {
 
         {/* FULL-WIDTH TREE SECTION (outside centered container) */}
         {/* Show full tree only when in family view (showActions === false). On explore page we keep only the family buttons above. */}
-        {!loading &&
-          Array.isArray(treeData) &&
-          treeData.length > 0 &&
-          !showActions && (
-            <section className="w-full mt-6 px-6">
-              <div className={`relative w-full max-w-none mx-auto h-[calc(100vh-260px)] min-h-[680px] bg-card/30 backdrop-blur-sm rounded-2xl border ${isMeMemberId ? 'border-accent' : 'border-accent/20'} overflow-visible`}>
-                <FamilyTreeChart
-                  data={treeData}
-                  onNodeAction={handleNodeAction}
-                  onEditMember={handleEditMember}
-                  onDeleteMember={handleDeleteMember}
-                  isAdding={showAddForm}
-                  isBlocking={showIsMeModal}
-                  focusMemberId={focusMemberId}
-                  isMeMemberId={isMeMemberId}
-                />
-              </div>
-            </section>
+        {!loading && Array.isArray(treeData) && treeData.length > 0 && !showActions && (
+          <section className="w-full mt-6 px-6">
+            <div
+              className={`relative w-full max-w-none mx-auto h-[calc(100vh-260px)] min-h-[680px] bg-card/30 backdrop-blur-sm rounded-2xl border ${isMeMemberId ? 'border-accent' : 'border-accent/20'} overflow-visible`}
+            >
+              <FamilyTreeChart
+                data={treeData}
+                onNodeAction={handleNodeAction}
+                onEditMember={handleEditMember}
+                onDeleteMember={handleDeleteMember}
+                isAdding={showAddForm}
+                isBlocking={showIsMeModal}
+                focusMemberId={focusMemberId}
+                isMeMemberId={isMeMemberId}
+              />
+            </div>
+          </section>
         )}
-
       </main>
 
       {/* MODALS */}
       {showAddForm && (
         <AddMemberForm
           initialData={formInitialData}
-          existingMembers={treeData ? treeData.map(m => ({ id: m.id, name: m.data.name, gender: m.data.gender, generation: m.data.generation, spouseId: m.data.spouseId })) : []}
+          existingMembers={
+            treeData
+              ? treeData.map((m) => ({
+                  id: m.id,
+                  name: m.data.name,
+                  gender: m.data.gender,
+                  generation: m.data.generation,
+                  spouseId: m.data.spouseId,
+                }))
+              : []
+          }
           onSubmit={handleAddMemberSubmit}
           onCancel={() => setShowAddForm(false)}
         />
@@ -764,23 +935,25 @@ const TreeViewer = ({ treeId, showActions = true }) => {
         onCancel={() => setShowIsMeModal(false)}
       />
 
-      {showEditTreeModal && createPortal(
-        <EditTreeModal
-          tree={{ id: treeId, name: treeTitle, description: treeSubtitle }}
-          onUpdated={handleUpdateTree}
-          onClose={() => setShowEditTreeModal(false)}
-        />,
-        document.body
-      )}
+      {showEditTreeModal &&
+        createPortal(
+          <EditTreeModal
+            tree={{ id: treeId, name: treeTitle, description: treeSubtitle }}
+            onUpdated={handleUpdateTree}
+            onClose={() => setShowEditTreeModal(false)}
+          />,
+          document.body
+        )}
 
-      {showDeleteTreeModal && createPortal(
-        <DeleteTreeModal
-          treeName={treeTitle}
-          onDelete={executeDeleteTree}
-          onClose={() => setShowDeleteTreeModal(false)}
-        />,
-        document.body
-      )}
+      {showDeleteTreeModal &&
+        createPortal(
+          <DeleteTreeModal
+            treeName={treeTitle}
+            onDelete={executeDeleteTree}
+            onClose={() => setShowDeleteTreeModal(false)}
+          />,
+          document.body
+        )}
 
       <SmartLinkModal
         open={showSmartLink}
@@ -788,7 +961,7 @@ const TreeViewer = ({ treeId, showActions = true }) => {
         onSubmit={handleApproveSmartLink}
         onClose={() => setShowSmartLink(false)}
       />
-      </div>
+    </div>
   );
 };
 
