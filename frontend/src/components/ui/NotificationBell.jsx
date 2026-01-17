@@ -16,6 +16,19 @@ const NotificationBell = () => {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(false);
   const ref = useRef(null);
+  const buttonRef = useRef(null);
+  const [dropdownPosition, setDropdownPosition] = useState({ top: 0, right: 0 });
+
+  // Calculate dropdown position when opening
+  const calculatePosition = useCallback(() => {
+    if (buttonRef.current) {
+      const rect = buttonRef.current.getBoundingClientRect();
+      setDropdownPosition({
+        top: rect.bottom + 12, // 12px gap below the button
+        right: window.innerWidth - rect.right,
+      });
+    }
+  }, []);
 
   // Socket context for real-time notifications
   const { notifications: socketNotifications, removeNotification, isConnected } = useSocket();
@@ -148,11 +161,20 @@ const NotificationBell = () => {
     }
   }, [modalNotification, loadNotifications]);
 
+  // Handle toggle with position calculation
+  const handleToggle = useCallback(() => {
+    if (!isOpen) {
+      calculatePosition();
+    }
+    setIsOpen((v) => !v);
+  }, [isOpen, calculatePosition]);
+
   return (
     <div className="relative mr-4" ref={ref}>
       <button
+        ref={buttonRef}
         aria-label="Thông báo"
-        onClick={() => setIsOpen((v) => !v)}
+        onClick={handleToggle}
         className="relative p-2 rounded-full hover:bg-gradient-to-br hover:from-accent/10 hover:to-secondary/10 transition-all duration-300 focus:outline-none group"
       >
         <svg
@@ -186,6 +208,7 @@ const NotificationBell = () => {
           onMarkAsRead={handleMarkAsRead}
           onMarkAllAsRead={handleMarkAllAsRead}
           onOpenDetail={(n) => setModalNotification(n)}
+          position={dropdownPosition}
         />
       )}
 

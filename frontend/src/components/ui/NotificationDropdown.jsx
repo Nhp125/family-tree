@@ -172,14 +172,53 @@ const NotificationDropdown = ({
   onClose = () => { },
   onMarkAsRead = () => { },
   onOpenDetail = () => { },
+  position = null,
 }) => {
   const navigate = useNavigate();
 
-  return (
-    <div
-      className="absolute right-0 mt-3 w-96 max-h-[500px] overflow-hidden rounded-2xl bg-gradient-to-br from-background/98 via-primary/95 to-background/98 backdrop-blur-cosmic border mystical-border shadow-2xl animate-in fade-in slide-in-from-top-5"
-      style={{ boxShadow: '0 0 40px rgba(114, 98, 255, 0.3), 0 10px 50px rgba(0, 0, 0, 0.5)' }}
-    >
+  // Prevent touch move from affecting the dropdown position
+  const handleTouchMove = (e) => {
+    // Only prevent default if not scrolling inside the notification list
+    const target = e.target;
+    const scrollableContainer = target.closest('.custom-scrollbar');
+    if (!scrollableContainer) {
+      e.preventDefault();
+    }
+  };
+
+  // Use fixed positioning when position is provided
+  const positionStyle = position
+    ? {
+        position: 'fixed',
+        top: position.top,
+        right: position.right,
+        boxShadow: '0 0 40px rgba(114, 98, 255, 0.3), 0 10px 50px rgba(0, 0, 0, 0.5)',
+        touchAction: 'none',
+      }
+    : {
+        boxShadow: '0 0 40px rgba(114, 98, 255, 0.3), 0 10px 50px rgba(0, 0, 0, 0.5)',
+      };
+
+  const positionClass = position
+    ? 'w-96 max-h-[500px] overflow-hidden rounded-2xl bg-gradient-to-br from-background/98 via-primary/95 to-background/98 backdrop-blur-cosmic border mystical-border shadow-2xl animate-in fade-in slide-in-from-top-5 z-[9999]'
+    : 'absolute right-0 mt-3 w-96 max-h-[500px] overflow-hidden rounded-2xl bg-gradient-to-br from-background/98 via-primary/95 to-background/98 backdrop-blur-cosmic border mystical-border shadow-2xl animate-in fade-in slide-in-from-top-5';
+
+  // Render with an invisible backdrop to capture touch events when using fixed positioning
+  if (position) {
+    return (
+      <>
+        {/* Invisible backdrop to prevent touch scroll on the body */}
+        <div
+          className="fixed inset-0 z-[9998]"
+          style={{ touchAction: 'none' }}
+          onClick={onClose}
+          onTouchMove={handleTouchMove}
+        />
+        <div
+          className={positionClass}
+          style={positionStyle}
+          onTouchMove={(e) => e.stopPropagation()}
+        >
       <div className="px-5 py-4 border-b mystical-border flex items-center justify-between bg-gradient-to-r from-secondary/10 to-accent/10">
         <div className="flex items-center gap-2">
           <Bell className="w-4 h-4 text-accent" />
@@ -265,9 +304,104 @@ const NotificationDropdown = ({
           Xem tất cả
         </button>
       </div>
-      {/* Modal is rendered by NotificationBell via onOpenDetail */}
+        </div>
+      </>
+    );
+  }
+
+  // Fallback for absolute positioning (non-fixed mode)
+  return (
+    <div
+      className={positionClass}
+      style={positionStyle}
+    >
+      <div className="px-5 py-4 border-b mystical-border flex items-center justify-between bg-gradient-to-r from-secondary/10 to-accent/10">
+        <div className="flex items-center gap-2">
+          <Bell className="w-4 h-4 text-accent" />
+          <strong className="text-sm font-semibold text-foreground">Thông báo</strong>
+        </div>
+        <button
+          onClick={onClose}
+          className="text-xs text-muted-foreground hover:text-accent transition-colors duration-200 font-medium px-2 py-1 rounded-md hover:bg-accent/10"
+        >
+          Đóng
+        </button>
+      </div>
+      <div className="max-h-[400px] overflow-y-auto custom-scrollbar">
+        {notifications.length === 0 && (
+          <div className="p-8 text-center">
+            <Bell className="w-12 h-12 mx-auto mb-3 text-muted-foreground/50" />
+            <p className="text-sm text-muted-foreground">Không có thông báo</p>
+          </div>
+        )}
+
+        {notifications.map((n) => (
+          <div
+            key={n.id}
+            className={`relative px-4 py-3.5 hover:bg-gradient-to-r hover:from-accent/10 hover:to-secondary/10 transition-all duration-300 flex items-start gap-3 border-b border-border/30 last:border-0 ${!n.read ? 'bg-gradient-to-r from-secondary/5 to-accent/5' : ''
+              }`}
+          >
+            <div className="flex-shrink-0 relative mt-0.5">{getIconForType(n.type)}</div>
+            <div className="flex-1 relative min-w-0">
+              <div className="flex items-start justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (!n.read) {
+                      onMarkAsRead(n.id);
+                    }
+                    if (isInlineRequest(n.type)) {
+                      onOpenDetail(n);
+                      onClose();
+                    } else {
+                      const route = getRouteForNotification(n);
+                      if (route) {
+                        onClose();
+                        navigate(route);
+                      }
+                    }
+                  }}
+                  className="text-left w-full group/btn"
+                >
+                  <div className="flex flex-col gap-1 w-full">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-sm text-foreground leading-relaxed flex-1 group-hover/btn:text-accent transition-colors">
+                        {typeToText(n)}
+                      </p>
+                      {!n.read && (
+                        <span
+                          className="inline-block w-2 h-2 rounded-full bg-gradient-to-br from-accent to-secondary flex-shrink-0 mt-1.5"
+                          style={{ boxShadow: '0 0 6px rgba(114, 233, 251, 0.6)' }}
+                        />
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between gap-2 mt-0.5">
+                      <span className="text-xs text-muted-foreground font-medium">
+                        {timeAgo(n.createdAt)}
+                      </span>
+                      {n.familyName && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-2xl text-[10px] font-medium bg-accent/10 text-accent border border-accent/20">
+                          {n.familyName}
+                          <span className="ml-1.5 opacity-60">({n.familyId})</span>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="px-5 py-3 border-t mystical-border text-center bg-gradient-to-r from-secondary/5 to-accent/5">
+        <button className="text-xs font-semibold text-accent hover:text-secondary transition-all duration-200 px-4 py-2 rounded-lg hover:bg-gradient-to-r hover:from-accent/10 hover:to-secondary/10">
+          Xem tất cả
+        </button>
+      </div>
     </div>
   );
 };
 
 export default NotificationDropdown;
+
