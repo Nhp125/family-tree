@@ -13,7 +13,7 @@ const CreatorConstellation = () => {
       role: 'Developer',
       description: 'Kiến trúc sư vũ trụ, tạo nên những thế giới kỳ diệu',
       avatar:
-        'https://scontent.fsgn5-15.fna.fbcdn.net/v/t39.30808-6/571211553_1193714436142731_1999655062818786216_n.jpg?stp=dst-jpg_p526x296_tt6&_nc_cat=1&ccb=1-7&_nc_sid=127cfc&_nc_ohc=Eik55ntRh7AQ7kNvwG05PyU&_nc_oc=AdkMz0ud_m_HXOgs7Q3d73mh78dcRu2VgN1EX3EO6b-qQVvDQIE1A4CpxIVuh3m4cHM&_nc_zt=23&_nc_ht=scontent.fsgn5-15.fna&_nc_gid=-OJL5GzbyJeiodPwgXqtTg&oh=00_AffLiugMZ9ULwHM40nQezhFe3On2PbLIqY6GDHLIE-kuUA&oe=6903B6CA',
+        'https://i.pravatar.cc/150?img=12',
       constellation: 'Chưa biết',
       studentID: '23120101',
     },
@@ -23,7 +23,7 @@ const CreatorConstellation = () => {
       role: 'Developer',
       description: 'Người dệt nên những câu chuyện cảm động về gia đình',
       avatar:
-        'https://scontent.fsgn5-15.fna.fbcdn.net/v/t39.30808-6/571211553_1193714436142731_1999655062818786216_n.jpg?stp=dst-jpg_p526x296_tt6&_nc_cat=1&ccb=1-7&_nc_sid=127cfc&_nc_ohc=Eik55ntRh7AQ7kNvwG05PyU&_nc_oc=AdkMz0ud_m_HXOgs7Q3d73mh78dcRu2VgN1EX3EO6b-qQVvDQIE1A4CpxIVuh3m4cHM&_nc_zt=23&_nc_ht=scontent.fsgn5-15.fna&_nc_gid=-OJL5GzbyJeiodPwgXqtTg&oh=00_AffLiugMZ9ULwHM40nQezhFe3On2PbLIqY6GDHLIE-kuUA&oe=6903B6CA',
+        'https://i.pravatar.cc/150?img=67',
       constellation: 'Bảo Bình',
       studentID: '23120117',
     },
@@ -33,7 +33,7 @@ const CreatorConstellation = () => {
       role: 'Developer',
       description: 'Thiết kế những thiên hà đầy màu sắc và cảm xúc',
       avatar:
-        'https://scontent.fsgn5-15.fna.fbcdn.net/v/t39.30808-6/571211553_1193714436142731_1999655062818786216_n.jpg?stp=dst-jpg_p526x296_tt6&_nc_cat=1&ccb=1-7&_nc_sid=127cfc&_nc_ohc=Eik55ntRh7AQ7kNvwG05PyU&_nc_oc=AdkMz0ud_m_HXOgs7Q3d73mh78dcRu2VgN1EX3EO6b-qQVvDQIE1A4CpxIVuh3m4cHM&_nc_zt=23&_nc_ht=scontent.fsgn5-15.fna&_nc_gid=-OJL5GzbyJeiodPwgXqtTg&oh=00_AffLiugMZ9ULwHM40nQezhFe3On2PbLIqY6GDHLIE-kuUA&oe=6903B6CA',
+        'https://i.pravatar.cc/150?img=5',
       constellation: 'Cự Giải',
       studentID: '23120152',
     },
@@ -43,7 +43,7 @@ const CreatorConstellation = () => {
       role: 'Developer',
       description: 'Biến những cảm xúc thành những trải nghiệm kỳ diệu',
       avatar:
-        'https://scontent.fsgn5-15.fna.fbcdn.net/v/t39.30808-6/571211553_1193714436142731_1999655062818786216_n.jpg?stp=dst-jpg_p526x296_tt6&_nc_cat=1&ccb=1-7&_nc_sid=127cfc&_nc_ohc=Eik55ntRh7AQ7kNvwG05PyU&_nc_oc=AdkMz0ud_m_HXOgs7Q3d73mh78dcRu2VgN1EX3EO6b-qQVvDQIE1A4CpxIVuh3m4cHM&_nc_zt=23&_nc_ht=scontent.fsgn5-15.fna&_nc_gid=-OJL5GzbyJeiodPwgXqtTg&oh=00_AffLiugMZ9ULwHM40nQezhFe3On2PbLIqY6GDHLIE-kuUA&oe=6903B6CA',
+        'https://i.pravatar.cc/150?img=56',
       constellation: 'Kim Ngưu',
       studentID: '23120157',
     },
@@ -53,7 +53,7 @@ const CreatorConstellation = () => {
       role: 'Developer',
       description: 'Kỹ sư vũ trụ, xây dựng những hệ thống hoàn hảo',
       avatar:
-        'https://scontent.fsgn5-15.fna.fbcdn.net/v/t39.30808-6/571211553_1193714436142731_1999655062818786216_n.jpg?stp=dst-jpg_p526x296_tt6&_nc_cat=1&ccb=1-7&_nc_sid=127cfc&_nc_ohc=Eik55ntRh7AQ7kNvwG05PyU&_nc_oc=AdkMz0ud_m_HXOgs7Q3d73mh78dcRu2VgN1EX3EO6b-qQVvDQIE1A4CpxIVuh3m4cHM&_nc_zt=23&_nc_ht=scontent.fsgn5-15.fna&_nc_gid=-OJL5GzbyJeiodPwgXqtTg&oh=00_AffLiugMZ9ULwHM40nQezhFe3On2PbLIqY6GDHLIE-kuUA&oe=6903B6CA',
+        'https://i.pravatar.cc/150?img=45',
       constellation: 'Kim Ngưu',
       studentID: '23120170',
     },
@@ -63,7 +63,7 @@ const CreatorConstellation = () => {
       role: 'Developer',
       description: 'Người bảo vệ và nuôi dưỡng những giấc mơ vũ trụ',
       avatar:
-        'https://scontent.fsgn5-15.fna.fbcdn.net/v/t39.30808-6/571211553_1193714436142731_1999655062818786216_n.jpg?stp=dst-jpg_p526x296_tt6&_nc_cat=1&ccb=1-7&_nc_sid=127cfc&_nc_ohc=Eik55ntRh7AQ7kNvwG05PyU&_nc_oc=AdkMz0ud_m_HXOgs7Q3d73mh78dcRu2VgN1EX3EO6b-qQVvDQIE1A4CpxIVuh3m4cHM&_nc_zt=23&_nc_ht=scontent.fsgn5-15.fna&_nc_gid=-OJL5GzbyJeiodPwgXqtTg&oh=00_AffLiugMZ9ULwHM40nQezhFe3On2PbLIqY6GDHLIE-kuUA&oe=6903B6CA',
+        'https://i.pravatar.cc/150?img=20',
       constellation: 'Song Ngư',
       studentID: '23120172',
     },
