@@ -90,6 +90,7 @@ export const createFamily = async (data) => {
     }
 
     const res = await response.json();
+    window.dispatchEvent(new Event('familyChange'));
     return res.data;
   } catch (error) {
     console.error('Create family error:', error);
@@ -141,6 +142,7 @@ export const joinFamilyByCode = async (code, message) => {
     }
 
     const res = await response.json();
+    window.dispatchEvent(new Event('familyChange'));
     return res.data;
   } catch (error) {
     console.error('Join family error:', error);
@@ -164,6 +166,7 @@ export const deleteFamily = async (familyId) => {
     }
 
     const res = await response.json();
+    window.dispatchEvent(new Event('familyChange'));
     return res.data;
   } catch (error) {
     console.error('Delete family error:', error);

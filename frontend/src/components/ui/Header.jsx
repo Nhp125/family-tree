@@ -4,6 +4,7 @@ import Icon from '../AppIcon';
 import NotificationBell from './NotificationBell';
 import Button from './Button';
 import { useAuth } from '../../contexts/AuthContext';
+import { getFamilies } from '../../services/familyService';
 
 const Header = () => {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -11,10 +12,45 @@ const Header = () => {
   // State for user dropdown menu
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
 
+  // Fetch user families to determine access
+  const [hasFamily, setHasFamily] = useState(true);
+  const [showWarning, setShowWarning] = useState(false);
+
   const { currentUser, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const checkFamilyStatus = async () => {
+      if (!currentUser) return;
+      try {
+        const families = await getFamilies();
+        setHasFamily(families && families.length > 0);
+      } catch (error) {
+        console.error('Check family status error:', error);
+        setHasFamily(false);
+      }
+    };
+    checkFamilyStatus();
+
+    window.addEventListener('familyChange', checkFamilyStatus);
+    return () => window.removeEventListener('familyChange', checkFamilyStatus);
+  }, [currentUser]);
+
+  const handleNavClick = (e, item) => {
+    const protectedPaths = ['/members', '/achievements', '/events', '/confessions'];
+    const isProtected = protectedPaths.some(path => item.href.startsWith(path));
+
+    if (isProtected && !hasFamily) {
+      e.preventDefault();
+      setShowWarning(true);
+      setTimeout(() => setShowWarning(false), 3000);
+    } else {
+      setIsMobileMenuOpen(false);
+    }
+  };
+
 
   // Avatar and display name logic
   const userAvatar =
@@ -70,7 +106,9 @@ const Header = () => {
     setIsMobileMenuOpen(!isMobileMenuOpen);
   };
 
+
   return (
+    <>
     <header
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
         isScrolled
@@ -93,23 +131,31 @@ const Header = () => {
 
           {/* Desktop Navigation */}
           <nav className="hidden lg:flex items-center space-x-8">
-            {navigationItems?.map((item) => (
+            {navigationItems?.map((item) => {
+              const protectedPaths = ['/members', '/achievements', '/events', '/confessions'];
+              const isProtected = protectedPaths.some(path => item.href.startsWith(path));
+              const isDisabled = isProtected && !hasFamily;
+
+              return (
               <Link
                 key={item?.name}
                 to={item?.href}
+                onClick={(e) => handleNavClick(e, item)}
                 className={`relative px-3 py-2 text-sm font-medium transition-all duration-300 group ${
                   item.active
                     ? 'text-accent'
                     : 'text-muted-foreground hover:text-foreground'
-                }`}
+                } ${isDisabled ? 'opacity-50 cursor-not-allowed hover:text-muted-foreground' : ''}`}
               >
                 {item?.name}
                 {item.active && (
                   <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-secondary to-accent cosmic-glow"></div>
                 )}
+                {!isDisabled && (
                 <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-secondary to-accent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                )}
               </Link>
-            ))}
+            )})}
           </nav>
 
           {/* Desktop CTA / User Profile */}
@@ -214,7 +260,12 @@ const Header = () => {
                 </div>
               )}
 
-              {navigationItems?.map((item) => (
+              {navigationItems?.map((item) => {
+                const protectedPaths = ['/members', '/achievements', '/events', '/confessions'];
+                const isProtected = protectedPaths.some(path => item.href.startsWith(path));
+                const isDisabled = isProtected && !hasFamily;
+
+                return (
                 <Link
                   key={item?.name}
                   to={item?.href}
@@ -222,12 +273,12 @@ const Header = () => {
                     item.active
                       ? 'text-accent bg-accent/10 rounded-lg'
                       : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                  onClick={() => setIsMobileMenuOpen(false)}
+                  } ${isDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  onClick={(e) => handleNavClick(e, item)}
                 >
                   {item?.name}
                 </Link>
-              ))}
+              )})}
               <div className="pt-4 border-t mystical-border">
                 {/* Conditional mobile CTA */}
                 {currentUser ? (
@@ -265,6 +316,17 @@ const Header = () => {
         )}
       </div>
     </header>
+
+    {/* Warning Toast */}
+    {showWarning && (
+      <div className="fixed top-24 right-6 z-[60] animate-in slide-in-from-right-5 fade-in duration-300">
+        <div className="bg-destructive/10 backdrop-blur-md border border-destructive/50 text-destructive px-4 py-3 rounded-lg shadow-lg flex items-center gap-3">
+          <Icon name="AlertCircle" size={20} />
+          <span className="font-medium text-sm">Vui lòng gia nhập cây gia phả!</span>
+        </div>
+      </div>
+    )}
+    </>
   );
 };
 
