@@ -48,12 +48,13 @@ function buildTreeFromMembers(members) {
     .map((m) => {
       // Build rels like mock
       const rels = {};
-      // Parents
+      // Parents - only include if they exist in the current member list
       if (m.fatherId || m.motherId) {
-        rels.parents = [m.fatherId, m.motherId].filter(Boolean);
+        rels.parents = [m.fatherId, m.motherId].filter((id) => id && idMap[id]);
       }
       // Spouses: luôn để spouse mới (id lớn nhất hoặc mới nhất) nằm bên phải
-      if (m.spouseId) {
+      // Only include spouse if they exist in the current member list
+      if (m.spouseId && idMap[m.spouseId]) {
         // Nếu có nhiều spouse, sắp xếp theo id tăng dần (hoặc có thể dùng createdAt nếu muốn)
         rels.spouses = [m.spouseId];
       }
@@ -76,7 +77,8 @@ function buildTreeFromMembers(members) {
           name: m.name,
           gender: m.gender,
           generation: m.generation,
-          spouseId: m.spouseId,
+          // Only set spouseId if spouse exists in the current member list
+          spouseId: m.spouseId && idMap[m.spouseId] ? m.spouseId : null,
         },
         rels: rels,
       };
@@ -93,7 +95,7 @@ const TreeViewer = ({ treeId, showActions = true }) => {
       const stored = localStorage.getItem('user');
       if (!stored) return {};
       const parsed = JSON.parse(stored);
-      return (typeof parsed === 'object' && parsed !== null) ? parsed : {};
+      return typeof parsed === 'object' && parsed !== null ? parsed : {};
     } catch (e) {
       console.error('Error parsing user from localStorage:', e);
       return {};
@@ -527,17 +529,22 @@ const TreeViewer = ({ treeId, showActions = true }) => {
       }
     } else {
       // Non-Admin: Create delete request
-      if (!window.confirm('Bạn không phải là Admin. Bạn có muốn gửi yêu cầu XÓA thành viên này đến Admin không?')) return;
+      if (
+        !window.confirm(
+          'Bạn không phải là Admin. Bạn có muốn gửi yêu cầu XÓA thành viên này đến Admin không?'
+        )
+      )
+        return;
       try {
         await createMemberRequest(treeId, {
           type: 'DELETE_MEMBER',
           targetMemberId: id,
-          message: `User ${currentUser.name} requested to delete member ${id}`
+          message: `User ${currentUser.name} requested to delete member ${id}`,
         });
         alert('Đã gửi yêu cầu xóa thành viên thành công. Vui lòng chờ Admin phê duyệt.');
       } catch (error) {
-         console.error('Create delete request error:', error);
-         alert(error.message || 'Failed to create delete request');
+        console.error('Create delete request error:', error);
+        alert(error.message || 'Failed to create delete request');
       }
     }
   };
@@ -606,56 +613,31 @@ const TreeViewer = ({ treeId, showActions = true }) => {
             )}
 
             {/* EDIT AND DELETE BUTTON (Only visible for admin when not in Explore mode) */}
-            {!showActions &&
-              familyInfo &&
-              familyInfo.adminId === getSafeCurrentUser().id && (
-                <div className="absolute top-0 right-0 flex items-center gap-2">
-                  {/* PDF Export Button */}
-                  <button
-                    onClick={handleExportPdf}
-                    disabled={isExporting || !treeData || treeData.length === 0}
-                    className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-white/50 hover:text-green-400 transition-all group-hover:opacity-100 opacity-0 md:opacity-100 disabled:opacity-30 disabled:cursor-not-allowed"
-                    title="Xuất danh sách thành viên ra PDF"
-                  >
-                    {isExporting ? (
-                      <svg
-                        className="animate-spin"
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="20"
-                        height="20"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-                      </svg>
-                    ) : (
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="20"
-                        height="20"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                        <polyline points="14 2 14 8 20 8"></polyline>
-                        <line x1="12" y1="18" x2="12" y2="12"></line>
-                        <line x1="9" y1="15" x2="15" y2="15"></line>
-                      </svg>
-                    )}
-                  </button>
-                  <button
-                    onClick={() => setShowEditTreeModal(true)}
-                    className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-white/50 hover:text-white transition-all group-hover:opacity-100 opacity-0 md:opacity-100"
-                    title="Chỉnh sửa thông tin cây"
-                  >
+            {!showActions && familyInfo && familyInfo.adminId === getSafeCurrentUser().id && (
+              <div className="absolute top-0 right-0 flex items-center gap-2">
+                {/* PDF Export Button */}
+                <button
+                  onClick={handleExportPdf}
+                  disabled={isExporting || !treeData || treeData.length === 0}
+                  className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-white/50 hover:text-green-400 transition-all group-hover:opacity-100 opacity-0 md:opacity-100 disabled:opacity-30 disabled:cursor-not-allowed"
+                  title="Xuất danh sách thành viên ra PDF"
+                >
+                  {isExporting ? (
+                    <svg
+                      className="animate-spin"
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                    </svg>
+                  ) : (
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
                       width="20"
@@ -667,81 +649,102 @@ const TreeViewer = ({ treeId, showActions = true }) => {
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     >
-                      <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                      <polyline points="14 2 14 8 20 8"></polyline>
+                      <line x1="12" y1="18" x2="12" y2="12"></line>
+                      <line x1="9" y1="15" x2="15" y2="15"></line>
                     </svg>
-                  </button>
-                  <button
-                    onClick={() => setShowDeleteTreeModal(true)}
-                    className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-white/50 hover:text-red-400 transition-all group-hover:opacity-100 opacity-0 md:opacity-100"
-                    title="Xóa cây gia phả"
+                  )}
+                </button>
+                <button
+                  onClick={() => setShowEditTreeModal(true)}
+                  className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-white/50 hover:text-white transition-all group-hover:opacity-100 opacity-0 md:opacity-100"
+                  title="Chỉnh sửa thông tin cây"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
                   >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="20"
-                      height="20"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <polyline points="3 6 5 6 21 6"></polyline>
-                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                      <line x1="10" y1="11" x2="10" y2="17"></line>
-                      <line x1="14" y1="11" x2="14" y2="17"></line>
-                    </svg>
-                  </button>
-                </div>
-              )}
+                    <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
+                  </svg>
+                </button>
+                <button
+                  onClick={() => setShowDeleteTreeModal(true)}
+                  className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-white/50 hover:text-red-400 transition-all group-hover:opacity-100 opacity-0 md:opacity-100"
+                  title="Xóa cây gia phả"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    <line x1="10" y1="11" x2="10" y2="17"></line>
+                    <line x1="14" y1="11" x2="14" y2="17"></line>
+                  </svg>
+                </button>
+              </div>
+            )}
 
             {/* PDF Export Button for non-admin users */}
-            {!showActions &&
-              familyInfo &&
-              familyInfo.adminId !== getSafeCurrentUser().id && (
-                <div className="absolute top-0 right-0 flex items-center gap-2">
-                  <button
-                    onClick={handleExportPdf}
-                    disabled={isExporting || !treeData || treeData.length === 0}
-                    className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-white/50 hover:text-green-400 transition-all group-hover:opacity-100 opacity-0 md:opacity-100 disabled:opacity-30 disabled:cursor-not-allowed"
-                    title="Xuất danh sách thành viên ra PDF"
-                  >
-                    {isExporting ? (
-                      <svg
-                        className="animate-spin"
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="20"
-                        height="20"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-                      </svg>
-                    ) : (
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="20"
-                        height="20"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                        <polyline points="14 2 14 8 20 8"></polyline>
-                        <line x1="12" y1="18" x2="12" y2="12"></line>
-                        <line x1="9" y1="15" x2="15" y2="15"></line>
-                      </svg>
-                    )}
-                  </button>
-                </div>
-              )}
+            {!showActions && familyInfo && familyInfo.adminId !== getSafeCurrentUser().id && (
+              <div className="absolute top-0 right-0 flex items-center gap-2">
+                <button
+                  onClick={handleExportPdf}
+                  disabled={isExporting || !treeData || treeData.length === 0}
+                  className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-white/50 hover:text-green-400 transition-all group-hover:opacity-100 opacity-0 md:opacity-100 disabled:opacity-30 disabled:cursor-not-allowed"
+                  title="Xuất danh sách thành viên ra PDF"
+                >
+                  {isExporting ? (
+                    <svg
+                      className="animate-spin"
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                    </svg>
+                  ) : (
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                      <polyline points="14 2 14 8 20 8"></polyline>
+                      <line x1="12" y1="18" x2="12" y2="12"></line>
+                      <line x1="9" y1="15" x2="15" y2="15"></line>
+                    </svg>
+                  )}
+                </button>
+              </div>
+            )}
 
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-cosmic-glow font-accent mb-4">
               <span className="bg-gradient-to-r from-secondary via-accent to-secondary bg-clip-text text-transparent px-4 py-1">

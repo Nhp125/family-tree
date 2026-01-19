@@ -70,6 +70,7 @@ const SelectWithOther = ({
                 value={selectValue}
                 onChange={handleSelectChange}
                 disabled={disabled}
+                required={required}
                 className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white focus:ring-2 focus:ring-cosmic-energy transition-all"
             >
                 <option value="" className="bg-gray-800 text-white/50">

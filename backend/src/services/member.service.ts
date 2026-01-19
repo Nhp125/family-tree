@@ -14,7 +14,7 @@ export class MemberService {
       generation?: number;
       gender?: Gender;
       search?: string;
-    }
+    },
   ) {
     // Check if user has access to family
     const family = await prisma.family.findFirst({
@@ -76,7 +76,21 @@ export class MemberService {
       orderBy: [{ generation: "asc" }, { birthDate: "asc" }],
     });
 
-    return members;
+    // Build a set of valid member IDs for quick lookup
+    const validMemberIds = new Set(members.map((m) => m.id));
+
+    // Clean up references to deleted/non-existent members
+    const cleanedMembers = members.map((m) => ({
+      ...m,
+      fatherId:
+        m.fatherId && validMemberIds.has(m.fatherId) ? m.fatherId : null,
+      motherId:
+        m.motherId && validMemberIds.has(m.motherId) ? m.motherId : null,
+      spouseId:
+        m.spouseId && validMemberIds.has(m.spouseId) ? m.spouseId : null,
+    }));
+
+    return cleanedMembers;
   }
 
   /**
@@ -164,7 +178,7 @@ export class MemberService {
     });
 
     if (member) {
-       // Log removed to fix crash
+      // Log removed to fix crash
     }
 
     if (!member) {
@@ -277,7 +291,7 @@ export class MemberService {
       motherId?: string;
       spouseId?: string;
       isMe?: boolean; // NEW: Auto-link this member to current user
-    }
+    },
   ) {
     // Check if user is admin
     const family = await prisma.family.findUnique({
@@ -306,7 +320,7 @@ export class MemberService {
 
       if (existingLink) {
         throw new Error(
-          "You are already linked to another member in this family"
+          "You are already linked to another member in this family",
         );
       }
     }
@@ -343,7 +357,7 @@ export class MemberService {
         throw new Error("Father cannot be female");
       if (father.generation >= data.generation)
         throw new Error(
-          "Father generation must be less than member generation"
+          "Father generation must be less than member generation",
         );
     }
 
@@ -355,7 +369,7 @@ export class MemberService {
       if (mother.gender === "MALE") throw new Error("Mother cannot be male");
       if (mother.generation >= data.generation)
         throw new Error(
-          "Mother generation must be less than member generation"
+          "Mother generation must be less than member generation",
         );
     }
 
@@ -448,6 +462,11 @@ export class MemberService {
     // Update reciprocal spouse relationship
     // When A has spouseId = B, then B should also have spouseId = A
     if (data.spouseId) {
+      // Get the existing spouse to check their gender
+      const existingSpouse = await prisma.familyMember.findFirst({
+        where: { id: data.spouseId, familyId, isDeleted: false },
+      });
+
       await prisma.familyMember.update({
         where: { id: data.spouseId },
         data: {
@@ -462,6 +481,37 @@ export class MemberService {
         where: { id: member.id },
         data: { maritalStatus: "MARRIED" },
       });
+
+      // Update children's parent reference if the existing spouse has children without a mother/father
+      // This handles the case when someone remarries after divorce
+      if (existingSpouse) {
+        if (existingSpouse.gender === "MALE" && member.gender === "FEMALE") {
+          // New wife added - update children of the husband who don't have a mother
+          await prisma.familyMember.updateMany({
+            where: {
+              familyId,
+              fatherId: data.spouseId,
+              motherId: null,
+              isDeleted: false,
+            },
+            data: { motherId: member.id },
+          });
+        } else if (
+          existingSpouse.gender === "FEMALE" &&
+          member.gender === "MALE"
+        ) {
+          // New husband added - update children of the wife who don't have a father
+          await prisma.familyMember.updateMany({
+            where: {
+              familyId,
+              motherId: data.spouseId,
+              fatherId: null,
+              isDeleted: false,
+            },
+            data: { fatherId: member.id },
+          });
+        }
+      }
     }
 
     return member;
@@ -490,7 +540,7 @@ export class MemberService {
       fatherId: string;
       motherId: string;
       spouseId: string;
-    }>
+    }>,
   ) {
     // Log removed
 
@@ -515,18 +565,21 @@ export class MemberService {
 
     // Special check for avatar updates: only the linked user OR admin can update avatar
     if (data.avatar !== undefined) {
-      const isLinkedUser = member.linkedUserId && member.linkedUserId === userId;
+      const isLinkedUser =
+        member.linkedUserId && member.linkedUserId === userId;
       const isAdmin = family.adminId === userId;
-      
+
       if (!isLinkedUser && !isAdmin) {
-        throw new Error("Only the member themselves or the admin can update their avatar");
+        throw new Error(
+          "Only the member themselves or the admin can update their avatar",
+        );
       }
       // For avatar-only updates, we've validated the permission above.
       // If there are other fields, the admin check below will handle them.
     }
-    
+
     // For all other updates (non-avatar fields), require admin permission
-    const hasOtherUpdates = Object.keys(data).some(key => key !== 'avatar');
+    const hasOtherUpdates = Object.keys(data).some((key) => key !== "avatar");
     if (hasOtherUpdates) {
       if (family.adminId !== userId) {
         throw new Error("Only admin can update members");
@@ -576,7 +629,7 @@ export class MemberService {
         throw new Error("Father cannot be female");
       if (father && father.generation >= mergedData.generation)
         throw new Error(
-          "Father generation must be less than member generation"
+          "Father generation must be less than member generation",
         );
     }
 
@@ -590,7 +643,7 @@ export class MemberService {
         throw new Error("Mother cannot be male");
       if (mother && mother.generation >= mergedData.generation)
         throw new Error(
-          "Mother generation must be less than member generation"
+          "Mother generation must be less than member generation",
         );
     }
 
@@ -627,10 +680,22 @@ export class MemberService {
     // Build update data with explicit whitelist to prevent accidental deletions
     const updateData: any = {};
     const allowedFields = [
-      'name', 'email', 'gender', 'birthDate', 'occupation', 'customOccupation',
-      'hometown', 'currentAddress', 'maritalStatus', 'marriageDate',
-      'deathDate', 'deathCause', 'burialLocation',
-      'avatar', 'bio', 'childOrder'
+      "name",
+      "email",
+      "gender",
+      "birthDate",
+      "occupation",
+      "customOccupation",
+      "hometown",
+      "currentAddress",
+      "maritalStatus",
+      "marriageDate",
+      "deathDate",
+      "deathCause",
+      "burialLocation",
+      "avatar",
+      "bio",
+      "childOrder",
     ];
 
     allowedFields.forEach((key) => {
@@ -642,9 +707,11 @@ export class MemberService {
     // Explicitly handle relationship fields only if provided AND not null (to prevent accidental unlink)
     // Note: To remove parents, use a dedicated endpoint or ensure this logic is intended.
     // For profile updates, we shouldn't be nulling parents.
-    if (data.fatherId !== undefined && data.fatherId !== null) updateData.fatherId = data.fatherId;
-    if (data.motherId !== undefined && data.motherId !== null) updateData.motherId = data.motherId;
-    
+    if (data.fatherId !== undefined && data.fatherId !== null)
+      updateData.fatherId = data.fatherId;
+    if (data.motherId !== undefined && data.motherId !== null)
+      updateData.motherId = data.motherId;
+
     // spouseId CAN be null (divorce/death), so we allow null if explicitly provided
     if (data.spouseId !== undefined) updateData.spouseId = data.spouseId;
 
@@ -741,39 +808,54 @@ export class MemberService {
       select: { id: true },
     });
 
+    // Collect members that have this member as baseMember
+    const relatedMembers = await prisma.familyMember.findMany({
+      where: { baseMemberId: memberId, familyId, isDeleted: false },
+      select: { id: true },
+    });
+
     // Store all relationships for restore
     const deletedData = {
       spouseId: member.spouseId,
       fatherId: member.fatherId,
       motherId: member.motherId,
+      baseMemberId: member.baseMemberId,
       childrenAsFather: childrenWithFather.map((c) => c.id),
       childrenAsMother: childrenWithMother.map((c) => c.id),
+      relatedMembers: relatedMembers.map((r) => r.id),
       linkedUserId: member.linkedUserId, // Store for restore
     };
 
     // Remove spouse relationship if exists
+    // If deleting a living spouse, set status to DIVORCED (divorce case)
+    // If deleting a deceased spouse, set status to SINGLE (widowed)
     if (member.spouseId) {
+      const newMaritalStatus = member.deathDate ? "SINGLE" : "DIVORCED";
       await prisma.familyMember.update({
         where: { id: member.spouseId },
         data: {
           spouseId: null,
-          maritalStatus: member.deathDate ? "SINGLE" : "SINGLE",
+          maritalStatus: newMaritalStatus,
         },
       });
     }
 
     // Remove parent references from children (set to null)
-    if (member.gender === "MALE") {
-      await prisma.familyMember.updateMany({
-        where: { fatherId: memberId, familyId, isDeleted: false },
-        data: { fatherId: null },
-      });
-    } else if (member.gender === "FEMALE") {
-      await prisma.familyMember.updateMany({
-        where: { motherId: memberId, familyId, isDeleted: false },
-        data: { motherId: null },
-      });
-    }
+    // Always clear both fatherId and motherId references to be safe
+    await prisma.familyMember.updateMany({
+      where: { fatherId: memberId, familyId, isDeleted: false },
+      data: { fatherId: null },
+    });
+    await prisma.familyMember.updateMany({
+      where: { motherId: memberId, familyId, isDeleted: false },
+      data: { motherId: null },
+    });
+
+    // Remove baseMemberId references from related members (set to null)
+    await prisma.familyMember.updateMany({
+      where: { baseMemberId: memberId, familyId, isDeleted: false },
+      data: { baseMemberId: null, relationshipType: null },
+    });
 
     // If member has linkedUserId, remove that user from family members list
     // This revokes their access - they'll need to re-request to join
@@ -862,8 +944,10 @@ export class MemberService {
       spouseId?: string;
       fatherId?: string;
       motherId?: string;
+      baseMemberId?: string;
       childrenAsFather?: string[];
       childrenAsMother?: string[];
+      relatedMembers?: string[];
       linkedUserId?: string; // User ID that was linked
     } | null;
 
@@ -877,6 +961,7 @@ export class MemberService {
         deletedData: null,
         fatherId: deletedData?.fatherId || null,
         motherId: deletedData?.motherId || null,
+        baseMemberId: deletedData?.baseMemberId || null,
       },
     });
 
@@ -960,6 +1045,22 @@ export class MemberService {
       });
     }
 
+    // Restore baseMemberId references for related members
+    if (deletedData?.relatedMembers?.length) {
+      for (const relatedId of deletedData.relatedMembers) {
+        const relatedMember = await prisma.familyMember.findFirst({
+          where: { id: relatedId, familyId, isDeleted: false },
+        });
+        // Only restore if related member still exists and has no baseMemberId
+        if (relatedMember && !relatedMember.baseMemberId) {
+          await prisma.familyMember.update({
+            where: { id: relatedId },
+            data: { baseMemberId: memberId },
+          });
+        }
+      }
+    }
+
     return { message: "Member restored successfully" };
   }
 
@@ -969,7 +1070,7 @@ export class MemberService {
   async permanentlyDeleteMember(
     familyId: string,
     memberId: string,
-    userId: string
+    userId: string,
   ) {
     const family = await prisma.family.findUnique({
       where: { id: familyId },
@@ -1018,7 +1119,7 @@ export class MemberService {
     userId: string,
     year?: number,
     startYear?: number,
-    endYear?: number
+    endYear?: number,
   ) {
     // Check user has access to family
     const family = await prisma.family.findFirst({
@@ -1039,11 +1140,11 @@ export class MemberService {
           lte: new Date(`${year}-12-31`),
         }
       : startYear && endYear
-      ? {
-          gte: new Date(`${startYear}-01-01`),
-          lte: new Date(`${endYear}-12-31`),
-        }
-      : null;
+        ? {
+            gte: new Date(`${startYear}-01-01`),
+            lte: new Date(`${endYear}-12-31`),
+          }
+        : null;
 
     // Count births in period
     const birthsCount = await prisma.familyMember.count({
@@ -1158,8 +1259,8 @@ export class MemberService {
       period: year
         ? { year }
         : startYear && endYear
-        ? { startYear, endYear }
-        : { all: true },
+          ? { startYear, endYear }
+          : { all: true },
       summary: {
         totalMembers,
         livingMembers,
@@ -1197,7 +1298,7 @@ export class MemberService {
   async getMemberAchievements(
     familyId: string,
     memberId: string,
-    userId: string
+    userId: string,
   ) {
     // Check user has access to family
     const family = await prisma.family.findFirst({
@@ -1233,7 +1334,7 @@ export class MemberService {
       customCategory?: string;
       achievedAt: Date;
       images?: string[];
-    }
+    },
   ) {
     // Check if user is admin
     const family = await prisma.family.findUnique({
@@ -1308,7 +1409,7 @@ export class MemberService {
           memberName: member.name,
           achievementTitle: data.title,
           category: data.category,
-        }
+        },
       );
     } catch (error) {
       console.error("Failed to create NEW_ACHIEVEMENT notification:", error);
@@ -1332,7 +1433,7 @@ export class MemberService {
       customCategory: string;
       achievedAt: Date;
       images: string[];
-    }>
+    }>,
   ) {
     // Check if user is admin
     const family = await prisma.family.findUnique({
@@ -1415,7 +1516,7 @@ export class MemberService {
     familyId: string,
     memberId: string,
     achievementId: string,
-    userId: string
+    userId: string,
   ) {
     // Check if user is admin
     const family = await prisma.family.findUnique({
