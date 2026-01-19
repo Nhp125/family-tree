@@ -4,16 +4,20 @@ export class EmailService {
     private transporter: nodemailer.Transporter;
 
     constructor() {
-        // Use port 465 with SSL for Render compatibility (port 587 is blocked on free tier)
+        // Resend recommends port 465 (SSL)
         const smtpPort = parseInt(process.env.SMTP_PORT || '465');
+
         this.transporter = nodemailer.createTransport({
-            host: process.env.SMTP_HOST,
+            host: process.env.SMTP_HOST || 'smtp.resend.com',
             port: smtpPort,
-            secure: smtpPort === 465, // true for 465, false for other ports
+            secure: smtpPort === 465, // Use SSL for port 465
             auth: {
-                user: process.env.SMTP_USER,
+                user: process.env.SMTP_USER || 'resend',
                 pass: process.env.SMTP_PASS,
             },
+            // Add timeouts to fail fast and debug
+            connectionTimeout: 10000, // 10 seconds
+            socketTimeout: 10000,     // 10 seconds
         });
     }
 
