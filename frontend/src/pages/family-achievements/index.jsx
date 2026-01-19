@@ -45,6 +45,7 @@ const FamilyAchievementsDashboard = () => {
       date: item.achievedAt,
       generation: item.achievedByMember?.generation ? String(item.achievedByMember.generation) : '',
       gender: item.achievedByMember?.gender || undefined,
+      avatar: item.achievedByMember?.avatar || null,
       images: item.images || [],
       likes: item.likes || [],
     }),
@@ -186,6 +187,7 @@ const FamilyAchievementsDashboard = () => {
           ? String(created.achievedByMember.generation)
           : '',
         gender: created.achievedByMember?.gender || undefined,
+        avatar: created.achievedByMember?.avatar || null,
         images: created.images || [],
         likes: created.likes || [],
       };
@@ -235,6 +237,7 @@ const FamilyAchievementsDashboard = () => {
           ? String(updated.achievedByMember.generation)
           : '',
         gender: updated.achievedByMember?.gender || undefined,
+        avatar: updated.achievedByMember?.avatar || null,
         images: updated.images || [],
         likes: updated.likes || [],
       };

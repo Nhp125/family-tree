@@ -159,7 +159,17 @@ const AchievementDetailModal = ({ achievement, onClose, onEdit, members = [] }) 
         ? [achievement.image]
         : [];
 
-  const displayAvatar = achievement.avatar || 'https://i.pravatar.cc/150?u=' + achievement.id;
+  // Get avatar: prioritize achievement.avatar, then lookup from members by achievedById, then fallback
+  const getMemberAvatar = () => {
+    if (achievement.avatar) return achievement.avatar;
+    if (achievement.achievedById && members.length > 0) {
+      const member = members.find(m => m.id === achievement.achievedById);
+      if (member?.avatar) return member.avatar;
+    }
+    return null;
+  };
+
+  const displayAvatar = getMemberAvatar() || 'https://i.pravatar.cc/150?u=' + achievement.id;
 
   // Toggle like with API call
   const handleLike = async () => {
