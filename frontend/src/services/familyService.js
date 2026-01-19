@@ -35,6 +35,18 @@ export const getFamilies = async () => {
 };
 
 /**
+ * Helper to get user ID
+ */
+const getUserIdFromStorage = () => {
+  try {
+    const user = JSON.parse(localStorage.getItem('user'));
+    return user?.id || null;
+  } catch (e) {
+    return null;
+  }
+};
+
+/**
  * Get current family ID from localStorage
  */
 export const getCurrentFamilyId = () => {
@@ -43,9 +55,15 @@ export const getCurrentFamilyId = () => {
 
 /**
  * Set current family ID in localStorage
+ * Also saves as "default/last accessed" for this user
  */
 export const setCurrentFamilyId = (familyId) => {
   localStorage.setItem('currentFamilyId', familyId);
+  
+  const userId = getUserIdFromStorage();
+  if (userId && familyId) {
+    localStorage.setItem(`savedFamilyId_${userId}`, familyId);
+  }
 };
 
 /**
@@ -53,24 +71,54 @@ export const setCurrentFamilyId = (familyId) => {
  * This should be called when the user accesses pages that need a family context
  */
 export const initializeFamilyId = async () => {
-  // If already set, return it
-  const existingFamilyId = getCurrentFamilyId();
-  if (existingFamilyId) {
-    return existingFamilyId;
-  }
-
   try {
     const families = await getFamilies();
-    if (families && families.length > 0) {
+    if (!families || families.length === 0) {
+      localStorage.removeItem('currentFamilyId');
+      return null;
+    }
+
+    const userId = getUserIdFromStorage();
+    
+    // Priority 1: Current session ID
+    let candidateId = getCurrentFamilyId();
+    
+    // Priority 2: Saved ID for this user (if session is empty)
+    if ((!candidateId || candidateId === 'null' || candidateId === 'undefined') && userId) {
+      candidateId = localStorage.getItem(`savedFamilyId_${userId}`);
+    }
+
+    // Validation
+    const isValid = candidateId && 
+                   candidateId !== 'null' && 
+                   candidateId !== 'undefined' && 
+                   families.some(f => String(f.id) === String(candidateId));
+
+    if (isValid) {
+      // If we recovered from saved ID, ensure session ID is set
+      if (getCurrentFamilyId() !== candidateId) {
+        localStorage.setItem('currentFamilyId', candidateId);
+      }
+      return candidateId;
+    }
+
+    // If invalid or not set:
+    // Case 1: Only 1 family -> Auto set as default
+    if (families.length === 1) {
       const firstFamilyId = families[0].id;
       setCurrentFamilyId(firstFamilyId);
       return firstFamilyId;
     }
+
+    // Case 2: Multiple families -> Allow user to choose (do not auto-set)
+    // We clear the invalid ID just in case
+    localStorage.removeItem('currentFamilyId');
+    return null;
+
   } catch (error) {
     console.error('Failed to initialize family ID:', error);
+    return null;
   }
-  
-  return null;
 };
 
 export const createFamily = async (data) => {
@@ -90,6 +138,7 @@ export const createFamily = async (data) => {
     }
 
     const res = await response.json();
+    window.dispatchEvent(new Event('familyChange'));
     return res.data;
   } catch (error) {
     console.error('Create family error:', error);
@@ -141,6 +190,7 @@ export const joinFamilyByCode = async (code, message) => {
     }
 
     const res = await response.json();
+    window.dispatchEvent(new Event('familyChange'));
     return res.data;
   } catch (error) {
     console.error('Join family error:', error);
@@ -164,6 +214,7 @@ export const deleteFamily = async (familyId) => {
     }
 
     const res = await response.json();
+    window.dispatchEvent(new Event('familyChange'));
     return res.data;
   } catch (error) {
     console.error('Delete family error:', error);

@@ -1,16 +1,52 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { X, User, Calendar, MessageSquare, CheckCircle2, XCircle } from 'lucide-react';
 
 const NotificationDetailModal = ({ notification, onClose, onAccept, onReject, busy }) => {
+  // Lock body scroll when modal is open
+  useEffect(() => {
+    if (notification) {
+      const originalStyle = window.getComputedStyle(document.body).overflow;
+      document.body.style.overflow = 'hidden';
+      // Prevent touch move on body
+      const preventTouchMove = (e) => {
+        // Allow scrolling inside the modal content if needed
+        if (!e.target.closest('.modal-content')) {
+          e.preventDefault();
+        }
+      };
+      document.addEventListener('touchmove', preventTouchMove, { passive: false });
+      
+      return () => {
+        document.body.style.overflow = originalStyle;
+        document.removeEventListener('touchmove', preventTouchMove);
+      };
+    }
+  }, [notification]);
+
   if (!notification) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center animate-in fade-in duration-200">
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+    <div 
+      className="fixed inset-0 z-50 flex items-center justify-center animate-in fade-in duration-200"
+      style={{ 
+        touchAction: 'none',
+        overscrollBehavior: 'contain',
+      }}
+    >
+      <div 
+        className="absolute inset-0 bg-black/60 backdrop-blur-sm" 
+        onClick={onClose}
+        onTouchMove={(e) => e.preventDefault()}
+        style={{ touchAction: 'none' }}
+      />
 
       <div
-        className="relative max-w-lg w-full mx-4 bg-gradient-to-br from-background/98 via-primary/95 to-background/98 backdrop-blur-cosmic border mystical-border rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300"
-        style={{ boxShadow: '0 0 60px rgba(114, 98, 255, 0.4), 0 20px 60px rgba(0, 0, 0, 0.6)' }}
+        className="modal-content relative max-w-lg w-full mx-4 bg-gradient-to-br from-background/98 via-primary/95 to-background/98 backdrop-blur-cosmic border mystical-border rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300"
+        style={{ 
+          boxShadow: '0 0 60px rgba(114, 98, 255, 0.4), 0 20px 60px rgba(0, 0, 0, 0.6)',
+          touchAction: 'pan-y',
+        }}
+        onTouchMove={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b mystical-border bg-gradient-to-r from-secondary/10 to-accent/10">

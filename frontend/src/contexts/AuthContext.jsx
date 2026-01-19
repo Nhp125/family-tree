@@ -14,6 +14,8 @@ const normalizeUser = (user) => ({
 });
 
 
+import { initializeFamilyId } from '../services/familyService';
+
 export const useAuth = () => useContext(AuthContext);
 
 export const AuthProvider = ({ children }) => {
@@ -28,6 +30,7 @@ export const AuthProvider = ({ children }) => {
     if (storedUser && token) {
       try {
         setCurrentUser(JSON.parse(storedUser));
+        initializeFamilyId(); // Initialize family ID on load
       } catch (e) {
         console.error("Failed to parse stored user", e);
         localStorage.removeItem('user');
@@ -48,6 +51,7 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem('token', token);
       localStorage.setItem('user', JSON.stringify(user));
       setCurrentUser(user);
+      await initializeFamilyId(); // Initialize family ID on login
       return user;
     } catch (error) {
       throw error;
@@ -63,6 +67,7 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem('token', token);
       localStorage.setItem('user', JSON.stringify(user));
       setCurrentUser(user);
+      await initializeFamilyId(); // Initialize family ID on Google login
       return user;
     } catch (error) {
       throw error;
@@ -79,12 +84,14 @@ export const AuthProvider = ({ children }) => {
     localStorage.setItem('token', token);
     localStorage.setItem('user', JSON.stringify(user));
     setCurrentUser(user);
+    await initializeFamilyId(); // Initialize family ID on register
     return user;
   };
 
   const logout = async () => {
     await logoutAPI();
     setCurrentUser(null);
+    localStorage.removeItem('currentFamilyId'); // Clear family ID on logout
   };
 
   const updateProfile = async (data) => {

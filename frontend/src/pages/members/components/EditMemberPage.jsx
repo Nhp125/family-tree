@@ -13,8 +13,8 @@ import {
   PROVINCE_OPTIONS,
   formatDateForInput,
 } from './fieldOptions';
-import { getMemberById, updateMember, transformMemberData } from '../../../services/memberService';
-import { getCurrentFamilyId } from '../../../services/familyService';
+import { getMemberById, updateMember, transformMemberData, createMemberRequest } from '../../../services/memberService';
+import { getCurrentFamilyId, getFamilyById } from '../../../services/familyService';
 import achievementService from '../../../services/achievementService';
 import { useAuth } from '../../../contexts/AuthContext';
 
@@ -32,6 +32,7 @@ const EditMemberPage = () => {
   const [avatarPreview, setAvatarPreview] = useState(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [linkedUserId, setLinkedUserId] = useState(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const avatarInputRef = useRef(null);
 
   const [formData, setFormData] = useState({
@@ -102,8 +103,26 @@ const EditMemberPage = () => {
       }
     };
 
+    const fetchFamilyInfo = async () => {
+      try {
+        const familyData = await getFamilyById(familyId);
+        if (familyData && currentUser) {
+          const isUserAdmin = String(familyData.adminId) === String(currentUser.id);
+          setIsAdmin(isUserAdmin);
+          console.log('Admin check:', { 
+            familyAdminId: familyData.adminId, 
+            currentUserId: currentUser.id, 
+            isAdmin: isUserAdmin 
+          });
+        }
+      } catch (err) {
+        console.error('Failed to fetch family info:', err);
+      }
+    };
+
     fetchMember();
-  }, [memberId, familyId]);
+    fetchFamilyInfo();
+  }, [memberId, familyId, currentUser]);
 
   const handleInputChange = (field, value) => {
     setFormData((prev) => ({
@@ -143,6 +162,8 @@ const EditMemberPage = () => {
         await updateMember(familyId, memberId, { avatar: avatarUrl });
         setMemberAvatar(avatarUrl);
         setAvatarPreview(null);
+        setSuccess(true); // Show success message
+        setTimeout(() => setSuccess(false), 3000);
 
         // If this member is linked to the current user, also update AuthContext for real-time sync
         if (linkedUserId === currentUser?.id) {
@@ -195,13 +216,28 @@ const EditMemberPage = () => {
         updateData.deathCause = formData.deathCause || null;
       }
 
-      await updateMember(familyId, memberId, updateData);
-      setSuccess(true);
 
-      // Redirect after success
-      setTimeout(() => {
-        navigate(`/members/${memberId}`);
-      }, 1500);
+      // Check admin permission
+      if (isAdmin) {
+        await updateMember(familyId, memberId, updateData);
+        setSuccess(true);
+        setTimeout(() => {
+          navigate(`/members/${memberId}`);
+        }, 1500);
+      } else {
+        // Non-admin: Send Member Request
+        await createMemberRequest(familyId, {
+          type: 'EDIT_MEMBER',
+          targetMemberId: memberId,
+          memberData: updateData,
+          message: `Yêu cầu chỉnh sửa thông tin thành viên ${formData.name}`,
+        });
+        setSuccess(true); // Reuse success state but maybe different message
+        alert('Yêu cầu chỉnh sửa đã được gửi tới Admin. Vui lòng chờ duyệt.');
+         setTimeout(() => {
+          navigate(`/members/${memberId}`);
+        }, 1500);
+      }
     } catch (err) {
       console.error('Failed to update member:', err);
       setError(err.message || 'Không thể cập nhật thông tin');
@@ -251,7 +287,7 @@ const EditMemberPage = () => {
 
           {/* Avatar Upload Section */}
           <div className="flex justify-center mb-8">
-            {linkedUserId === currentUser?.id ? (
+            {linkedUserId === currentUser?.id || isAdmin ? (
               /* Editable Avatar for linked user */
               <div
                 className="relative group cursor-pointer"
@@ -291,7 +327,7 @@ const EditMemberPage = () => {
               </div>
             ) : (
               /* Non-editable Avatar Display */
-              <div className="relative">
+              <div className="relative flex flex-col items-center">
                 <div className="w-28 h-28 rounded-full overflow-hidden border-2 border-accent/50">
                   {memberAvatar ? (
                     <img src={memberAvatar} alt="Avatar" className="w-full h-full object-cover" />
@@ -305,7 +341,7 @@ const EditMemberPage = () => {
                 </div>
                 {/* Informational text */}
                 <p className="text-xs text-gray-400 text-center mt-2">
-                  Chỉ chủ sở hữu mới có thể thay đổi ảnh
+                  Chỉ chủ sở hữu hoặc quản trị viên mới có thể thay đổi ảnh
                 </p>
               </div>
             )}
@@ -521,7 +557,7 @@ const EditMemberPage = () => {
                     Đang lưu...
                   </span>
                 ) : (
-                  'Cập nhật thông tin'
+                  isAdmin ? 'Cập nhật thông tin' : 'Gửi yêu cầu chỉnh sửa'
                 )}
               </motion.button>
             </div>

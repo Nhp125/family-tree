@@ -14,6 +14,10 @@ import FamilyMembers from './pages/members';
 import MemberProfile from 'components/MemberProfile';
 import EditMemberPage from './pages/members/components/EditMemberPage';
 import UserProfile from './pages/user/UserProfile';
+import TermsPage from './pages/legal/TermsPage';
+import PrivacyPage from './pages/legal/PrivacyPage';
+import ContactPage from './pages/legal/ContactPage';
+import AboutPage from './pages/legal/AboutPage';
 
 import TreePage from './pages/tree';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -28,6 +32,10 @@ const Routes = () => {
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/overview" element={<Story />} />
       <Route path="/" element={<Story />} />
+      <Route path="/terms" element={<TermsPage />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
+      <Route path="/contact" element={<ContactPage />} />
+      <Route path="/about" element={<AboutPage />} />
       {/* <Route path="/verify-email" element={<VerifyEmailPage />} /> */} //Không thực hiện chức năng này
 
       {/* Protected routes */}

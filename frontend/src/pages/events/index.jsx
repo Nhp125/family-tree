@@ -10,7 +10,7 @@ import { Plus } from 'lucide-react';
 import Footer from '../../components/ui/Footer';
 import { useAuth } from '../../contexts/AuthContext';
 import { fetchEvents, createEvent, updateEvent, deleteEvent } from '../../services/eventService';
-import { getCurrentFamilyId, initializeFamilyId } from '../../services/familyService';
+import { getCurrentFamilyId, initializeFamilyId, getFamilyById } from '../../services/familyService';
 import { getMembers } from '../../services/memberService';
 
 const CalendarEventsStellarMemory = () => {
@@ -28,6 +28,7 @@ const CalendarEventsStellarMemory = () => {
     dateTo: '',
   });
   const [activeFamilyId, setActiveFamilyId] = useState(null);
+  const [familyInfo, setFamilyInfo] = useState(null);
 
   // Initialize active family using familyService (localStorage + /families API)
   useEffect(() => {
@@ -112,29 +113,32 @@ const CalendarEventsStellarMemory = () => {
       if (Array.isArray(membersRes) && (!filters.eventType || filters.eventType === 'all' || filters.eventType === 'birthday')) {
         const birthdayEvents = membersRes
           .filter(m => m.birthDate) // Must have birthDate
-          .map(member => {
+          .flatMap(member => {
             const birth = new Date(member.birthDate);
-            // Create birthday for CURRENT YEAR
             const now = new Date();
-            const currentYearBirth = new Date(now.getFullYear(), birth.getMonth(), birth.getDate());
+            const currentYear = now.getFullYear();
 
-            // Format to YYYY-MM-DD for consistency
-            // Use local date parts to avoid UTC shift issues
-            const year = currentYearBirth.getFullYear();
-            const month = String(currentYearBirth.getMonth() + 1).padStart(2, '0');
-            const day = String(currentYearBirth.getDate()).padStart(2, '0');
-            const dateStr = `${year}-${month}-${day}`;
+            // Generate birthday for Current Year and Next Year
+            return [currentYear, currentYear + 1].map(year => {
+              const birthdayDate = new Date(year, birth.getMonth(), birth.getDate());
+              
+              // Format to YYYY-MM-DD
+              const yyyy = birthdayDate.getFullYear();
+              const mm = String(birthdayDate.getMonth() + 1).padStart(2, '0');
+              const dd = String(birthdayDate.getDate()).padStart(2, '0');
+              const dateStr = `${yyyy}-${mm}-${dd}`;
 
-            return {
-              id: `birthday-${member.id}`, // Virtual ID
-              name: `Sinh nhật ${member.name}`,
-              type: 'birthday', // Special type
-              date: dateStr,
-              time: '00:00', // All day
-              reminder: '0',
-              description: `Sinh nhật lần thứ ${now.getFullYear() - birth.getFullYear()} của ${member.name}`,
-              isVirtual: true // Flag to prevent Editing/Deleting
-            };
+              return {
+                id: `birthday-${member.id}-${year}`, // Unique ID per year
+                name: `Sinh nhật ${member.name}`,
+                type: 'birthday',
+                date: dateStr,
+                time: '00:00',
+                reminder: '0',
+                description: `Sinh nhật lần thứ ${year - birth.getFullYear()} của ${member.name}`,
+                isVirtual: true
+              };
+            });
           });
 
         // Merge events
@@ -153,6 +157,21 @@ const CalendarEventsStellarMemory = () => {
   // Set page title
   useEffect(() => {
     document.title = 'RiO Universe - Lịch & Sự kiện';
+  }, []);
+
+  // Fetch family info for subtitle
+  useEffect(() => {
+    const fetchFamilyInfo = async () => {
+      const familyId = getCurrentFamilyId();
+      if (!familyId) return;
+      try {
+        const family = await getFamilyById(familyId);
+        setFamilyInfo(family);
+      } catch (err) {
+        console.error('Failed to fetch family info:', err);
+      }
+    };
+    fetchFamilyInfo();
   }, []);
 
   // Load events when filters or active family changes
@@ -257,7 +276,7 @@ const CalendarEventsStellarMemory = () => {
             animate={{ opacity: 0.8 }}
             transition={{ duration: 0.8, delay: 0.4 }}
           >
-            Nơi thời gian và ký ức của dòng họ RiO giao hòa.
+            Nơi thời gian và ký ức của gia phả {familyInfo?.name || 'RiO'} giao hòa.
           </motion.p>
 
           {/* Calendar and Events Layout */}
@@ -309,6 +328,7 @@ const CalendarEventsStellarMemory = () => {
                     onClearSelection={() => setSelectedDate(null)}
                     onEdit={setEditingEvent}
                     onDelete={handleDeleteEvent}
+                    isFiltered={filters.eventType !== 'all' || !!filters.dateFrom || !!filters.dateTo}
                   />
                 )}
               </motion.div>

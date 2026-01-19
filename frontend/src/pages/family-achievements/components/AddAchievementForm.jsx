@@ -92,10 +92,8 @@ const AddAchievementForm = ({ onSubmit, onCancel, members = [] }) => {
 
   const handleSubmit = async (e) => {
     e?.preventDefault();
-    if (!formData?.name || !formData?.title || !formData?.category) {
-      return;
-    }
-
+    // Manual validation removed to rely on native browser tooltips
+    
     try {
       // Call onSubmit
       await onSubmit(formData);
