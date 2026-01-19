@@ -90,7 +90,46 @@ export class MemberRequestService {
 
         // Generate notification title and message based on request type
         const requestTypeName = data.type === 'ADD_MEMBER' ? 'thêm' : data.type === 'EDIT_MEMBER' ? 'chỉnh sửa' : 'xóa';
-        const memberName = data.memberData?.name || 'thành viên';
+        let memberName = data.memberData?.name || 'thành viên';
+        let detailMessage = `${request.requester.name} đã gửi yêu cầu ${requestTypeName} thành viên ${memberName}`;
+
+        // Enhanced message for EDIT/DELETE
+        if (data.type === 'EDIT_MEMBER' && data.targetMemberId && data.memberData) {
+             const targetMember = await prisma.familyMember.findUnique({
+                where: { id: data.targetMemberId }
+            });
+            
+            if (targetMember) {
+                memberName = targetMember.name; // Use existing name
+                const changes: string[] = [];
+                const newData = data.memberData;
+
+                // Helper to format date
+                const formatDate = (d: any) => d ? new Date(d).toLocaleDateString('vi-VN') : '';
+
+                if (newData.name && newData.name !== targetMember.name) changes.push(`Tên: ${targetMember.name} -> ${newData.name}`);
+                if (newData.gender && newData.gender !== targetMember.gender) changes.push(`Giới tính: ${targetMember.gender} -> ${newData.gender}`);
+                if (newData.birthDate && formatDate(newData.birthDate) !== formatDate(targetMember.birthDate)) changes.push(`Ngày sinh: ${formatDate(targetMember.birthDate)} -> ${formatDate(newData.birthDate)}`);
+                if (newData.occupation && newData.occupation !== targetMember.occupation) changes.push(`Nghề nghiệp: ${targetMember.occupation} -> ${newData.occupation}`);
+                if (newData.currentAddress && newData.currentAddress !== targetMember.currentAddress) changes.push(`Địa chỉ: ${targetMember.currentAddress} -> ${newData.currentAddress}`);
+                 if (newData.maritalStatus && newData.maritalStatus !== targetMember.maritalStatus) changes.push(`TT Hôn nhân: ${targetMember.maritalStatus} -> ${newData.maritalStatus}`);
+                if (newData.deathDate && formatDate(newData.deathDate) !== formatDate(targetMember.deathDate)) changes.push(`Ngày mất: ${formatDate(targetMember.deathDate)} -> ${formatDate(newData.deathDate)}`);
+
+                if (changes.length > 0) {
+                    detailMessage = `Yêu cầu chỉnh sửa ${memberName}:\n- ${changes.join('\n- ')}`;
+                } else {
+                     detailMessage = `Yêu cầu cập nhật thông tin cho thành viên ${memberName}`;
+                }
+            }
+        } else if (data.type === 'DELETE_MEMBER' && data.targetMemberId) {
+             const targetMember = await prisma.familyMember.findUnique({
+                where: { id: data.targetMemberId }
+            });
+             if (targetMember) {
+                memberName = targetMember.name;
+                detailMessage = `YÊU CẦU XÓA: ${request.requester.name} muốn xóa thành viên ${memberName}. Hành động này không thể hoàn tác.`;
+             }
+        }
 
         // Send notification to family admin
         try {
@@ -100,7 +139,7 @@ export class MemberRequestService {
                 familyId,
                 type: 'MEMBER_REQUEST',
                 title: `Yêu cầu ${requestTypeName} thành viên`,
-                message: `${request.requester.name} đã gửi yêu cầu ${requestTypeName} thành viên ${memberName}`,
+                message: detailMessage,
                 data: {
                     requestId: request.id,
                     requestType: data.type,
@@ -365,28 +404,48 @@ export class MemberRequestService {
             }
 
             const oldSpouseId = currentMember.spouseId;
-            const newSpouseId = memberData.spouseId || null;
+
+            // Prepare update data carefully
+            const updateData: any = {};
+            
+            // Basic fields - allow null only if it makes sense, but typically we want to update if provided
+            if (memberData.name !== undefined) updateData.name = memberData.name;
+            if (memberData.email !== undefined) updateData.email = memberData.email;
+            if (memberData.gender !== undefined) updateData.gender = memberData.gender;
+            if (memberData.birthDate !== undefined) updateData.birthDate = memberData.birthDate ? new Date(memberData.birthDate) : null;
+            if (memberData.occupation !== undefined) updateData.occupation = memberData.occupation;
+            if (memberData.customOccupation !== undefined) updateData.customOccupation = memberData.customOccupation;
+            if (memberData.hometown !== undefined) updateData.hometown = memberData.hometown;
+            if (memberData.currentAddress !== undefined) updateData.currentAddress = memberData.currentAddress;
+            if (memberData.maritalStatus !== undefined) updateData.maritalStatus = memberData.maritalStatus;
+            if (memberData.marriageDate !== undefined) updateData.marriageDate = memberData.marriageDate ? new Date(memberData.marriageDate) : null;
+            if (memberData.avatar !== undefined) updateData.avatar = memberData.avatar;
+            if (memberData.bio !== undefined) updateData.bio = memberData.bio;
+            
+            // Relationships: ONLY update if explicitly provided and NOT undefined
+            // We allow NULL if user explicitly wants to remove connection (rare, but supported via specific explicit null)
+            // But if undefined (missing from request), do not touch.
+            if (memberData.fatherId !== undefined) updateData.fatherId = memberData.fatherId;
+            if (memberData.motherId !== undefined) updateData.motherId = memberData.motherId;
+            
+            // Spouse handling logic
+            const newSpouseId = memberData.spouseId !== undefined ? (memberData.spouseId || null) : currentMember.spouseId;
+            // If spouseId is in request, update it. If it is undefined, keep old one.
+            if (memberData.spouseId !== undefined) {
+                 updateData.spouseId = memberData.spouseId || null;
+            }
+            // Update marital status if spouse changed via this request or derived logic
+            if (memberData.spouseId !== undefined && !!memberData.spouseId) {
+                updateData.maritalStatus = 'MARRIED';
+            } else if (memberData.spouseId === null) { 
+                // Explicitly removed spouse
+                 updateData.maritalStatus = memberData.maritalStatus || 'SINGLE'; // Fallback to provided or SINGLE
+            }
 
             // Update member
             await prisma.familyMember.update({
                 where: { id: request.targetMemberId },
-                data: {
-                    name: memberData.name,
-                    email: memberData.email || null,
-                    gender: memberData.gender,
-                    birthDate: memberData.birthDate ? new Date(memberData.birthDate) : null,
-                    occupation: memberData.occupation || null,
-                    customOccupation: memberData.customOccupation || null,
-                    hometown: memberData.hometown || null,
-                    currentAddress: memberData.currentAddress || null,
-                    maritalStatus: newSpouseId ? 'MARRIED' : (memberData.maritalStatus || 'SINGLE'),
-                    marriageDate: memberData.marriageDate ? new Date(memberData.marriageDate) : null,
-                    avatar: memberData.avatar || null,
-                    bio: memberData.bio || null,
-                    fatherId: memberData.fatherId || null,
-                    motherId: memberData.motherId || null,
-                    spouseId: newSpouseId
-                }
+                data: updateData
             });
 
             // Update request status
@@ -443,25 +502,99 @@ export class MemberRequestService {
             };
 
         } else if (request.type === 'DELETE_MEMBER') {
-            // Soft delete member
+            // Soft delete member with relationship backup (mimicking member.service.ts:deleteMember)
             if (!request.targetMemberId) {
                 throw new Error('Target member ID is missing');
             }
 
-            await prisma.$transaction([
+            // Fetch member details and relationships before deleting
+            const memberToDelete = await prisma.familyMember.findUnique({
+                where: { id: request.targetMemberId },
+                include: {
+                    fatherChildren: { select: { id: true } },
+                    motherChildren: { select: { id: true } }
+                }
+            });
+
+            if (!memberToDelete) {
+                throw new Error('Member to delete not found');
+            }
+
+            // Store relationships for potential restore
+            const deletedData = {
+                spouseId: memberToDelete.spouseId,
+                fatherId: memberToDelete.fatherId,
+                motherId: memberToDelete.motherId,
+                childrenAsFather: memberToDelete.fatherChildren.map(c => c.id),
+                childrenAsMother: memberToDelete.motherChildren.map(c => c.id),
+                linkedUserId: memberToDelete.linkedUserId,
+            };
+
+            // Prepare transaction operations
+            const operations = [];
+
+            // 1. Update the member (Soft Delete + Backup)
+            operations.push(
                 prisma.familyMember.update({
                     where: { id: request.targetMemberId },
                     data: {
                         isDeleted: true,
                         deletedAt: new Date(),
-                        deletedBy: adminId
+                        deletedBy: adminId,
+                        deletedData: deletedData as any, // Store backup
+                        // Clear current relationships from the record itself to reflect "deleted" state visually?
+                        // member.service assigns null to spouseId in separate update, but keeps father/mother/spouse in the record *unless* explicitly cleared.
+                        // member.service clears spouseId FROM THE SPOUSE, and clears fatherId/motherId FROM THE CHILDREN.
+                        // It does NOT explicitly clear fatherId/motherId from the deleted member itself in the code I saw earlier?
+                        // Wait, check member.service again?
+                        // member.service:deleteMember ONLY updates spouse and children. It does NOT update the member itself to clear fatherId/motherId.
+                        // So the "Deleted Member" still holds the IDs, but is filtered out by `isDeleted: false`.
+                        // However, to be safe and consistent with "removed from tree", we relying on isDeleted.
                     }
-                }),
+                })
+            );
+
+            // 2. Update Request Status
+            operations.push(
                 prisma.memberRequest.update({
                     where: { id: requestId },
                     data: { status: 'APPROVED' }
                 })
-            ]);
+            );
+
+            // 3. Remove spouse relationship if exists
+            if (memberToDelete.spouseId) {
+                operations.push(
+                    prisma.familyMember.update({
+                        where: { id: memberToDelete.spouseId },
+                        data: {
+                            spouseId: null,
+                            maritalStatus: 'SINGLE'
+                        }
+                    })
+                );
+            }
+
+            // 4. Remove parent references from children
+            if (memberToDelete.gender === 'MALE') {
+                operations.push(
+                    prisma.familyMember.updateMany({
+                        where: { fatherId: memberToDelete.id, familyId, isDeleted: false },
+                        data: { fatherId: null }
+                    })
+                );
+            } else if (memberToDelete.gender === 'FEMALE') {
+                operations.push(
+                    prisma.familyMember.updateMany({
+                        where: { motherId: memberToDelete.id, familyId, isDeleted: false },
+                        data: { motherId: null }
+                    })
+                );
+            }
+
+            // Execute all
+            await prisma.$transaction(operations);
+
 
             // Get deleted member name for notification
             const deletedMember = await prisma.familyMember.findUnique({

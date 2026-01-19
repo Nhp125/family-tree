@@ -58,11 +58,12 @@ function buildTreeFromMembers(members) {
         rels.spouses = [m.spouseId];
       }
       // Children: find all members whose fatherId/motherId is this member
-      const children = members
-        .filter((child) => child.fatherId === m.id || child.motherId === m.id)
-        .map((child) => child.id);
+      rels.children = [];
+      const children = members.filter(
+        (child) => child.fatherId === m.id || child.motherId === m.id
+      );
       if (children.length > 0) {
-        rels.children = children;
+        rels.children = children.map((c) => c.id);
       }
       // Đảm bảo spouse luôn nằm bên phải nếu có
       if (rels.spouses && rels.spouses.length > 1) {
@@ -72,17 +73,35 @@ function buildTreeFromMembers(members) {
         id: m.id,
         data: {
           ...m,
+          name: m.name,
+          gender: m.gender,
+          generation: m.generation,
+          spouseId: m.spouseId,
         },
-        rels,
+        rels: rels,
       };
     });
 }
 
 const TreeViewer = ({ treeId, showActions = true }) => {
   const navigate = useNavigate();
+  const treeContainer = React.useRef(null);
+
+  // Helper to safely get user from localStorage
+  const getSafeCurrentUser = () => {
+    try {
+      const stored = localStorage.getItem('user');
+      if (!stored) return {};
+      const parsed = JSON.parse(stored);
+      return (typeof parsed === 'object' && parsed !== null) ? parsed : {};
+    } catch (e) {
+      console.error('Error parsing user from localStorage:', e);
+      return {};
+    }
+  };
 
   const [loading, setLoading] = useState(false);
-  const [treeData, setTreeData] = useState(null);
+  const [treeData, setTreeData] = useState([]);
   const [familyInfo, setFamilyInfo] = useState(null);
 
   // ===== TREE ACTION UI =====
@@ -271,7 +290,7 @@ const TreeViewer = ({ treeId, showActions = true }) => {
 
       // ALWAYS auto-detect isMe member từ linkedUserId
       if (!showActions) {
-        const currentUserId = JSON.parse(localStorage.getItem('user') || '{}').id;
+        const currentUserId = getSafeCurrentUser().id;
         if (currentUserId) {
           const myMember = members.find((m) => m.linkedUserId === currentUserId);
           if (myMember) {
@@ -396,7 +415,7 @@ const TreeViewer = ({ treeId, showActions = true }) => {
       console.log('[DEBUG] pendingMemberData on isMe:', pendingMemberData);
 
       // Get current user ID
-      const currentUserId = JSON.parse(localStorage.getItem('user') || '{}').id;
+      const currentUserId = getSafeCurrentUser().id;
       const isAdmin = familyInfo && familyInfo.adminId === currentUserId;
 
       console.log('[DEBUG] isAdmin:', isAdmin, 'familyInfo:', familyInfo);
@@ -492,13 +511,34 @@ const TreeViewer = ({ treeId, showActions = true }) => {
   };
 
   const handleDeleteMember = async (id) => {
-    if (!window.confirm('Xoá thành viên này?')) return;
-    try {
-      await deleteMember(treeId, id);
-      fetchTree();
-    } catch (error) {
-      console.error('Delete member error:', error);
-      alert(error.message || 'Failed to delete member');
+    // Check admin status
+    const currentUser = getSafeCurrentUser();
+    const isAdmin = familyInfo?.adminId === currentUser.id;
+
+    if (isAdmin) {
+      // Admin: Direct delete
+      if (!window.confirm('Xoá thành viên này? Hành động này không thể hoàn tác.')) return;
+      try {
+        await deleteMember(treeId, id);
+        fetchTree();
+      } catch (error) {
+        console.error('Delete member error:', error);
+        alert(error.message || 'Failed to delete member');
+      }
+    } else {
+      // Non-Admin: Create delete request
+      if (!window.confirm('Bạn không phải là Admin. Bạn có muốn gửi yêu cầu XÓA thành viên này đến Admin không?')) return;
+      try {
+        await createMemberRequest(treeId, {
+          type: 'DELETE_MEMBER',
+          targetMemberId: id,
+          message: `User ${currentUser.name} requested to delete member ${id}`
+        });
+        alert('Đã gửi yêu cầu xóa thành viên thành công. Vui lòng chờ Admin phê duyệt.');
+      } catch (error) {
+         console.error('Create delete request error:', error);
+         alert(error.message || 'Failed to create delete request');
+      }
     }
   };
 
@@ -568,7 +608,7 @@ const TreeViewer = ({ treeId, showActions = true }) => {
             {/* EDIT AND DELETE BUTTON (Only visible for admin when not in Explore mode) */}
             {!showActions &&
               familyInfo &&
-              familyInfo.adminId === JSON.parse(localStorage.getItem('user') || '{}').id && (
+              familyInfo.adminId === getSafeCurrentUser().id && (
                 <div className="absolute top-0 right-0 flex items-center gap-2">
                   {/* PDF Export Button */}
                   <button
@@ -658,7 +698,7 @@ const TreeViewer = ({ treeId, showActions = true }) => {
             {/* PDF Export Button for non-admin users */}
             {!showActions &&
               familyInfo &&
-              familyInfo.adminId !== JSON.parse(localStorage.getItem('user') || '{}').id && (
+              familyInfo.adminId !== getSafeCurrentUser().id && (
                 <div className="absolute top-0 right-0 flex items-center gap-2">
                   <button
                     onClick={handleExportPdf}

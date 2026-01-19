@@ -9,8 +9,9 @@ import {
   updateMember,
   transformMemberData,
   getMemberAchievements,
+  createMemberRequest,
 } from '../services/memberService';
-import { initializeFamilyId, getCurrentFamilyId } from '../services/familyService';
+import { initializeFamilyId, getCurrentFamilyId, getFamilyById } from '../services/familyService';
 import achievementService from '../services/achievementService';
 import { useAuth } from '../contexts/AuthContext';
 import AchievementDetailModal from '../pages/family-achievements/components/AchievementDetailModal';
@@ -80,6 +81,7 @@ export default function Profile() {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const avatarInputRef = useRef(null);
   const [selectedAchievement, setSelectedAchievement] = useState(null);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   // Fetch member data
   useEffect(() => {
@@ -127,6 +129,17 @@ export default function Profile() {
         } finally {
           setAchievementsLoading(false);
         }
+
+        // Check admin status
+        try {
+           const familyData = await getFamilyById(currentFamilyId);
+           if (familyData && currentUser) {
+             setIsAdmin(String(familyData.adminId) === String(currentUser.id));
+           }
+        } catch (adminErr) {
+            console.error('Failed to check admin status:', adminErr);
+        }
+
       } catch (err) {
         console.error('Failed to fetch member:', err);
         setError(err.message || 'Failed to load member profile');
@@ -136,7 +149,7 @@ export default function Profile() {
     };
 
     fetchMember();
-  }, [memberId, familyId]);
+  }, [memberId, familyId, currentUser]);
 
   // Derived states
   const isDeceased = profile ? !!profile.deathYear : false;
@@ -180,9 +193,22 @@ export default function Profile() {
 
     try {
       setIsDeleting(true);
-      await deleteMember(familyId, profile.id);
-      setShowDeleteConfirm(false);
-      navigate('/members');
+
+      if (isAdmin) {
+        await deleteMember(familyId, profile.id);
+        setShowDeleteConfirm(false);
+        navigate('/members');
+      } else {
+        // Non-admin: Send Delete Request
+        await createMemberRequest(familyId, {
+          type: 'DELETE_MEMBER',
+          targetMemberId: profile.id,
+          message: `Yêu cầu xóa thành viên ${profile.name}`,
+        });
+        setShowDeleteConfirm(false);
+        alert('Yêu cầu xóa thành viên đã được gửi tới Admin. Vui lòng chờ duyệt.');
+        // Optionally stay on page or redirect? Staying is probably better so they can see it's still there until approved.
+      }
     } catch (err) {
       console.error('Failed to delete member:', err);
       alert(err.message || 'Failed to delete member');
@@ -286,8 +312,10 @@ export default function Profile() {
               </div>
               <p className="text-white/70 mb-6 pl-[52px]">
                 Bạn có chắc chắn muốn xóa thành viên{' '}
-                <span className="font-semibold text-white">{profile.name}</span>? Hành động này
-                không thể hoàn tác.
+                <span className="font-semibold text-white">{profile.name}</span>? 
+                {isAdmin 
+                  ? ' Hành động này không thể hoàn tác.' 
+                  : ' Yêu cầu xóa sẽ được gửi tới Admin duyệt.'}
               </p>
               <div className="flex gap-3 justify-end">
                 <button
@@ -308,7 +336,7 @@ export default function Profile() {
                       Đang xóa...
                     </>
                   ) : (
-                    'Xóa thành viên'
+                    isAdmin ? 'Xóa thành viên' : 'Gửi yêu cầu xóa'
                   )}
                 </button>
               </div>

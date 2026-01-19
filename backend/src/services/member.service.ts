@@ -163,6 +163,10 @@ export class MemberService {
       },
     });
 
+    if (member) {
+       // Log removed to fix crash
+    }
+
     if (!member) {
       throw new Error("Member not found");
     }
@@ -488,6 +492,8 @@ export class MemberService {
       spouseId: string;
     }>
   ) {
+    // Log removed
+
     // Check if user is admin
     const family = await prisma.family.findUnique({
       where: { id: familyId },
@@ -618,19 +624,38 @@ export class MemberService {
     const newSpouseId =
       data.spouseId !== undefined ? data.spouseId : member.spouseId;
 
-    // Build update data
+    // Build update data with explicit whitelist to prevent accidental deletions
     const updateData: any = {};
-    Object.keys(data).forEach((key) => {
+    const allowedFields = [
+      'name', 'email', 'gender', 'birthDate', 'occupation', 'customOccupation',
+      'hometown', 'currentAddress', 'maritalStatus', 'marriageDate',
+      'deathDate', 'deathCause', 'burialLocation',
+      'avatar', 'bio', 'childOrder'
+    ];
+
+    allowedFields.forEach((key) => {
       if (data[key as keyof typeof data] !== undefined) {
         updateData[key] = data[key as keyof typeof data];
       }
     });
+
+    // Explicitly handle relationship fields only if provided AND not null (to prevent accidental unlink)
+    // Note: To remove parents, use a dedicated endpoint or ensure this logic is intended.
+    // For profile updates, we shouldn't be nulling parents.
+    if (data.fatherId !== undefined && data.fatherId !== null) updateData.fatherId = data.fatherId;
+    if (data.motherId !== undefined && data.motherId !== null) updateData.motherId = data.motherId;
+    
+    // spouseId CAN be null (divorce/death), so we allow null if explicitly provided
+    if (data.spouseId !== undefined) updateData.spouseId = data.spouseId;
+
+    // Log removed
 
     // Update member
     const updated = await prisma.familyMember.update({
       where: { id: memberId },
       data: updateData,
     });
+    // Log removed
 
     // Sync avatar to linked User account when avatar is updated
     if (data.avatar !== undefined && member.linkedUserId) {

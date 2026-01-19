@@ -13,7 +13,7 @@ import {
   PROVINCE_OPTIONS,
   formatDateForInput,
 } from './fieldOptions';
-import { getMemberById, updateMember, transformMemberData } from '../../../services/memberService';
+import { getMemberById, updateMember, transformMemberData, createMemberRequest } from '../../../services/memberService';
 import { getCurrentFamilyId, getFamilyById } from '../../../services/familyService';
 import achievementService from '../../../services/achievementService';
 import { useAuth } from '../../../contexts/AuthContext';
@@ -216,13 +216,28 @@ const EditMemberPage = () => {
         updateData.deathCause = formData.deathCause || null;
       }
 
-      await updateMember(familyId, memberId, updateData);
-      setSuccess(true);
 
-      // Redirect after success
-      setTimeout(() => {
-        navigate(`/members/${memberId}`);
-      }, 1500);
+      // Check admin permission
+      if (isAdmin) {
+        await updateMember(familyId, memberId, updateData);
+        setSuccess(true);
+        setTimeout(() => {
+          navigate(`/members/${memberId}`);
+        }, 1500);
+      } else {
+        // Non-admin: Send Member Request
+        await createMemberRequest(familyId, {
+          type: 'EDIT_MEMBER',
+          targetMemberId: memberId,
+          memberData: updateData,
+          message: `Yêu cầu chỉnh sửa thông tin thành viên ${formData.name}`,
+        });
+        setSuccess(true); // Reuse success state but maybe different message
+        alert('Yêu cầu chỉnh sửa đã được gửi tới Admin. Vui lòng chờ duyệt.');
+         setTimeout(() => {
+          navigate(`/members/${memberId}`);
+        }, 1500);
+      }
     } catch (err) {
       console.error('Failed to update member:', err);
       setError(err.message || 'Không thể cập nhật thông tin');
@@ -542,7 +557,7 @@ const EditMemberPage = () => {
                     Đang lưu...
                   </span>
                 ) : (
-                  'Cập nhật thông tin'
+                  isAdmin ? 'Cập nhật thông tin' : 'Gửi yêu cầu chỉnh sửa'
                 )}
               </motion.button>
             </div>
