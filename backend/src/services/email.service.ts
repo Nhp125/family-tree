@@ -4,10 +4,12 @@ export class EmailService {
     private transporter: nodemailer.Transporter;
 
     constructor() {
+        // Use port 465 with SSL for Render compatibility (port 587 is blocked on free tier)
+        const smtpPort = parseInt(process.env.SMTP_PORT || '465');
         this.transporter = nodemailer.createTransport({
             host: process.env.SMTP_HOST,
-            port: parseInt(process.env.SMTP_PORT || '587'),
-            secure: false,
+            port: smtpPort,
+            secure: smtpPort === 465, // true for 465, false for other ports
             auth: {
                 user: process.env.SMTP_USER,
                 pass: process.env.SMTP_PASS,
