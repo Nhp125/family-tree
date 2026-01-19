@@ -186,7 +186,7 @@ export class EventService {
     const start = startDate ? new Date(`${startDate}T00:00:00.000Z`) : new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
     const end = endDate
       ? new Date(`${endDate}T23:59:59.999Z`)
-      : new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, today.getUTCDate()));
+      : new Date(Date.UTC(today.getUTCFullYear() + 5, today.getUTCMonth(), today.getUTCDate()));
 
     if (isNaN(start.getTime()) || isNaN(end.getTime())) {
       throw this.buildValidationError('Khoảng thời gian lọc không hợp lệ');

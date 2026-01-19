@@ -11,7 +11,7 @@ import Footer from 'components/ui/Footer';
 import Header from 'components/ui/Header';
 import achievementService from '../../services/achievementService';
 import { getMembers } from '../../services/memberService';
-import { getCurrentFamilyId } from '../../services/familyService';
+import { getCurrentFamilyId, getFamilyById } from '../../services/familyService';
 import { useSocket } from '../../contexts/SocketContext';
 
 const FamilyAchievementsDashboard = () => {
@@ -29,6 +29,7 @@ const FamilyAchievementsDashboard = () => {
     fromYear: '',
     toYear: '',
   });
+  const [familyInfo, setFamilyInfo] = useState(null);
 
   const { socket, isConnected } = useSocket();
 
@@ -119,6 +120,21 @@ const FamilyAchievementsDashboard = () => {
   // Set page title
   useEffect(() => {
     document.title = 'RiO Universe - Thành tích dòng họ';
+  }, []);
+
+  // Fetch family info for title
+  useEffect(() => {
+    const fetchFamilyInfo = async () => {
+      const familyId = getCurrentFamilyId();
+      if (!familyId) return;
+      try {
+        const family = await getFamilyById(familyId);
+        setFamilyInfo(family);
+      } catch (err) {
+        console.error('Failed to fetch family info:', err);
+      }
+    };
+    fetchFamilyInfo();
   }, []);
 
   // Filter achievements based on criteria
@@ -298,7 +314,7 @@ const FamilyAchievementsDashboard = () => {
             transition={{ duration: 1.5, delay: 0.3, ease: 'easeOut' }}
           >
             <span className="bg-gradient-to-r from-secondary via-accent to-secondary bg-clip-text text-transparent">
-              Thành tích dòng họ RiO
+              Thành tích gia phả {familyInfo?.name || 'RiO'}
             </span>
             <div className="w-48 h-px bg-gradient-to-r from-transparent via-accent to-transparent mx-auto mt-2"></div>
           </motion.div>

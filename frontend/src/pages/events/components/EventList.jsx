@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Calendar, Clock, X, Bell } from 'lucide-react';
 
-const EventList = ({ events, selectedDate, onClearSelection, onEdit, onDelete }) => {
+const EventList = ({ events, selectedDate, onClearSelection, onEdit, onDelete, isFiltered }) => {
   const navigate = useNavigate();
   const [showDeleteConfirm, setShowDeleteConfirm] = React.useState(false);
   const [eventToDelete, setEventToDelete] = React.useState(null);
@@ -61,10 +61,16 @@ const EventList = ({ events, selectedDate, onClearSelection, onEdit, onDelete })
         const eventDate = new Date(event.date);
         return eventDate.toDateString() === selectedDate.toDateString();
       });
+    } else if (isFiltered) {
+      // If filters are active, show ALL matching events (no time limit)
+      return events.sort((a, b) => new Date(a.date) - new Date(b.date));
     } else {
-      // Otherwise, show upcoming events, sorted by nearest date
+      // Otherwise, show upcoming events within the next 30 days, sorted by nearest date
       return events
-        .filter((event) => getDaysUntilEvent(event.date) >= 0)
+        .filter((event) => {
+          const days = getDaysUntilEvent(event.date);
+          return days >= 0 && days <= 30;
+        })
         .sort((a, b) => new Date(a.date) - new Date(b.date));
     }
   };
