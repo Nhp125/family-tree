@@ -67,7 +67,7 @@ const FAQ_RULES = [
     },
     {
         keywords: ['xuất pdf', 'export', 'in', 'tải về', 'download'],
-        answer: '📄 **Xuất PDF cây gia phả:**\nTính năng đang phát triển để hỗ trợ bạn lưu trữ và in ấn cây gia phả!\n\n💡 Sắp ra mắt!'
+        answer: '📄 **Xuất PDF cây gia phả:**\nBạn hoàn toàn có thể xuất cây gia phả ra file PDF để lưu trữ hoặc in ấn!\n\n1. Vào trang "Cây gia phả"\n2. Tìm nút "Export PDF" (ở góc trên bên phải màn hình)\n\nNhấn tải về.'
     },
     {
         keywords: ['rio', 'nhân vật', 'hành trình', 'câu chuyện'],
