@@ -507,14 +507,21 @@ export class MemberService {
       throw new Error("Member not found");
     }
 
-    // Special check for avatar updates: only the linked user can update their own avatar
+    // Special check for avatar updates: only the linked user OR admin can update avatar
     if (data.avatar !== undefined) {
-      if (!member.linkedUserId || member.linkedUserId !== userId) {
-        throw new Error("Only the member themselves can update their avatar");
+      const isLinkedUser = member.linkedUserId && member.linkedUserId === userId;
+      const isAdmin = family.adminId === userId;
+      
+      if (!isLinkedUser && !isAdmin) {
+        throw new Error("Only the member themselves or the admin can update their avatar");
       }
-      // For avatar-only updates, skip admin check
-    } else {
-      // For all other updates, require admin permission
+      // For avatar-only updates, we've validated the permission above.
+      // If there are other fields, the admin check below will handle them.
+    }
+    
+    // For all other updates (non-avatar fields), require admin permission
+    const hasOtherUpdates = Object.keys(data).some(key => key !== 'avatar');
+    if (hasOtherUpdates) {
       if (family.adminId !== userId) {
         throw new Error("Only admin can update members");
       }
