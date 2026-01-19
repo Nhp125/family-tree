@@ -542,8 +542,7 @@ const TreeViewer = ({ treeId, showActions = true }) => {
               <div className="absolute top-0 left-0">
                 <button
                   onClick={() => {
-                    // Clear currentFamilyId to prevent auto-redirect back to tree
-                    localStorage.removeItem('currentFamilyId');
+                    // navigate back to explore
                     navigate('/explore');
                   }}
                   className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-white/50 hover:text-white transition-all"
