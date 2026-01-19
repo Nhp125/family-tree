@@ -55,7 +55,8 @@ const ResetPasswordPage = () => {
         setError('');
 
         try {
-            const response = await fetch('http://localhost:3001/api/auth/verify-reset-code', {
+            const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+            const response = await fetch(`${API_URL}/auth/verify-reset-code`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -103,7 +104,8 @@ const ResetPasswordPage = () => {
         setIsLoading(true);
 
         try {
-            const response = await fetch('http://localhost:3001/api/auth/reset-password', {
+            const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
+            const response = await fetch(`${API_URL}/auth/reset-password`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
