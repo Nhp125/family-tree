@@ -42,37 +42,37 @@ const AboutPage = () => {
       name: 'Nguyễn Minh Tú', 
       role: 'Developer', 
       studentID: '23120101',
-      avatar: 'https://i.pravatar.cc/150?img=12'
+      avatar: 'https://i.pinimg.com/1200x/28/7e/11/287e11e668c8038a6ececec4f3fd8e0c.jpg'
     },
     { 
       name: 'Võ Hoàng Danh', 
       role: 'Developer', 
       studentID: '23120117',
-      avatar: 'https://i.pravatar.cc/150?img=67'
+      avatar: 'https://i.pinimg.com/1200x/28/7e/11/287e11e668c8038a6ececec4f3fd8e0c.jpg'
     },
     { 
       name: 'Hồ Khổng Tuyết Như', 
       role: 'Developer', 
       studentID: '23120152',
-      avatar: 'https://i.pravatar.cc/150?img=5'
+      avatar: 'https://i.pinimg.com/1200x/28/7e/11/287e11e668c8038a6ececec4f3fd8e0c.jpg'
     },
     { 
       name: 'Nguyễn Hữu Phúc', 
       role: 'Developer', 
       studentID: '23120157',
-      avatar: 'https://i.pravatar.cc/150?img=56'
+      avatar: 'https://i.pinimg.com/1200x/28/7e/11/287e11e668c8038a6ececec4f3fd8e0c.jpg'
     },
     { 
       name: 'Nguyễn Đoàn Xuân Thu', 
       role: 'Developer', 
       studentID: '23120170',
-      avatar: 'https://i.pravatar.cc/150?img=45'
+      avatar: 'https://i.pinimg.com/1200x/28/7e/11/287e11e668c8038a6ececec4f3fd8e0c.jpg'
     },
     { 
       name: 'Trần Thị Thủy Tiên', 
       role: 'Developer', 
       studentID: '23120172',
-      avatar: 'https://i.pravatar.cc/150?img=20'
+      avatar: 'https://i.pinimg.com/1200x/28/7e/11/287e11e668c8038a6ececec4f3fd8e0c.jpg'
     },
   ];
 

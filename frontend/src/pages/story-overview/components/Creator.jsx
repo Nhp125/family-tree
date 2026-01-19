@@ -13,7 +13,7 @@ const CreatorConstellation = () => {
       role: 'Developer',
       description: 'Kiến trúc sư vũ trụ, tạo nên những thế giới kỳ diệu',
       avatar:
-        'https://i.pravatar.cc/150?img=12',
+        'https://i.pinimg.com/1200x/28/7e/11/287e11e668c8038a6ececec4f3fd8e0c.jpg',
       constellation: 'Chưa biết',
       studentID: '23120101',
     },
@@ -23,7 +23,7 @@ const CreatorConstellation = () => {
       role: 'Developer',
       description: 'Người dệt nên những câu chuyện cảm động về gia đình',
       avatar:
-        'https://i.pravatar.cc/150?img=67',
+        'https://i.pinimg.com/1200x/28/7e/11/287e11e668c8038a6ececec4f3fd8e0c.jpg',
       constellation: 'Bảo Bình',
       studentID: '23120117',
     },
@@ -33,7 +33,7 @@ const CreatorConstellation = () => {
       role: 'Developer',
       description: 'Thiết kế những thiên hà đầy màu sắc và cảm xúc',
       avatar:
-        'https://i.pravatar.cc/150?img=5',
+        'https://i.pinimg.com/1200x/28/7e/11/287e11e668c8038a6ececec4f3fd8e0c.jpg',
       constellation: 'Cự Giải',
       studentID: '23120152',
     },
@@ -43,7 +43,7 @@ const CreatorConstellation = () => {
       role: 'Developer',
       description: 'Biến những cảm xúc thành những trải nghiệm kỳ diệu',
       avatar:
-        'https://i.pravatar.cc/150?img=56',
+        'https://i.pinimg.com/1200x/28/7e/11/287e11e668c8038a6ececec4f3fd8e0c.jpg',
       constellation: 'Kim Ngưu',
       studentID: '23120157',
     },
@@ -53,7 +53,7 @@ const CreatorConstellation = () => {
       role: 'Developer',
       description: 'Kỹ sư vũ trụ, xây dựng những hệ thống hoàn hảo',
       avatar:
-        'https://i.pravatar.cc/150?img=45',
+        'https://i.pinimg.com/1200x/28/7e/11/287e11e668c8038a6ececec4f3fd8e0c.jpg',
       constellation: 'Kim Ngưu',
       studentID: '23120170',
     },
@@ -63,7 +63,7 @@ const CreatorConstellation = () => {
       role: 'Developer',
       description: 'Người bảo vệ và nuôi dưỡng những giấc mơ vũ trụ',
       avatar:
-        'https://i.pravatar.cc/150?img=20',
+        'https://i.pinimg.com/1200x/28/7e/11/287e11e668c8038a6ececec4f3fd8e0c.jpg',
       constellation: 'Song Ngư',
       studentID: '23120172',
     },
