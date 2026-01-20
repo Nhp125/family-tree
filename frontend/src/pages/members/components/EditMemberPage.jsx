@@ -222,7 +222,7 @@ const EditMemberPage = () => {
         await updateMember(familyId, memberId, updateData);
         setSuccess(true);
         setTimeout(() => {
-          navigate(`/members/${memberId}`);
+          navigate(-1);
         }, 1500);
       } else {
         // Non-admin: Send Member Request
@@ -235,7 +235,7 @@ const EditMemberPage = () => {
         setSuccess(true); // Reuse success state but maybe different message
         alert('Yêu cầu chỉnh sửa đã được gửi tới Admin. Vui lòng chờ duyệt.');
          setTimeout(() => {
-          navigate(`/members/${memberId}`);
+          navigate(-1);
         }, 1500);
       }
     } catch (err) {
@@ -536,7 +536,7 @@ const EditMemberPage = () => {
             <div className="md:col-span-2 flex gap-4 pt-6">
               <motion.button
                 type="button"
-                onClick={() => navigate(`/members/${memberId}`)}
+                onClick={() => navigate(-1)}
                 className="flex-1 px-6 py-3 border border-white/20 rounded-xl text-muted-foreground hover:text-foreground hover:border-accent/50 transition-all"
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
